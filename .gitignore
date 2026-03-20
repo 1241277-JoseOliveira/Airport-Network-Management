@@ -234,5 +234,6 @@ nbbuild/
 dist/
 nbdist/
 .nb-gradle/
+.idea/
 
 # End of https://www.toptal.com/developers/gitignore/api/maven,intellij,java,netbeans,eclipse
