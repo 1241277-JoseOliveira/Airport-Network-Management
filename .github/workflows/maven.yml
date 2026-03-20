@@ -25,15 +25,18 @@ jobs:
 
       # 3. Compilar o código e correr os testes unitários
       - name: Compilar com Maven
+        working-directory: ./eapli.base
         run: mvn clean compile
 
       - name: Testar com Maven
+        working-directory: ./eapli.base
         run: mvn test jacoco:report
 
       # 4. (Opcional)
       # Fazer upload do relatório de cobertura de testes (JaCoCo) gerado pelo Maven
       - name: Upload JaCoCo Coverage Report
         uses: actions/upload-artifact@v6
+        working-directory: ./eapli.base
         with:
           name: jacoco-report
           path: target/site/jacoco/
