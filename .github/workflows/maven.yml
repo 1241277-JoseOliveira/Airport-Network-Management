@@ -36,7 +36,6 @@ jobs:
       # Fazer upload do relatório de cobertura de testes (JaCoCo) gerado pelo Maven
       - name: Upload JaCoCo Coverage Report
         uses: actions/upload-artifact@v6
-        working-directory: ./eapli.base
         with:
           name: jacoco-report
           path: target/site/jacoco/
