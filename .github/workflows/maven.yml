@@ -19,13 +19,16 @@ jobs:
       - name: Configurar o JDK 17
         uses: actions/setup-java@v3
         with:
-          java-version: '17'
+          java-version: '21'
           distribution: 'temurin'
           cache: maven
 
       # 3. Compilar o código e correr os testes unitários
-      - name: Compilar e Testar com Maven
-        run: mvn -B clean verify
+      - name: Compilar com Maven
+        run: mvn clean compile
+
+      - name: Testar com Maven
+        run: mvn test jacoco:report
 
       # 4. (Opcional)
       # Fazer upload do relatório de cobertura de testes (JaCoCo) gerado pelo Maven
