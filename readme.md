@@ -2,7 +2,7 @@
 
 ## 1. Description of the Project
 
-*To Do*
+*Sistema de gestão e simulação de controlo de tráfego aéreo desenvolvido para a startup AlSafe, no âmbito do projeto integrador do 4º Semestre de LEI.*
 
 ## 2. Planning and Technical Documentation
 
@@ -10,15 +10,40 @@
 
 ## 3. How to Build
 
-*To Do*
+*Para compilar o código, correr os testes unitários (com verificação de cobertura) e gerar as aplicações, utilize os scripts disponibilizados na pasta `eapli.base`.
 
+Num terminal Unix/Linux, navegue até à pasta `eapli.base` e execute os seguintes comandos:
+
+```bash
+chmod +x *.sh
+./build-all.sh*
+```
 ## 4. How to Execute Tests
 
-*To Do*
+Para executar os testes unitários e verificar a cobertura do código (JaCoCo), deve utilizar o Maven.
+Num terminal, navegue até à pasta `eapli.base` e execute o seguinte comando:
+
+```bash
+mvn clean test jacoco:report
+```
 
 ## 5. How to Run
 
-*To Do*
+Após a compilação com sucesso (utilizando o script ./build-all.sh), pode iniciar as diferentes aplicações do sistema usando os respetivos scripts localizados na pasta `eapli.base`:
+
+* Iniciar o Backoffice (Administrador / Operador de Backoffice):
+
+```Bash
+./run-backoffice.sh
+```
+* Iniciar a Aplicação de Utilizador (Utente/Cliente):
+```Bash
+./run-user.sh
+```
+* Correr o Bootstrapper (Inicializar dados base na base de dados):
+```bash
+./run-bootstrap.sh*
+```
 
 ## 6. How to Install/Deploy into Another Machine (or Virtual Machine)
 
