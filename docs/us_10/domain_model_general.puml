@@ -384,8 +384,7 @@ package "Air Companies" #EEEDFE {
         - collaborators : List<Collaborator>
         --
         ' Invariant: iataDesignator and icaoCode unique in system
-        + addCollaborator(userId : SystemUserId,
-        \t                 position : String) : Collaborator
+        + addCollaborator(userId : SystemUserId, position : String) : Collaborator
         + disableCollaborator(userId : SystemUserId) : void
         + activeCollaborators() : List<Collaborator>
     }
@@ -485,13 +484,13 @@ package "Air Companies" #EEEDFE {
         + isActiveOn(date : LocalDate) : boolean
     }
 
-    class RouteName <<value>> {
+    class FlightRouteName <<value>> {
         - value : String
         --
         ' Invariant: 2-letter company code + 1-4 digits (e.g. TP123)
-        ' Company prefix guarantees global uniqueness (Q5)
+        ' Company prefix guarantees global uniqueness
         + airlinePrefix() : String
-        + sameValueAs(other : RouteName) : boolean
+        + sameValueAs(other : FlightRouteName) : boolean
     }
 
     ' --- internal relations ---
@@ -505,7 +504,7 @@ package "Air Companies" #EEEDFE {
     Aircraft *--> "1" AircraftStatus
     CabinConfiguration *--> CabinClass
 
-    FlightRoute *--> "1" RouteName
+    FlightRoute *--> "1" FlightRouteName
 }
 
 ' ================================================================
@@ -799,8 +798,9 @@ AircraftModelVariant ..> EngineModel          : ref by ID >
 AirTransportCompany  ..> SystemUser           : collaborator\n(ref by SystemUserId) >
 Aircraft             ..> AirTransportCompany  : owned by\n(ref by ID) >
 Aircraft             ..> AircraftModelVariant : ref by ID >
-FlightRoute          ..> AirTransportCompany  : owned by\n(ref by ID) >
-FlightRoute          ..> Airport              : origin/destination\n(ref by IataCode) >
+FlightRoute          ..> Airport : from\n(ref by IataCode) >
+FlightRoute          ..> Airport : to\n(ref by IataCode) >
+FlightRoute          ..> AirTransportCompany : belongs to\n(ref by ID) >
 
 FlightPlan           ..> FlightRoute          : ref by ID >
 FlightPlan           ..> Aircraft             : ref by ID >
