@@ -1,21 +1,17 @@
 name: Integração Contínua (Java CI with Maven)
 
-# Define que a Action corre sempre que há um push na branch main
 on:
   push:
     branches: [ "main" ]
 
 jobs:
   build:
-    # O documento de LAPR4 exige que o servidor seja Linux-based
     runs-on: ubuntu-latest
 
     steps:
-      # 1. Checkout do código do repositório
       - name: Checkout do código
         uses: actions/checkout@v4
 
-      # 2. Configurar o ambiente Java (Versão 17 ou 21. Ajustar consoante o pom.xml)
       - name: Configurar o JDK 21
         uses: actions/setup-java@v4
         with:
@@ -23,19 +19,16 @@ jobs:
           distribution: 'temurin'
           cache: maven
 
-      # 3. Compilar o código e correr os testes unitários
       - name: Compilar com Maven
         working-directory: ./eapli.base
         run: mvn clean compile
 
-      - name: Testar com Maven
+      - name: Testar e verificar cobertura (mínimo 90% em domain e controller)
         working-directory: ./eapli.base
-        run: mvn test jacoco:report
+        run: mvn verify
 
-      # 4. (Opcional)
-      # Fazer upload do relatório de cobertura de testes (JaCoCo) gerado pelo Maven
       - name: Upload JaCoCo Coverage Report
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v4
         with:
           name: jacoco-report
-          path: target/site/jacoco/
+          path: eapli.base/**/target/site/jacoco/
