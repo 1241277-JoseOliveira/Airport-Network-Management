@@ -2,19 +2,17 @@
 
 This document describes the domain artifacts belonging to the **Air Companies Context**. This context is responsible for managing air transport companies, their fleets (physical aircraft), their employees (such as pilots), and the flight routes they operate.
 
-The modeling follows **Domain-Driven Design (DDD)** principles, dividing the context into three main Aggregates to ensure transactional consistency and protect business rules.
+The modeling follows **Domain-Driven Design (DDD)** principles, dividing the context into four main Aggregates to ensure transactional consistency, optimal database performance, and strict protection of business rules.
 
 ---
 
 ## 1. Aggregate: Air Transport Company
 
-This aggregate is the commercial operational core. It represents the corporate entity and the human resources (collaborators) that manage and operate it.
+This aggregate is the commercial operational core. It represents the corporate entity of an airline.
 
 ### **Aggregate Root**
-* **`AirTransportCompany`**: The root of the aggregate. It guarantees the company's uniqueness through its codes (IATA and ICAO) and acts as the single entry point to add or manage the state of its collaborators.
-
-### **Entities**
-* **`Collaborator`**: Represents a company employee (e.g., a pilot or a company backoffice operator). It is an internal **Entity** because it has a lifecycle and a state that changes over time (it can be activated/deactivated and receive new aircraft model certifications), but its identity only makes sense within the boundary of the company it belongs to.
+* **`AirTransportCompany`**: The root of the aggregate. It guarantees the company's uniqueness through its core identification attributes (IATA and ICAO codes).
+* **Design Choice (No internal collections):** To avoid the **Large Collection Anti-Pattern**, this aggregate *does not* hold a list of its employees. Loading a company with potentially thousands of staff members into memory just to register one new pilot would cause severe performance bottlenecks and database concurrency issues (locking). Instead, the relationship is inverted: the Collaborators hold a reference to the Company.
 
 ### **Value Objects (VOs)**
 * **`AirlineDesignator`**: Represents the company's IATA code. Enforces the business rule of containing exactly 2 uppercase letters.
@@ -22,7 +20,23 @@ This aggregate is the commercial operational core. It represents the corporate e
 
 ---
 
-## 2. Aggregate: Aircraft
+## 2. Aggregate: Collaborator
+
+This aggregate represents an employee/user working for a customer (e.g., a pilot or a backoffice operator).
+
+### **Aggregate Root**
+* **`Collaborator`**: The root of the aggregate. It manages the employee's certifications, position, and active status.
+  * **Design Choice (Why it was promoted to a Root)**:
+      1. **Flexibility (US061):** Business rules strictly state that a collaborator can work for an *Air Transport Company* **OR** an *Air Control Area*. If the Collaborator was an internal entity trapped inside the `AirTransportCompany` aggregate, it would be impossible to assign them to an Air Control Area.
+      2. **Efficiency:** By being an independent Aggregate Root, Backoffice Operators can instantly register or update a collaborator directly in the repository, maintaining high system performance.
+
+### **Value Objects (VOs)**
+* **`EmployerReference`**: A specialized Value Object that links the collaborator to their employer. It stores the `referenceId` (the ID of the employer) and the `type` of employer, allowing dynamic association.
+* **`CustomerType` (Enum)**: Defines the allowed employer types (`AIR_TRANSPORT_COMPANY` or `AIR_CONTROL_AREA`).
+
+---
+
+## 3. Aggregate: Aircraft
 
 This aggregate represents the physical aircraft (the actual plane of metal and wire) that belongs to a company's fleet.
 
@@ -38,7 +52,7 @@ This aggregate represents the physical aircraft (the actual plane of metal and w
 
 ---
 
-## 3. Aggregate: Flight Route
+## 4. Aggregate: Flight Route
 
 Represents a planned commercial route between two airports, operated by a specific airline.
 
@@ -47,17 +61,17 @@ Represents a planned commercial route between two airports, operated by a specif
 
 ### **Value Objects (VOs)**
 * **`FlightRouteName`**: The identifying name of the route. Enforces the business rule that the name must start with the owning company's IATA prefix (2 letters) followed by 1 to 4 digits (e.g., "TP123").
-* **`FlightType` (Enum)**: Indicates the type of operation planned for this route (e.g., `REGULAR`, `CHARTER`).
 
 ---
 
-## 4. Cross-Context References (Integration)
+## 5. Cross-Context References (Integration on the General Domain Model)
 
-To maintain loose coupling and respect DDD boundaries, this context references concepts from other contexts **exclusively through Identifiers (IDs)**:
+To maintain loose coupling and respect DDD boundaries, aggregates in this context communicate with outside contexts **exclusively through Identifiers (IDs)**:
 
 * **To the *Shared Kernel*:**
-    * `Collaborator` uses `SystemUserId` to link to global access and user profile data.
+    * `Collaborator` uses `SystemUserId` to link to global access and user profile data (email, password, clearance).
     * `Aircraft` uses `CountryCode` to identify the country where its registration was issued.
 * **To the *Backoffice Configuration*:**
+    * `Collaborator` uses `EmployerReference` which can dynamically point to an `AirControlArea` ID if the employee works for traffic control instead of an airline.
     * `FlightRoute` uses `IataCode` to identify the origin and destination airports, delegating geographic responsibility to the Backoffice.
     * `Aircraft` uses `AircraftModelVariantId` to link to the technical characteristics (weights, aerodynamics) of its catalog model.
