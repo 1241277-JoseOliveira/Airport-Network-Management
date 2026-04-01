@@ -382,11 +382,6 @@ package "Air Companies" #EEEDFE {
         - iataDesignator : AirlineDesignator
         - icaoCode : CompanyIcaoCode
         - collaborators : List<Collaborator>
-        --
-        ' Invariant: iataDesignator and icaoCode unique in system
-        + addCollaborator(userId : SystemUserId, position : String) : Collaborator
-        + disableCollaborator(userId : SystemUserId) : void
-        + activeCollaborators() : List<Collaborator>
     }
 
     class Collaborator <<entity>> {
@@ -395,26 +390,14 @@ package "Air Companies" #EEEDFE {
         - position : String
         - certifiedModels : List<AircraftModelId>
         - active : boolean
-        --
-        ' Local identity within AirTransportCompany
-        ' Invariant: userId references a valid SystemUser
-        + certifyForModel(modelId : AircraftModelId) : void
-        + disable() : void
-        + isPilot() : boolean
     }
 
     class AirlineDesignator <<value>> {
         - value : String
-        --
-        ' Invariant: exactly 2 uppercase letters (IATA)
-        + sameValueAs(other : AirlineDesignator) : boolean
     }
 
     class CompanyIcaoCode <<value>> {
         - value : String
-        --
-        ' Invariant: 2 to 3 uppercase letters (ICAO)
-        + sameValueAs(other : CompanyIcaoCode) : boolean
     }
 
     ' --- Aircraft aggregate ---
@@ -427,25 +410,14 @@ package "Air Companies" #EEEDFE {
         - crewSize : CrewSize
         - status : AircraftStatus
         - registrationCountry : CountryCode
-        --
-        ' Invariant: registration unique worldwide
-        ' Invariant: total seats <= model capacity
-        + decommission() : void
-        + isOperational() : boolean
     }
 
     class Registration <<value>> {
         - value : String
-        --
-        ' Invariant: non-blank, unique worldwide
-        + sameValueAs(other : Registration) : boolean
     }
 
     class CabinConfiguration <<value>> {
         - seatsByClass : Map<CabinClass, Integer>
-        --
-        ' Invariant: each count > 0; total <= model capacity
-        + totalSeats() : int
     }
 
     enum CabinClass <<value>> {
@@ -456,8 +428,6 @@ package "Air Companies" #EEEDFE {
 
     class CrewSize <<value>> {
         - flightCrewCount : int
-        --
-        ' Invariant: flightCrewCount > 0
     }
 
     enum AircraftStatus <<value>> {
@@ -476,21 +446,10 @@ package "Air Companies" #EEEDFE {
         - originIata : IataCode
         - destinationIata : IataCode
         - activeUntil : LocalDate
-        --
-        ' Invariant: name unique in system (includes company prefix)
-        ' Invariant: origin != destination
-        ' Invariant: cannot deactivate if future FlightPlans exist
-        + deactivateFrom(date : LocalDate) : void
-        + isActiveOn(date : LocalDate) : boolean
     }
 
     class FlightRouteName <<value>> {
         - value : String
-        --
-        ' Invariant: 2-letter company code + 1-4 digits (e.g. TP123)
-        ' Company prefix guarantees global uniqueness
-        + airlinePrefix() : String
-        + sameValueAs(other : FlightRouteName) : boolean
     }
 
     ' --- internal relations ---
