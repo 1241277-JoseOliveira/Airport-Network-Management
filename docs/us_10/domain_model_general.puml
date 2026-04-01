@@ -375,95 +375,17 @@ package "Backoffice Configuration" #E1F5EE {
 ' ================================================================
 package "Air Companies" #EEEDFE {
 
-    ' --- AirTransportCompany aggregate ---
-    class AirTransportCompany <<root>> {
-        - id : AirTransportCompanyId
-        - name : String
-        - iataDesignator : AirlineDesignator
-        - icaoCode : CompanyIcaoCode
-        - collaborators : List<Collaborator>
-    }
+        class AirTransportCompany <<root>>
+        class Collaborator <<root>>
+        class Aircraft <<root>>
+        class FlightRoute <<root>>
 
-    class Collaborator <<entity>> {
-        - id : CollaboratorId
-        - userId : SystemUserId
-        - position : String
-        - certifiedModels : List<AircraftModelId>
-        - active : boolean
-    }
+        ' Value Object mantido exclusivamente porque liga a diferentes Roots (US061)
+        class EmployerReference <<value>>
 
-    class AirlineDesignator <<value>> {
-        - value : String
-    }
+        ' --- internal composition ---
+        Collaborator *--> "1" EmployerReference : uses
 
-    class CompanyIcaoCode <<value>> {
-        - value : String
-    }
-
-    ' --- Aircraft aggregate ---
-    class Aircraft <<root>> {
-        - id : AircraftId
-        - registration : Registration
-        - companyId : AirTransportCompanyId
-        - modelVariantId : AircraftModelVariantId
-        - cabinConfiguration : CabinConfiguration
-        - crewSize : CrewSize
-        - status : AircraftStatus
-        - registrationCountry : CountryCode
-    }
-
-    class Registration <<value>> {
-        - value : String
-    }
-
-    class CabinConfiguration <<value>> {
-        - seatsByClass : Map<CabinClass, Integer>
-    }
-
-    enum CabinClass <<value>> {
-        FIRST
-        BUSINESS
-        ECONOMY
-    }
-
-    class CrewSize <<value>> {
-        - flightCrewCount : int
-    }
-
-    enum AircraftStatus <<value>> {
-        OPERATIONAL
-        MAINTENANCE
-        DECOMMISSIONED
-    }
-
-    ' --- FlightRoute aggregate ---
-    ' [CONFIRMED Q5] Route owned by AirTransportCompany.
-    ' Route ID includes company code (e.g. TP123 = TAP route 123).
-    class FlightRoute <<root>> {
-        - id : FlightRouteId
-        - name : RouteName
-        - companyId : AirTransportCompanyId
-        - originIata : IataCode
-        - destinationIata : IataCode
-        - activeUntil : LocalDate
-    }
-
-    class FlightRouteName <<value>> {
-        - value : String
-    }
-
-    ' --- internal relations ---
-    AirTransportCompany *--> "1"    AirlineDesignator
-    AirTransportCompany *--> "1"    CompanyIcaoCode
-    AirTransportCompany *--> "0..*" Collaborator
-
-    Aircraft *--> "1" Registration
-    Aircraft *--> "1" CabinConfiguration
-    Aircraft *--> "1" CrewSize
-    Aircraft *--> "1" AircraftStatus
-    CabinConfiguration *--> CabinClass
-
-    FlightRoute *--> "1" FlightRouteName
 }
 
 ' ================================================================
@@ -754,12 +676,15 @@ package "Weather Service" #E6F1FB {
 Airport              ..> AirControlArea       : belongs to\n(ref by AreaCode) >
 AircraftModelVariant ..> EngineModel          : ref by ID >
 
-AirTransportCompany  ..> SystemUser           : collaborator\n(ref by SystemUserId) >
-Aircraft             ..> AirTransportCompany  : owned by\n(ref by ID) >
-Aircraft             ..> AircraftModelVariant : ref by ID >
-FlightRoute          ..> Airport : from\n(ref by IataCode) >
-FlightRoute          ..> Airport : to\n(ref by IataCode) >
-FlightRoute          ..> AirTransportCompany : belongs to\n(ref by ID) >
+EmployerReference ..> AirTransportCompany : ref by ID\n(if type=Company) >
+EmployerReference ..> AirControlArea : ref by ID\n(if type=ControlArea) >
+Collaborator ..> SystemUser : ref by SystemUserId >
+Aircraft ..> AirTransportCompany : owned by\n(ref by CompanyId) >
+Aircraft ..> AircraftModelVariant : ref by ID >
+Aircraft ..> CountryCode : ref by CountryCode >
+FlightRoute ..> AirTransportCompany : belongs to\n(ref by CompanyId) >
+FlightRoute ..> Airport : from\n(ref by IataCode) >
+FlightRoute ..> Airport : to\n(ref by IataCode) >
 
 FlightPlan           ..> FlightRoute          : ref by ID >
 FlightPlan           ..> Aircraft             : ref by ID >
