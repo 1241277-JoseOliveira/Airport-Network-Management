@@ -1,0 +1,130 @@
+@startuml domain-model-full-v2
+!pragma layout smetana
+skinparam linetype ortho
+skinparam classAttributeIconSize 0
+skinparam padding 5
+
+skinparam class {
+    BackgroundColor #FAFAFA
+    BorderColor #AAAAAA
+    FontSize 11
+    HeaderBackgroundColor #F0F0F0
+}
+skinparam package {
+    BorderColor #888888
+    FontSize 12
+    FontStyle bold
+    BackgroundColor transparent
+}
+skinparam arrow {
+    Color #555555
+    FontSize 10
+}
+
+title Air Companies Context
+
+package "Air Companies" #EEEDFE {
+
+    ' --- AirTransportCompany aggregate ---
+    class AirTransportCompany <<root>> {
+        - id : AirTransportCompanyId
+        - name : String
+        - iataDesignator : AirlineDesignator
+        - icaoCode : CompanyIcaoCode
+    }
+
+     class AirlineDesignator <<value>> {
+        - value : String
+     }
+
+     class CompanyIcaoCode <<value>> {
+        - value : String
+     }
+
+    ' --- Collaborator aggregate ---
+    class Collaborator <<root>> {
+        - id : CollaboratorId
+        - userId : SystemUserId
+        - employer : EmployerReference
+        - position : String
+        - certifiedModels : List<AircraftModelId>
+        - active : boolean
+    }
+
+    class EmployerReference <<value>> {
+        - referenceId : String
+        - type : CustomerType
+    }
+
+    enum CustomerType <<value>> {
+        AIR_TRANSPORT_COMPANY
+        AIR_CONTROL_AREA
+    }
+
+    ' --- Aircraft aggregate ---
+    class Aircraft <<root>> {
+        - id : AircraftId
+        - registration : Registration
+        - companyId : AirTransportCompanyId
+        - modelVariantId : AircraftModelVariantId
+        - cabinConfiguration : CabinConfiguration
+        - crewSize : CrewSize
+        - status : AircraftStatus
+        - registrationCountry : CountryCode
+    }
+
+    class Registration <<value>> {
+        - value : String
+    }
+
+    class CabinConfiguration <<value>> {
+        - seatsByClass : Map<CabinClass, Integer>
+    }
+
+    enum CabinClass <<value>> {
+        FIRST
+        BUSINESS
+        ECONOMY
+    }
+
+    class CrewSize <<value>> {
+        - flightCrewCount : int
+    }
+
+    enum AircraftStatus <<value>> {
+        OPERATIONAL
+        MAINTENANCE
+        DECOMMISSIONED
+    }
+
+    ' --- FlightRoute aggregate ---
+    class FlightRoute <<root>> {
+        - id : FlightRouteId
+        - name : FlightRouteName
+        - companyId : AirTransportCompanyId
+        - originIata : IataCode
+        - destinationIata : IataCode
+        - activeUntil : LocalDate
+    }
+
+    class FlightRouteName <<value>> {
+        - value : String
+    }
+
+    ' --- internal relations ---
+    AirTransportCompany *--> "1" AirlineDesignator
+    AirTransportCompany *--> "1" CompanyIcaoCode
+
+    Collaborator *--> "1" EmployerReference
+    EmployerReference *--> "1" CustomerType
+
+    Aircraft *--> "1" Registration
+    Aircraft *--> "1" CabinConfiguration
+    Aircraft *--> "1" CrewSize
+    Aircraft *--> "1" AircraftStatus
+    CabinConfiguration *--> CabinClass
+
+    FlightRoute *--> "1" FlightRouteName
+}
+
+@enduml
