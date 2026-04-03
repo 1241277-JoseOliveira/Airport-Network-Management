@@ -82,4 +82,3 @@ A **Backoffice Operator** attempts to remove the only remaining certified engine
 
 ---
 
-*Document produced for Sprint1 — US11 Backoffice Configuration Context.*
