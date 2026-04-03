@@ -1,0 +1,29 @@
+@startuml us11-collaborator-ddd
+title US11 – Collaborator: Employer Reference Invariant
+
+actor "Backoffice Operator" as OP
+participant "RegisterCollaboratorController" as CTRL
+participant "EmployerReference <<value>>" as ER
+participant "Collaborator <<root>>" as COL
+
+OP -> CTRL : registerCollaborator(userId, employerId, employerType, position)
+
+CTRL -> ER ** : new EmployerReference(employerId, employerType)
+note right of ER
+  Invariant:
+  type must be AIR_TRANSPORT_COMPANY
+  OR AIR_CONTROL_AREA
+end note
+
+alt invalid employer type
+    ER --> CTRL : throws IllegalArgumentException
+    CTRL --> OP : "Invalid customer type for employer"
+else valid reference
+    CTRL -> COL ** : new Collaborator(userId, employerReference, position)
+    participant "CollaboratorRepository" as REPO
+    CTRL -> REPO : save(collaborator)
+    REPO --> CTRL : ok
+    CTRL --> OP : Collaborator registered successfully
+end
+
+@enduml
