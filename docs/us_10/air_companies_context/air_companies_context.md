@@ -1,77 +1,81 @@
-# Domain Model Artifacts: Air Companies Context
+# US11 — Aggregate Justification: Air Companies Context
 
-This document describes the domain artifacts belonging to the **Air Companies Context**. This context is responsible for managing air transport companies, their fleets (physical aircraft), their employees (such as pilots), and the flight routes they operate.
-
-The modeling follows **Domain-Driven Design (DDD)** principles, dividing the context into four main Aggregates to ensure transactional consistency, optimal database performance, and strict protection of business rules.
+> **US11:** *"As Project Manager, I want the team to illustrate one representative scenario per aggregate with a sequence diagram and a short explanation, so that the aggregate's responsibility is demonstrated through an invariant it enforces."*
 
 ---
 
-## 1. Aggregate: Air Transport Company
+## Overview
 
-This aggregate is the commercial operational core. It represents the corporate entity of an airline.
-
-### **Aggregate Root**
-* **`AirTransportCompany`**: The root of the aggregate. It guarantees the company's uniqueness through its core identification attributes (IATA and ICAO codes).
-* **Design Choice (No internal collections):** To avoid the **Large Collection Anti-Pattern**, this aggregate *does not* hold a list of its employees. Loading a company with potentially thousands of staff members into memory just to register one new pilot would cause severe performance bottlenecks and database concurrency issues (locking). Instead, the relationship is inverted: the Collaborators hold a reference to the Company.
-
-### **Value Objects (VOs)**
-* **`AirlineDesignator`**: Represents the company's IATA code. Enforces the business rule of containing exactly 2 uppercase letters.
-* **`CompanyIcaoCode`**: Represents the company's ICAO code. Enforces the business rule of containing 2 to 3 uppercase letters.
+This document covers the four aggregates belonging to the **Air Companies** bounded context: `AirTransportCompany`, `Collaborator`, `Aircraft`, and `FlightRoute`. For each aggregate, a representative scenario is presented via a UML sequence diagram, followed by a short explanation of the invariant being enforced and why the aggregate is the correct transactional boundary for that rule.
 
 ---
 
-## 2. Aggregate: Collaborator
+## Aggregate 1: AirTransportCompany
 
-This aggregate represents an employee/user working for a customer (e.g., a pilot or a backoffice operator).
+### Invariant Demonstrated
 
-### **Aggregate Root**
-* **`Collaborator`**: The root of the aggregate. It manages the employee's certifications, position, and active status.
-  * **Design Choice (Why it was promoted to a Root)**:
-      1. **Flexibility (US061):** Business rules strictly state that a collaborator can work for an *Air Transport Company* **OR** an *Air Control Area*. If the Collaborator was an internal entity trapped inside the `AirTransportCompany` aggregate, it would be impossible to assign them to an Air Control Area.
-      2. **Efficiency:** By being an independent Aggregate Root, Backoffice Operators can instantly register or update a collaborator directly in the repository, maintaining high system performance.
+> *An air transport company must have an IATA designator (exactly 2 uppercase letters) and an ICAO code (2-3 uppercase letters) that are globally unique across the system.*
 
-### **Value Objects (VOs)**
-* **`EmployerReference`**: A specialized Value Object that links the collaborator to their employer. It stores the `referenceId` (the ID of the employer) and the `type` of employer, allowing dynamic association.
-* **`CustomerType` (Enum)**: Defines the allowed employer types (`AIR_TRANSPORT_COMPANY` or `AIR_CONTROL_AREA`).
+### Scenario
 
----
+A **Backoffice Operator** attempts to register a new air transport company using an IATA code that has already been assigned to another airline. The system rejects the operation.
 
-## 3. Aggregate: Aircraft
+![AirTransportCompany Sequence](./sequence_diagrams/US11_AirTransportCompany_DuplicateIATA.svg)
 
-This aggregate represents the physical aircraft (the actual plane of metal and wire) that belongs to a company's fleet.
+### Explanation
 
-### **Aggregate Root**
-* **`Aircraft`**: The root of the aggregate. It has its own lifecycle independent of the company (it can be bought, sold, or decommissioned). Therefore, it is modeled as a separate aggregate. It references its catalog model (`AircraftModelVariantId`) and its owning company (`AirTransportCompanyId`) exclusively by ID.
-
-### **Value Objects (VOs)**
-* **`Registration`**: The aircraft's tail number/registration. It is a natural, worldwide unique identifier and cannot be blank.
-* **`CabinConfiguration`**: Groups the seating arrangement of the aircraft. It enforces the invariant that no class has 0 seats and calculates the total available seats.
-* **`CrewSize`**: Represents the size of the technical flight crew required to operate the aircraft.
-* **`AircraftStatus` (Enum)**: Defines the finite state machine of the aircraft (`OPERATIONAL`, `MAINTENANCE`, `DECOMMISSIONED`).
-* **`CabinClass` (Enum)**: Standardizes the available classes (`FIRST`, `BUSINESS`, `ECONOMY`).
+`AirTransportCompany` is the root entity for the airline's identity. Its uniqueness relies heavily on the `AirlineDesignator` and `CompanyIcaoCode` value objects. While the value objects themselves enforce formatting rules (e.g., length and uppercase characters), the uniqueness invariant must be validated by a Domain Service before the aggregate is created and persisted. By keeping this aggregate independent and free of large internal collections (like staff or fleet), we ensure that validating and saving its core identity is highly performant and free of locking issues.
 
 ---
 
-## 4. Aggregate: Flight Route
+## Aggregate 2: Collaborator
 
-Represents a planned commercial route between two airports, operated by a specific airline.
+### Invariant Demonstrated
 
-### **Aggregate Root**
-* **`FlightRoute`**: The root of the aggregate. It defines the spatial and temporal rules of a journey. It is an autonomous aggregate because flight plans (`FlightPlan` in the *Flight Management* context) depend heavily on its existence and activation state. It references the owning company and the origin/destination airports exclusively by ID.
+> *A collaborator must be linked to a valid employer, which can dynamically be either an Air Transport Company OR an Air Control Area. The employer type must strictly belong to the allowed `CustomerType` enumeration.*
 
-### **Value Objects (VOs)**
-* **`FlightRouteName`**: The identifying name of the route. Enforces the business rule that the name must start with the owning company's IATA prefix (2 letters) followed by 1 to 4 digits (e.g., "TP123").
+### Scenario
+
+A **Backoffice Operator** attempts to register a collaborator with an unrecognized or invalid employer type. The value object rejects the creation.
+
+![Collaborator Sequence](./sequence_diagrams/US11_Collaborator_InvalidEmployer.svg)
+
+### Explanation
+
+`Collaborator` was promoted to an Aggregate Root specifically to handle the business rule (US061) that an employee can work for different types of organizations (Airline or Control Area). The invariant is protected by the `EmployerReference` value object, which structurally binds a `referenceId` to a specific `CustomerType`. By enforcing this at the Value Object level during the aggregate's construction, the system guarantees that no collaborator can exist in an ambiguous employment state, and it prevents tight coupling to the `AirTransportCompany` aggregate.
 
 ---
 
-## 5. Cross-Context References (Integration on the General Domain Model)
+## Aggregate 3: Aircraft
 
-To maintain loose coupling and respect DDD boundaries, aggregates in this context communicate with outside contexts **exclusively through Identifiers (IDs)**:
+### Invariant Demonstrated
 
-* **To the *Shared Kernel*:**
-    * `Collaborator` uses `SystemUserId` to link to global access and user profile data (email, password, clearance).
-    * `Aircraft` uses `CountryCode` to identify the country where its registration was issued.
-* **To the *Backoffice Configuration*:**
-    * `Collaborator` uses `EmployerReference` which can dynamically point to an `AirControlArea` ID if the employee works for traffic control instead of an airline.
-    * `FlightRoute` uses `IataCode` to identify the origin and destination airports, delegating geographic responsibility to the Backoffice.
-    * `Aircraft` uses `AircraftModelVariantId` to link to the technical characteristics (weights, aerodynamics) of its catalog model.
+> *An aircraft's cabin configuration must be physically coherent; no declared passenger class (First, Business, Economy) can have 0 seats, and the total capacity must be logically calculated.*
+
+### Scenario
+
+An **Air Transport Company Collaborator** tries to add a new aircraft to the fleet but submits a cabin configuration where one of the declared classes has 0 seats. The creation is blocked.
+
+![Aircraft Sequence](./sequence_diagrams/US11_Aircraft_InvalidCabin.svg)
+
+### Explanation
+
+The `Aircraft` aggregate encapsulates its physical attributes and lifecycle separately from the company it belongs to. The `CabinConfiguration` value object acts as the guardian for the seating arrangement invariant. When instantiated, it enforces that any map of seats provided contains valid, positive integers for the respective `CabinClass`. Enforcing this at the VO level guarantees that the `Aircraft` aggregate is never placed into an invalid state regarding its capacity, which is crucial for downstream systems like flight planning and ticketing.
+
+---
+
+## Aggregate 4: FlightRoute
+
+### Invariant Demonstrated
+
+> *A flight route's name must inherently link to its operating company by starting with the company's 2-letter IATA prefix, followed by 1 to 4 digits.*
+
+### Scenario
+
+An **Air Transport Company Collaborator** tries to create a flight route with a name that does not match their company's designated IATA prefix (e.g., trying to use "BA123" when their company is "TP").
+
+![FlightRoute Sequence](./sequence_diagrams/US11_FlightRoute_InvalidName.svg)
+
+### Explanation
+
+`FlightRoute` acts as an autonomous aggregate because flight plans are heavily dependent on it. The invariant regarding the route's nomenclature is enforced by the `FlightRouteName` value object. To enforce this rule, the aggregate requires contextual data (the owning company's IATA code) at the moment of creation. By injecting the company's prefix into the value object validation, the aggregate ensures that no route can be successfully instantiated or persisted with a mismatched or unauthorized nomenclature.
