@@ -1,0 +1,30 @@
+@startuml us11-aircraft-model-ddd
+title US11 – AircraftModel: Must Have At Least One Engine
+
+actor "Backoffice Operator" as OP
+participant "RemoveEngineController" as CTRL
+participant "AircraftModelRepository" as REPO
+participant "AircraftModel <<root>>" as AM
+
+OP -> CTRL : removeEngine(aircraftModelId, engineModelId)
+
+CTRL -> REPO : findById(aircraftModelId)
+REPO --> CTRL : aircraftModel
+
+CTRL -> AM : removeEngine(engineModelId)
+
+alt removing last engine
+    AM --> CTRL : throws BusinessRuleViolation
+    note right of AM
+      Invariant:
+      variants.size() >= 1
+    end note
+    CTRL --> OP : "Cannot remove last engine"
+else valid removal
+    AM --> CTRL : engine removed
+    CTRL -> REPO : save(aircraftModel)
+    REPO --> CTRL : ok
+    CTRL --> OP : Engine removed successfully
+end
+
+@enduml

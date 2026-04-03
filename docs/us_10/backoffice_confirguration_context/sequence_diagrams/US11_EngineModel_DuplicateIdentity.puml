@@ -1,0 +1,41 @@
+@startuml us11-engine-model-ddd
+title US11 – EngineModel: Identity and Thrust Invariants
+
+actor "Backoffice Operator" as OP
+participant "RegisterEngineModelController" as CTRL
+participant "EngineModelRepository" as REPO
+participant "EngineModelIdentity <<value>>" as ID
+participant "ThrustProfile <<value>>" as THRUST
+participant "EngineModel <<root>>" as ENGINE
+
+OP -> CTRL : registerEngine(modelName, manufacturer, type, thrustS, thrustC, tsfc)
+
+CTRL -> ID ** : new EngineModelIdentity(modelName, manufacturer)
+
+CTRL -> REPO : existsByIdentity(ID)
+
+alt already exists
+    REPO --> CTRL : true
+    CTRL --> OP : "Engine already exists"
+else unique
+    REPO --> CTRL : false
+
+    CTRL -> THRUST ** : new ThrustProfile(thrustS, thrustC)
+
+    note right of THRUST
+      Invariant:
+      thrustS > 0 ∧ thrustC > 0
+    end note
+
+    alt invalid thrust
+        THRUST --> CTRL : throws InvalidThrustException
+        CTRL --> OP : "Invalid thrust values"
+    else valid
+        CTRL -> ENGINE ** : new EngineModel(ID, type, THRUST, tsfc)
+        CTRL -> REPO : save(engine)
+        REPO --> CTRL : ok
+        CTRL --> OP : Engine registered successfully
+    end
+end
+
+@enduml

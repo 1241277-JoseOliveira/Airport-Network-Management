@@ -1,0 +1,35 @@
+@startuml us11-air-control-area-ddd
+title US11 – AirControlArea: Non-Overlapping Boundary Invariant
+
+actor "Backoffice Operator" as OP
+participant "RegisterAirControlAreaController" as CTRL
+participant "AirControlAreaDomainService" as SERVICE
+participant "AirControlAreaRepository" as REPO
+participant "GeographicBoundary <<value>>" as GB
+participant "AirControlArea <<root>>" as ACA
+
+OP -> CTRL : registerArea(areaCode, vertices)
+
+CTRL -> GB ** : new GeographicBoundary(vertices)
+note right of GB
+  Invariant:
+  vertices.size() == 4
+end note
+
+CTRL -> SERVICE : validateNoOverlap(boundary)
+SERVICE -> REPO : findAll()
+REPO --> SERVICE : existingAreas
+
+SERVICE -> SERVICE : checkOverlap(boundary, existingAreas)
+
+alt overlap exists
+    SERVICE --> CTRL : throws OverlappingBoundaryException
+    CTRL --> OP : "Boundary overlaps existing area"
+else valid boundary
+    CTRL -> ACA ** : new AirControlArea(areaCode, boundary)
+    CTRL -> REPO : save(area)
+    REPO --> CTRL : ok
+    CTRL --> OP : Area registered successfully
+end
+
+@enduml

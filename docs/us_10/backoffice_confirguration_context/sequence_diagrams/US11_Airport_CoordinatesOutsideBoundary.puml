@@ -1,0 +1,49 @@
+@startuml us11-airport-ddd
+title US11 – Airport: Coordinates Must Be Inside Area
+
+actor "Backoffice Operator" as OP
+participant "RegisterAirportController" as CTRL
+participant "AirControlAreaRepository" as AREA_REPO
+participant "AirportRepository" as AP_REPO
+participant "AirControlArea <<root>>" as ACA
+participant "GeographicBoundary <<value>>" as GB
+participant "Airport <<root>>" as AP
+
+OP -> CTRL : registerAirport(iata, icao, location, coordinates, areaCode)
+
+CTRL -> AREA_REPO : findByCode(areaCode)
+AREA_REPO --> CTRL : area
+
+alt area not found
+    CTRL --> OP : "Air control area does not exist"
+else area found
+    CTRL -> ACA : boundary()
+    ACA --> CTRL : boundary
+
+    CTRL -> GB : contains(coordinates)
+
+    alt outside boundary
+        GB --> CTRL : false
+        note right of GB
+          Invariant:
+          boundary.contains(coordinates) == true
+        end note
+        CTRL --> OP : "Coordinates outside area"
+    else inside boundary
+        GB --> CTRL : true
+
+        CTRL -> AP_REPO : existsByIataOrIcao(iata, icao)
+
+        alt duplicate codes
+            AP_REPO --> CTRL : true
+            CTRL --> OP : "Codes must be unique"
+        else valid
+            CTRL -> AP ** : new Airport(...)
+            CTRL -> AP_REPO : save(airport)
+            AP_REPO --> CTRL : ok
+            CTRL --> OP : Airport registered successfully
+        end
+    end
+end
+
+@enduml
