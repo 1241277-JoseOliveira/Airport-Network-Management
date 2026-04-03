@@ -1,0 +1,33 @@
+@startuml us11-air-transport-company-ddd
+title US11 – AirTransportCompany: Unique IATA Designator Invariant
+
+actor "Backoffice Operator" as OP
+participant "RegisterAirTransportCompanyController" as CTRL
+participant "AirTransportCompanyDomainService" as SERVICE
+participant "AirTransportCompanyRepository" as REPO
+participant "AirlineDesignator <<value>>" as AD
+participant "AirTransportCompany <<root>>" as ATC
+
+OP -> CTRL : registerCompany(name, iataCode, icaoCode)
+
+CTRL -> AD ** : new AirlineDesignator(iataCode)
+note right of AD
+  Invariant:
+  Length == 2 && Uppercase
+end note
+
+CTRL -> SERVICE : validateUniqueness(iataDesignator, icaoCode)
+SERVICE -> REPO : findByIata(iataDesignator)
+REPO --> SERVICE : existingCompany
+
+alt company with IATA already exists
+    SERVICE --> CTRL : throws DuplicateIdentifierException
+    CTRL --> OP : "IATA Designator already in use"
+else unique identifiers
+    CTRL -> ATC ** : new AirTransportCompany(name, iataDesignator, icaoCode)
+    CTRL -> REPO : save(company)
+    REPO --> CTRL : ok
+    CTRL --> OP : Company registered successfully
+end
+
+@enduml
