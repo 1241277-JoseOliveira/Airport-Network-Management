@@ -1,0 +1,29 @@
+@startuml us11-aircraft-ddd
+title US11 – Aircraft: Cabin Configuration Invariant
+
+actor "Air Transport\nCompany Collaborator" as ATCC
+participant "RegisterAircraftController" as CTRL
+participant "CabinConfiguration <<value>>" as CC
+participant "Aircraft <<root>>" as AC
+
+ATCC -> CTRL : addAircraft(registration, modelVariantId, seatsByClass)
+
+CTRL -> CC ** : new CabinConfiguration(seatsByClass)
+note right of CC
+  Invariant:
+  No class can have 0 seats.
+  Total seats > 0.
+end note
+
+alt seats configuration contains 0 for a class
+    CC --> CTRL : throws InvalidCabinConfigurationException
+    CTRL --> ATCC : "A declared cabin class cannot have 0 seats"
+else valid configuration
+    CTRL -> AC ** : new Aircraft(registration, companyId, modelVariantId, cabinConfig)
+    participant "AircraftRepository" as REPO
+    CTRL -> REPO : save(aircraft)
+    REPO --> CTRL : ok
+    CTRL --> ATCC : Aircraft added successfully
+end
+
+@enduml
