@@ -1,0 +1,234 @@
+@startuml backoffice-configuration-context
+!pragma layout smetana
+skinparam linetype ortho
+skinparam classAttributeIconSize 0
+skinparam padding 4
+
+skinparam class {
+    BackgroundColor #FAFAFA
+    BorderColor #AAAAAA
+    FontSize 11
+    HeaderBackgroundColor #E1F5EE
+}
+skinparam package {
+    BorderColor #888888
+    FontSize 13
+    FontStyle bold
+    BackgroundColor transparent
+}
+skinparam arrow {
+    Color #555555
+    FontSize 10
+}
+skinparam note {
+    BackgroundColor #FFFFF0
+    BorderColor #CCCC00
+    FontSize 10
+}
+
+title AISafe — Backoffice Configuration Context
+
+package "Backoffice Configuration" #E1F5EE {
+
+    ' ── AirControlArea ──────────────────────────────
+    class AirControlArea <<root>> {
+        - id : AirControlAreaId
+        - code : AreaCode
+        - boundary : GeographicBoundary
+    }
+
+    class AreaCode <<value>> {
+        - value : String
+    }
+
+    class GeographicBoundary <<value>> {
+        - vertices : List<Coordinates>
+    }
+
+    ' ── Airport ─────────────────────────────────────
+    class Airport <<root>> {
+        - id : AirportId
+        - iataCode : IataCode
+        - icaoCode : IcaoCode
+        - location : AirportLocation
+        - coordinates : Coordinates
+        - areaCode : AreaCode
+    }
+
+    class IataCode <<value>> {
+        - value : String
+    }
+
+    class IcaoCode <<value>> {
+        - value : String
+    }
+
+    class AirportLocation <<value>> {
+        - name : String
+        - town : String
+        - countryCode : CountryCode
+    }
+
+    ' ── EngineModel ─────────────────────────────────
+    class EngineModel <<root>> {
+        - id : EngineModelId
+        - identity : EngineModelIdentity
+        - type : EngineType
+        - thrustProfile : ThrustProfile
+        - tsfc : ThrustSpecificFuelConsumption
+    }
+
+    class EngineModelIdentity <<value>> {
+        - modelName : String
+        - manufacturer : Manufacturer
+    }
+
+    enum EngineType <<value>> {
+        TURBOPROP
+        TURBOFAN
+        TURBOJET
+        RAMJET
+        ELECTRIC_PROPELLER
+    }
+
+    class ThrustProfile <<value>> {
+        - thrustAtStatic : double
+        - thrustAtCruise : double
+    }
+
+    class ThrustSpecificFuelConsumption <<value>> {
+        - value : double
+    }
+
+    ' ── AircraftModel ───────────────────────────────
+    class AircraftModel <<root>> {
+        - id : AircraftModelId
+        - identity : AircraftModelIdentity
+        - type : AircraftType
+        - weights : WeightLimits
+        - fuelCapacity : FuelCapacity
+        - aerodynamics : AerodynamicProfile
+        - flightEnvelope : FlightEnvelope
+        - variants : List<AircraftModelVariant>
+    }
+
+    class AircraftModelVariant <<entity>> {
+        - id : AircraftModelVariantId
+        - engineModelId : EngineModelId
+    }
+
+    class AircraftModelIdentity <<value>> {
+        - modelName : String
+        - manufacturer : Manufacturer
+    }
+
+    enum AircraftType <<value>> {
+        PASSENGER
+        CARGO
+        MIXED
+    }
+
+    class WeightLimits <<value>> {
+        - emptyWeight : Weight
+        - maxZeroFuelWeight : Weight
+        - maxTakeOffWeight : Weight
+    }
+
+    class Weight <<value>> {
+        - valueKg : double
+    }
+
+    class FuelCapacity <<value>> {
+        - valueLitres : double
+    }
+
+    class AerodynamicProfile <<value>> {
+        - wingAreaM2 : double
+        - liftCoefficient : double
+        - dragCoefficient : double
+    }
+
+    class FlightEnvelope <<value>> {
+        - serviceCeilingM : double
+        - cruiseSpeedMs : double
+    }
+
+    ' ── Shared within context ───────────────────────
+    class Manufacturer <<value>> {
+        - name : String
+        - countryCode : CountryCode
+    }
+
+    class Coordinates <<value>> {
+        - latitude : double
+        - longitude : double
+        - altitudeMeters : double
+    }
+
+    class CountryCode <<value>> {
+        - value : String
+    }
+
+    ' ── AirControlArea internal ─────────────────────
+    AirControlArea *--> "1"    AreaCode
+    AirControlArea *--> "1"    GeographicBoundary
+    GeographicBoundary *--> "4" Coordinates : rectangle
+
+    ' ── Airport internal ────────────────────────────
+    Airport *--> "1" IataCode
+    Airport *--> "1" IcaoCode
+    Airport *--> "1" AirportLocation
+    Airport *--> "1" Coordinates
+    AirportLocation *--> "1" CountryCode
+
+    ' ── Airport → AirControlArea (cross-aggregate) ──
+    Airport ..> AirControlArea : belongs to\n(ref by AreaCode) >
+
+    ' ── EngineModel internal ────────────────────────
+    EngineModel *--> "1" EngineModelIdentity
+    EngineModel *--> "1" EngineType
+    EngineModel *--> "1" ThrustProfile
+    EngineModel *--> "1" ThrustSpecificFuelConsumption
+    EngineModelIdentity *--> "1" Manufacturer
+
+    ' ── AircraftModel internal ──────────────────────
+    AircraftModel *--> "1"    AircraftModelIdentity
+    AircraftModel *--> "1"    AircraftType
+    AircraftModel *--> "1"    WeightLimits
+    AircraftModel *--> "1"    FuelCapacity
+    AircraftModel *--> "1"    AerodynamicProfile
+    AircraftModel *--> "1"    FlightEnvelope
+    AircraftModel *--> "1..*" AircraftModelVariant
+    AircraftModelIdentity *--> "1" Manufacturer
+    WeightLimits *--> "3" Weight
+
+    ' ── AircraftModelVariant → EngineModel (cross-aggregate) ──
+    AircraftModelVariant ..> EngineModel : ref by ID >
+
+    ' ── Shared VO reuse ─────────────────────────────
+    Manufacturer *--> "1" CountryCode
+}
+
+note bottom of GeographicBoundary
+  Client: boundary is a rectangle
+  (4 vertices). Areas cannot overlap.
+  Airport coordinates must fall
+  within its area's boundary.
+end note
+
+note bottom of AircraftModelVariant
+  Client: engines from different
+  manufacturers are allowed per variant.
+  At least 1 certified engine required (US058).
+  Same engine cannot be added twice (US057).
+end note
+
+note right of Manufacturer
+  Client: a single entity can be
+  both aircraft and engine manufacturer.
+  Shared VO reused across
+  AircraftModelIdentity and
+  EngineModelIdentity.
+end note
+
+@enduml
