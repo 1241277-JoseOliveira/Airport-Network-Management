@@ -1,0 +1,44 @@
+@startuml aggregate-air-control-area
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+
+skinparam class {
+    BackgroundColor #FAFAFA
+    BorderColor #AAAAAA
+    FontSize 11
+    HeaderBackgroundColor #F0F0F0
+}
+
+title Aggregate: AirControlArea
+
+class AirControlArea <<root>> {
+    - id : AirControlAreaId
+    - code : AreaCode
+    - boundary : GeographicBoundary
+}
+
+class AreaCode <<value>> {
+    - value : String
+}
+
+class GeographicBoundary <<value>> {
+    - vertices : List<Coordinates>
+}
+
+class Coordinates <<value>> {
+    - latitude : double
+    - longitude : double
+    - altitudeMeters : double
+}
+
+AirControlArea *--> "1" AreaCode
+AirControlArea *--> "1" GeographicBoundary
+GeographicBoundary *--> "4" Coordinates : rectangle (4 vertices)
+
+note bottom of GeographicBoundary
+  Client clarification:
+  Boundary is a rectangle (simplified polygon).
+  Areas cannot overlap.
+end note
+
+@enduml

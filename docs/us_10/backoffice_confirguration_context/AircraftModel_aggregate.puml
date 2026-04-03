@@ -1,0 +1,101 @@
+@startuml aggregate-aircraft-model
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+
+skinparam class {
+    BackgroundColor #FAFAFA
+    BorderColor #AAAAAA
+    FontSize 11
+    HeaderBackgroundColor #F0F0F0
+}
+
+title Aggregate: AircraftModel
+
+class AircraftModel <<root>> {
+    - id : AircraftModelId
+    - identity : AircraftModelIdentity
+    - type : AircraftType
+    - weights : WeightLimits
+    - fuelCapacity : FuelCapacity
+    - aerodynamics : AerodynamicProfile
+    - flightEnvelope : FlightEnvelope
+    - variants : List<AircraftModelVariant>
+}
+
+class AircraftModelVariant <<entity>> {
+    - id : AircraftModelVariantId
+    - engineModelId : EngineModelId
+}
+
+class AircraftModelIdentity <<value>> {
+    - modelName : String
+    - manufacturer : Manufacturer
+}
+
+class Manufacturer <<value>> {
+    - name : String
+    - countryCode : CountryCode
+}
+
+class CountryCode <<value>> {
+    - value : String
+}
+
+enum AircraftType <<value>> {
+    PASSENGER
+    CARGO
+    MIXED
+}
+
+class WeightLimits <<value>> {
+    - emptyWeight : Weight
+    - maxZeroFuelWeight : Weight
+    - maxTakeOffWeight : Weight
+}
+
+class Weight <<value>> {
+    - valueKg : double
+}
+
+class FuelCapacity <<value>> {
+    - valueLitres : double
+}
+
+class AerodynamicProfile <<value>> {
+    - wingAreaM2 : double
+    - liftCoefficient : double
+    - dragCoefficient : double
+}
+
+class FlightEnvelope <<value>> {
+    - serviceCeilingM : double
+    - cruiseSpeedMs : double
+}
+
+AircraftModel *--> "1"    AircraftModelIdentity
+AircraftModel *--> "1"    AircraftType
+AircraftModel *--> "1"    WeightLimits
+AircraftModel *--> "1"    FuelCapacity
+AircraftModel *--> "1"    AerodynamicProfile
+AircraftModel *--> "1"    FlightEnvelope
+AircraftModel *--> "1..*" AircraftModelVariant
+
+AircraftModelIdentity *--> "1" Manufacturer
+Manufacturer *--> "1" CountryCode
+WeightLimits *--> "3" Weight
+
+AircraftModelVariant ..> "1" EngineModelId : ref by ID >
+
+note bottom of AircraftModelVariant
+  Client: an aircraft model can have
+  engines from different manufacturers.
+  Each variant = one engine configuration.
+  Must retain at least 1 certified engine (US058).
+end note
+
+note right of AircraftModelIdentity
+  modelName + manufacturer
+  must be unique in the system.
+end note
+
+@enduml

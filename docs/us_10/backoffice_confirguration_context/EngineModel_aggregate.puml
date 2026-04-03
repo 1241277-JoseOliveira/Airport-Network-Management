@@ -1,0 +1,68 @@
+@startuml aggregate-engine-model
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+
+skinparam class {
+    BackgroundColor #FAFAFA
+    BorderColor #AAAAAA
+    FontSize 11
+    HeaderBackgroundColor #F0F0F0
+}
+
+title Aggregate: EngineModel
+
+class EngineModel <<root>> {
+    - id : EngineModelId
+    - identity : EngineModelIdentity
+    - type : EngineType
+    - thrustProfile : ThrustProfile
+    - tsfc : ThrustSpecificFuelConsumption
+}
+
+class EngineModelIdentity <<value>> {
+    - modelName : String
+    - manufacturer : Manufacturer
+}
+
+class Manufacturer <<value>> {
+    - name : String
+    - countryCode : CountryCode
+}
+
+class CountryCode <<value>> {
+    - value : String
+}
+
+enum EngineType <<value>> {
+    TURBOPROP
+    TURBOFAN
+    TURBOJET
+    RAMJET
+    ELECTRIC_PROPELLER
+}
+
+class ThrustProfile <<value>> {
+    - thrustAtStatic : double
+    - thrustAtCruise : double
+}
+
+class ThrustSpecificFuelConsumption <<value>> {
+    - value : double
+}
+
+EngineModel *--> "1" EngineModelIdentity
+EngineModel *--> "1" EngineType
+EngineModel *--> "1" ThrustProfile
+EngineModel *--> "1" ThrustSpecificFuelConsumption
+EngineModelIdentity *--> "1" Manufacturer
+Manufacturer *--> "1" CountryCode
+
+note right of EngineModelIdentity
+  modelName + manufacturer
+  must be unique in the system.
+  Client: a single entity
+  can be both aircraft and
+  engine manufacturer.
+end note
+
+@enduml

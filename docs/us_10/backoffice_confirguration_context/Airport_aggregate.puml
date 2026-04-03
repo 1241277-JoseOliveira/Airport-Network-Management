@@ -1,0 +1,65 @@
+@startuml aggregate-airport
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+
+skinparam class {
+    BackgroundColor #FAFAFA
+    BorderColor #AAAAAA
+    FontSize 11
+    HeaderBackgroundColor #F0F0F0
+}
+
+title Aggregate: Airport
+
+class Airport <<root>> {
+    - id : AirportId
+    - iataCode : IataCode
+    - icaoCode : IcaoCode
+    - location : AirportLocation
+    - coordinates : Coordinates
+    - areaCode : AreaCode
+}
+
+class IataCode <<value>> {
+    - value : String
+}
+
+class IcaoCode <<value>> {
+    - value : String
+}
+
+class AirportLocation <<value>> {
+    - name : String
+    - town : String
+    - countryCode : CountryCode
+}
+
+class Coordinates <<value>> {
+    - latitude : double
+    - longitude : double
+    - altitudeMeters : double
+}
+
+class CountryCode <<value>> {
+    - value : String
+}
+
+class AreaCode <<value>> {
+    - value : String
+}
+
+Airport *--> "1" IataCode
+Airport *--> "1" IcaoCode
+Airport *--> "1" AirportLocation
+Airport *--> "1" Coordinates
+Airport *..> "1" AreaCode : belongs to (ref by ID) >
+
+AirportLocation *--> "1" CountryCode
+
+note right of AreaCode
+  Reference by value only.
+  Airport must fall within
+  the area's boundary.
+end note
+
+@enduml
