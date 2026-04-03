@@ -1,0 +1,33 @@
+@startuml us11-flight-route-ddd
+title US11 – FlightRoute: Route Name Prefix Invariant
+
+actor "Air Transport\nCompany Collaborator" as ATCC
+participant "CreateFlightRouteController" as CTRL
+participant "AirTransportCompanyRepository" as COMP_REPO
+participant "FlightRouteName <<value>>" as FRN
+participant "FlightRoute <<root>>" as FR
+
+ATCC -> CTRL : createRoute(routeName, originIata, destIata)
+
+CTRL -> COMP_REPO : findById(myCompanyId)
+COMP_REPO --> CTRL : company
+
+CTRL -> FRN ** : new FlightRouteName(routeName, company.IataDesignator)
+note right of FRN
+  Invariant:
+  routeName must start with the
+  owning company's IATA prefix
+end note
+
+alt route name doesn't match company prefix
+    FRN --> CTRL : throws InvalidRouteNameException
+    CTRL --> ATCC : "Route name must start with company IATA prefix"
+else valid name
+    CTRL -> FR ** : new FlightRoute(routeName, companyId, origin, dest)
+    participant "FlightRouteRepository" as REPO
+    CTRL -> REPO : save(route)
+    REPO --> CTRL : ok
+    CTRL --> ATCC : Flight route created successfully
+end
+
+@enduml
