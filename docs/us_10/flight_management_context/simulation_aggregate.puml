@@ -1,0 +1,77 @@
+@startuml domain-model-full-v2
+!pragma layout smetana
+skinparam linetype ortho
+skinparam classAttributeIconSize 0
+skinparam padding 5
+
+skinparam class {
+    BackgroundColor #FAFAFA
+    BorderColor #AAAAAA
+    FontSize 11
+    HeaderBackgroundColor #F0F0F0
+}
+skinparam package {
+    BorderColor #888888
+    FontSize 12
+    FontStyle bold
+    BackgroundColor transparent
+}
+skinparam arrow {
+    Color #555555
+    FontSize 10
+}
+
+title Simulation Aggregate
+
+' --- Simulation aggregate ---
+class Simulation <<root>> {
+    - id : SimulationId
+    - areaCode : AreaCode
+    - timeRange : TimeRange
+    - flightPlanIds : List<FlightPlanId>
+    - safetyThreshold : double
+    - report : SimulationReport
+    - status : SimulationStatus
+    --
+    ' Invariant: timeRange valid (start < end)
+    ' Invariant: flightPlanIds non-empty
+    + recordViolation(v : SafetyViolation) : void
+    + complete(report : SimulationReport) : void
+}
+
+class SimulationReport <<value>> {
+    - totalFlights : int
+    - violations : List<SafetyViolation>
+}
+
+class SafetyViolation <<value>> {
+    - timestamp : LocalDateTime
+    - flightId : FlightPlanId
+    - velocityVector : double[]
+}
+
+class TimeRange <<value>> {
+    - start : LocalDateTime
+    - end : LocalDateTime
+    --
+    ' Invariant: start < end
+    + contains(t : LocalDateTime) : boolean
+    + durationMinutes() : long
+}
+
+enum SimulationStatus <<value>> {
+    PENDING
+    RUNNING
+    COMPLETED
+    FAILED
+}
+
+' --- internal relations ---
+Simulation *--> "1"    TimeRange
+Simulation *--> "1"    SimulationStatus
+Simulation *--> "0..1" SimulationReport
+SimulationReport *--> "0..*" SafetyViolation
+
+
+
+@enduml
