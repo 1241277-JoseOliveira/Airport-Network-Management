@@ -1,0 +1,48 @@
+@startuml domain-model-full-v2
+!pragma layout smetana
+skinparam linetype ortho
+skinparam classAttributeIconSize 0
+skinparam padding 5
+
+skinparam class {
+    BackgroundColor #FAFAFA
+    BorderColor #AAAAAA
+    FontSize 11
+    HeaderBackgroundColor #F0F0F0
+}
+skinparam package {
+    BorderColor #888888
+    FontSize 12
+    FontStyle bold
+    BackgroundColor transparent
+}
+skinparam arrow {
+    Color #555555
+    FontSize 10
+}
+
+title Collaborator Aggregate
+
+class Collaborator <<root>> {
+    - id : CollaboratorId
+    - userId : SystemUserId
+    - employer : EmployerReference
+    - position : String
+    - certifiedModels : List<AircraftModelId>
+    - active : boolean
+}
+
+class EmployerReference <<value>> {
+    - referenceId : String
+    - type : CustomerType
+}
+
+enum CustomerType <<value>> {
+    AIR_TRANSPORT_COMPANY
+    AIR_CONTROL_AREA
+}
+
+Collaborator *--> "1" EmployerReference
+EmployerReference *--> "1" CustomerType
+
+@enduml
