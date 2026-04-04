@@ -1,18 +1,18 @@
-@startuml domain-model-full-v2
+@startuml flight-management-context
 !pragma layout smetana
 skinparam linetype ortho
 skinparam classAttributeIconSize 0
-skinparam padding 5
+skinparam padding 4
 
 skinparam class {
     BackgroundColor #FAFAFA
     BorderColor #AAAAAA
     FontSize 11
-    HeaderBackgroundColor #F0F0F0
+    HeaderBackgroundColor #FAECE7
 }
 skinparam package {
     BorderColor #888888
-    FontSize 12
+    FontSize 13
     FontStyle bold
     BackgroundColor transparent
 }
@@ -20,111 +20,95 @@ skinparam arrow {
     Color #555555
     FontSize 10
 }
+skinparam note {
+    BackgroundColor #FFFFF0
+    BorderColor #CCCC00
+    FontSize 10
+}
 
-title Flight Management Context
+title AISafe — Flight Management Context
 
-Package "Flight Management" #FAECE7 {
+package "Flight Management" #FAECE7 {
 
-    ' --- FlightPlan aggregate ---
-    ' [CONFIRMED Q2] FlightPlan supports MULTIPLE legs.
-    ' A route OPO->CPH may have legs OPO->LIS and LIS->CPH.
-    ' The "only direct flights" note in spec refers to FlightRoute
-    ' (two endpoints), NOT to FlightPlan structure.
-    class FlightPlan <<root>> {
-        - id : FlightPlanId
-        - designator : FlightDesignator
-        - type : FlightType
+    ' ── Flight ──────────────────────────────────────
+    class Flight <<root>> {
+        - id : FlightId
         - routeId : FlightRouteId
+        - type : FlightType
+        - schedule : FlightSchedule
         - aircraftId : AircraftId
         - pilotId : CollaboratorId
-        - legs : List<FlightLeg>
-        - status : FlightPlanStatus
-        --
-        ' Invariant: designator unique in system
-        ' Invariant: legs non-empty
-        ' Invariant: leg[n].arrivalAirport == leg[n+1].departureAirport
-        ' Invariant: leg[n].arrivalTime < leg[n+1].departureTime
-        ' Invariant: pilot must belong to route company
-        + {static} fromDsl(dslInput : String) : FlightPlan
-        + addWeatherData(legId : FlightLegId,
-        \t               report : WeatherReportId) : void
-        + validate() : ValidationResult
-        + submit() : void
+        - flightPlans : List<FlightPlanId>
     }
 
-    ' [CONFIRMED Q2] Multiple legs per FlightPlan supported.
-    ' [CHANGED Q4] Segments and Nodes are NOT persisted as
-    ' standalone aggregates. They live exclusively inside
-    ' FlightLeg as part of the FlightPlan specification (DSL).
-    ' Client: "Can they be only part of a flight plan specification?
-    ' Storing and managing all segments would be a lot of pain..."
+    class FlightSchedule <<value>> {
+        - entries : List<ScheduleEntry>
+    }
+
+    class ScheduleEntry <<value>> {
+        - dayOfWeek : DayOfWeek
+        - departureTime : LocalTime
+    }
+
+    enum FlightType <<value>> {
+        REGULAR
+        CHARTER
+    }
+
+    ' ── FlightPlan ──────────────────────────────────
+    class FlightPlan <<root>> {
+        - id : FlightPlanId
+        - flightId : FlightId
+        - designator : FlightDesignator
+        - legs : List<FlightLeg>
+        - status : FlightPlanStatus
+        - weatherReportIds : List<WeatherReportId>
+    }
+
     class FlightLeg <<entity>> {
         - id : FlightLegId
         - sequence : int
-        - departure : TravelInfo
-        - arrival : TravelInfo
-        - fuelLoad : double
+        - departure : DepartureInfo
+        - arrival : ArrivalInfo
+        - fuelLoad : FuelLoad
         - segments : List<FlightSegment>
-        --
-        ' Local identity within FlightPlan aggregate
-        ' Invariant: segments non-empty
-        ' Invariant: fuelLoad > 0
     }
 
-    ' [CONFIRMED Q3] Multiple AltitudeSlots per segment — supports
-    ' aircraft climbing/descending through different layers.
-    ' [CHANGED Q4] Nodes are NOT a separate persisted entity.
-    ' startNode and endNode are plain Coordinates (waypoints).
-    ' Client: "of course a flight plan will have nodes that are
-    ' not airports" — they are just coordinates in the DSL.
     class FlightSegment <<value>> {
         - startNode : Coordinates
         - endNode : Coordinates
-        ' [CONFIRMED Q3] Multiple slots allowed simultaneously
         - allowedAltitudeSlots : List<AltitudeSlot>
         - wind : WindCondition
-        --
-        ' Invariant: startNode != endNode
-        ' Invariant: at least one AltitudeSlot
-        ' Note: wind populated via US082 after plan creation
-        + length() : double
     }
 
-    ' [CONFIRMED Q3] Multiple slots support climbing/descending.
     class AltitudeSlot <<value>> {
         - altitudeM : double
         - widthM : double
-        --
-        ' Invariant: altitudeM >= 0 (can be at ground level)
-        ' Invariant: widthM > 0
     }
 
-    ' Wind per segment — populated from WeatherReport via US082.
-    ' Client Q2 confirmed: pilot creates plan first (segments defined,
-    ' no weather yet), then US082 fetches weather per segment location.
     class WindCondition <<value>> {
         - directionDegrees : double
         - speedMs : double
-        --
-        ' Invariant: direction in [0,360), speedMs >= 0
-        + headwindComponent(courseRad : double) : double
     }
 
-    class TravelInfo <<value>> {
+    class DepartureInfo <<value>> {
         - airportCode : IataCode
         - scheduledTime : LocalDateTime
+    }
+
+    class ArrivalInfo <<value>> {
+        - airportCode : IataCode
+        - scheduledTime : LocalDateTime
+    }
+
+    class FuelLoad <<value>> {
+        - valueLitres : double
     }
 
     class FlightDesignator <<value>> {
         - airlineCode : String
         - flightNumber : String
         - operationalSuffix : String
-        --
-        ' Invariant: format xxN(N)(N)(N)(a) — spec 3.2
-        '   xx        = 2-letter airline code
-        '   N(N)(N)(N) = 1 to 4 digit flight number
-        '   a          = optional 1-letter operational suffix
-        + sameValueAs(other : FlightDesignator) : boolean
     }
 
     enum FlightPlanStatus <<value>> {
@@ -134,12 +118,7 @@ Package "Flight Management" #FAECE7 {
         CANCELLED
     }
 
-    enum FlightType <<value>> {
-        REGULAR
-        CHARTER
-    }
-
-    ' --- Simulation aggregate ---
+    ' ── Simulation ──────────────────────────────────
     class Simulation <<root>> {
         - id : SimulationId
         - areaCode : AreaCode
@@ -148,36 +127,25 @@ Package "Flight Management" #FAECE7 {
         - safetyThreshold : double
         - report : SimulationReport
         - status : SimulationStatus
-        --
-        ' Invariant: timeRange valid (start < end)
-        ' Invariant: flightPlanIds non-empty
-        + recordViolation(v : SafetyViolation) : void
-        + complete(report : SimulationReport) : void
     }
 
     class SimulationReport <<value>> {
         - totalFlights : int
         - violations : List<SafetyViolation>
+        - passed : boolean
     }
 
     class SafetyViolation <<value>> {
         - timestamp : LocalDateTime
-        - flightId : FlightPlanId
+        - flight1Id : FlightPlanId
+        - flight2Id : FlightPlanId
+        - position : Coordinates
         - velocityVector : double[]
     }
 
     class TimeRange <<value>> {
         - start : LocalDateTime
         - end : LocalDateTime
-        --
-        ' Invariant: start < end
-        + contains(t : LocalDateTime) : boolean
-        + durationMinutes() : long
-    }
-
-    class Coordinates{
-        - latitude : double
-        - longitude : double
     }
 
     enum SimulationStatus <<value>> {
@@ -187,22 +155,81 @@ Package "Flight Management" #FAECE7 {
         FAILED
     }
 
-    ' --- internal relations ---
+    ' ── Shared within context ───────────────────────
+    class Coordinates <<value>> {
+        - latitude : double
+        - longitude : double
+        - altitudeMeters : double
+    }
+
+    class IataCode <<value>> {
+        - value : String
+    }
+
+    class AreaCode <<value>> {
+        - value : String
+    }
+
+    ' ── Flight internal ─────────────────────────────
+    Flight *--> "1"    FlightType
+    Flight *--> "1"    FlightSchedule
+    FlightSchedule *--> "1..*" ScheduleEntry
+
+    ' ── Flight → FlightPlan (cross-aggregate) ───────
+    Flight ..> FlightPlan : ref by ID\n(1 to many) >
+
+    ' ── FlightPlan internal ─────────────────────────
     FlightPlan *--> "1"    FlightDesignator
     FlightPlan *--> "1"    FlightPlanStatus
-    FlightPlan *--> "1"    FlightType
     FlightPlan *--> "1..*" FlightLeg
-    FlightLeg  *--> "2"    TravelInfo
+    FlightLeg  *--> "1"    DepartureInfo
+    FlightLeg  *--> "1"    ArrivalInfo
+    FlightLeg  *--> "1"    FuelLoad
     FlightLeg  *--> "1..*" FlightSegment
     FlightSegment *--> "2"    Coordinates
     FlightSegment *--> "1..*" AltitudeSlot
     FlightSegment *--> "0..1" WindCondition
+    DepartureInfo *--> "1"   IataCode
+    ArrivalInfo   *--> "1"   IataCode
 
+    ' ── FlightPlan → Flight (cross-aggregate) ───────
+    FlightPlan ..> Flight : ref by FlightId >
+
+    ' ── Simulation internal ─────────────────────────
     Simulation *--> "1"    TimeRange
     Simulation *--> "1"    SimulationStatus
     Simulation *--> "0..1" SimulationReport
+    Simulation *--> "1"    AreaCode
     SimulationReport *--> "0..*" SafetyViolation
+    SafetyViolation  *--> "1"   Coordinates
+
+    ' ── Simulation → FlightPlan (cross-aggregate) ───
+    Simulation ..> FlightPlan : ref by ID >
 }
 
+note bottom of FlightSegment
+  Nodes are NOT persisted entities.
+  startNode and endNode are Coordinates (waypoints).
+  Segments live only inside FlightPlan (DSL spec).
+  Client Q4: "Can they be only part of a flight
+  plan specification? Storing all segments would
+  be a lot of pain."
+end note
+
+note right of Flight
+  Client clarification:
+  Route - 1:N - Flight - 1:N - FlightPlan
+  Flight is an instantiation of a Route.
+  FlightPlan is the DSL document
+  associated with a Flight.
+end note
+
+note right of FlightSchedule
+  Client clarification:
+  REGULAR flights: recurring schedule
+  (day of week + time per entry).
+  CHARTER flights: single date/time instance
+  stored directly on the Flight.
+end note
 
 @enduml

@@ -1,29 +1,16 @@
-@startuml domain-model-full-v2
-!pragma layout smetana
-skinparam linetype ortho
+@startuml aggregate-simulation
 skinparam classAttributeIconSize 0
-skinparam padding 5
+skinparam linetype ortho
 
 skinparam class {
     BackgroundColor #FAFAFA
     BorderColor #AAAAAA
     FontSize 11
-    HeaderBackgroundColor #F0F0F0
-}
-skinparam package {
-    BorderColor #888888
-    FontSize 12
-    FontStyle bold
-    BackgroundColor transparent
-}
-skinparam arrow {
-    Color #555555
-    FontSize 10
+    HeaderBackgroundColor #FAECE7
 }
 
-title Simulation Aggregate
+title Aggregate: Simulation
 
-' --- Simulation aggregate ---
 class Simulation <<root>> {
     - id : SimulationId
     - areaCode : AreaCode
@@ -32,31 +19,25 @@ class Simulation <<root>> {
     - safetyThreshold : double
     - report : SimulationReport
     - status : SimulationStatus
-    --
-    ' Invariant: timeRange valid (start < end)
-    ' Invariant: flightPlanIds non-empty
-    + recordViolation(v : SafetyViolation) : void
-    + complete(report : SimulationReport) : void
 }
 
 class SimulationReport <<value>> {
     - totalFlights : int
     - violations : List<SafetyViolation>
+    - passed : boolean
 }
 
 class SafetyViolation <<value>> {
     - timestamp : LocalDateTime
-    - flightId : FlightPlanId
+    - flight1Id : FlightPlanId
+    - flight2Id : FlightPlanId
+    - position : Coordinates
     - velocityVector : double[]
 }
 
 class TimeRange <<value>> {
     - start : LocalDateTime
     - end : LocalDateTime
-    --
-    ' Invariant: start < end
-    + contains(t : LocalDateTime) : boolean
-    + durationMinutes() : long
 }
 
 enum SimulationStatus <<value>> {
@@ -66,12 +47,39 @@ enum SimulationStatus <<value>> {
     FAILED
 }
 
-' --- internal relations ---
+class Coordinates <<value>> {
+    - latitude : double
+    - longitude : double
+    - altitudeMeters : double
+}
+
+class AreaCode <<value>> {
+    - value : String
+}
+
 Simulation *--> "1"    TimeRange
 Simulation *--> "1"    SimulationStatus
+Simulation *--> "1"    AreaCode
 Simulation *--> "0..1" SimulationReport
 SimulationReport *--> "0..*" SafetyViolation
+SafetyViolation  *--> "1"   Coordinates
 
+note right of Simulation
+  Invariants:
+  - timeRange: start < end
+  - flightPlanIds non-empty
+  - safetyThreshold > 0
+  References FlightPlan and AirControlArea
+  by ID only (cross-aggregate).
+end note
 
+note bottom of SimulationReport
+  passed : boolean required by US109/US111.
+  SafetyViolation stores both flightIds
+  (two aircraft involved) and position
+  as per US109 acceptance criteria.
+  Client Q3: simulation physics handled
+  by C module, not core Java system.
+end note
 
 @enduml
