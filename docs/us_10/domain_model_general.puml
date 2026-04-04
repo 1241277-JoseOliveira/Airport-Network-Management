@@ -1,4 +1,4 @@
-@startuml domain-model-final-US10
+@startuml domain-model-full-US10
 !pragma layout smetana
 skinparam linetype ortho
 skinparam classAttributeIconSize 0
@@ -20,101 +20,72 @@ skinparam arrow {
     Color #555555
     FontSize 10
 }
+skinparam note {
+    BackgroundColor #FFFFF0
+    BorderColor #CCCC00
+    FontSize 10
+}
 
-title AISafe — Domain Model (US010)
+title AISafe — Full Domain Model (US010)
 
 ' ══════════════════════════════════════════════════════════════
-' BACKOFFICE CONFIGURATION
+' BACKOFFICE CONFIGURATION CONTEXT
 ' ══════════════════════════════════════════════════════════════
 package "Backoffice Configuration" #E1F5EE {
 
-    ' ── AirControlArea ──────────────────────────────────────
     class AirControlArea <<root>> {
         - id : AirControlAreaId
         - code : AreaCode
         - boundary : GeographicBoundary
-        - minimumFuelReserveL : double
+        - minimumFuelReserve : FuelCapacity
     }
 
-    ' ID tipado — usado como ref cross-aggregate
-    class AirControlAreaId <<value>> {
-        - value : String
-    }
-
-    ' Código único usado como ref cross-aggregate
     class AreaCode <<value>> {
         - value : String
     }
 
-    ' VO com estrutura própria e invariante (rectangle, no-overlap)
     class GeographicBoundary <<value>> {
-        - northEast : Coordinates
-        - southWest : Coordinates
+        - vertices : List<Coordinates>
     }
 
-    ' VO com estrutura própria — usado em Airport e GeographicBoundary
-    class Coordinates <<value>> {
-        - latitude : double
-        - longitude : double
-        - altitudeMeters : double
-    }
-
-    ' ── Airport ─────────────────────────────────────────────
     class Airport <<root>> {
         - id : AirportId
         - iataCode : IataCode
         - icaoCode : IcaoCode
-        - name : String
-        - town : String
-        - country : String
+        - location : AirportLocation
         - coordinates : Coordinates
         - elevationMeters : double
-        - areaId : AirControlAreaId
+        - areaCode : AreaCode
     }
 
-    ' ID tipado
-    class AirportId <<value>> {
-        - value : String
-    }
-
-    ' Código com formato específico (3 letras) — ref cross-aggregate
     class IataCode <<value>> {
         - value : String
     }
 
-    ' Código com formato específico (4 letras) — ref cross-aggregate
     class IcaoCode <<value>> {
         - value : String
     }
 
-    ' ── EngineModel ─────────────────────────────────────────
+    class AirportLocation <<value>> {
+        - name : String
+        - town : String
+        - countryCode : CountryCode
+    }
+
     class EngineModel <<root>> {
         - id : EngineModelId
-        - modelName : String
-        - manufacturer : Manufacturer
+        - identity : EngineModelIdentity
         - type : EngineType
         - thrustProfile : ThrustProfile
-        - tsfcNperNperS : double
+        - tsfc : ThrustSpecificFuelConsumption
     }
 
-    ' ID tipado — usado como ref em AircraftModelVariant
-    class EngineModelId <<value>> {
-        - value : String
+    class EngineModelIdentity <<value>> {
+        - modelName : String
+        - manufacturer : Manufacturer
     }
 
-    ' VO com estrutura própria — partilhado por EngineModel e AircraftModel
-    class Manufacturer <<value>> {
-        - name : String
-        - country : String
-    }
-
-    ' VO com estrutura própria e semântica física (thrust linear interpolation)
-    class ThrustProfile <<value>> {
-        - thrustAtStaticN : double
-        - thrustAtCruiseN : double
-    }
-
-    enum EngineType {
+    enum EngineType <<value>> {
         TURBOPROP
         TURBOFAN
         TURBOJET
@@ -122,117 +93,154 @@ package "Backoffice Configuration" #E1F5EE {
         ELECTRIC_PROPELLER
     }
 
-    ' ── AircraftModel ────────────────────────────────────────
+    class ThrustProfile <<value>> {
+        - thrustAtStaticN : double
+        - thrustAtCruiseN : double
+    }
+
+    class ThrustSpecificFuelConsumption <<value>> {
+        - valueNperNperS : double
+    }
+
     class AircraftModel <<root>> {
         - id : AircraftModelId
-        - modelName : String
-        - manufacturer : Manufacturer
+        - identity : AircraftModelIdentity
         - type : AircraftType
         - motorization : EngineType
-        - emptyWeightKg : double
-        - mtowKg : double
-        - mzfwKg : double
-        - fuelCapacityL : double
-        - serviceCeilingM : double
-        - cruiseSpeedMs : double
+        - weights : WeightLimits
+        - fuelCapacity : FuelCapacity
+        - aerodynamics : AerodynamicProfile
+        - flightEnvelope : FlightEnvelope
+        - variants : List<AircraftModelVariant>
+    }
+
+    class AircraftModelVariant <<entity>> {
+        - id : AircraftModelVariantId
+        - engineModelId : EngineModelId
+    }
+
+    class AircraftModelIdentity <<value>> {
+        - modelName : String
+        - manufacturer : Manufacturer
+    }
+
+    enum AircraftType <<value>> {
+        PASSENGER
+        CARGO
+        MIXED
+    }
+
+    class WeightLimits <<value>> {
+        - emptyWeight : Weight
+        - maxZeroFuelWeight : Weight
+        - maxTakeOffWeight : Weight
+    }
+
+    class Weight <<value>> {
+        - valueKg : double
+    }
+
+    class FuelCapacity <<value>> {
+        - valueLitres : double
+    }
+
+    class AerodynamicProfile <<value>> {
         - wingAreaM2 : double
         - aspectRatio : double
         - liftCoefficient : double
         - dragCoefficientZero : double
     }
 
-    ' ID tipado — usado como ref em Pilot e Aircraft
-    class AircraftModelId <<value>> {
+    class FlightEnvelope <<value>> {
+        - serviceCeilingM : double
+        - cruiseSpeedMs : double
+    }
+
+    class Manufacturer <<value>> {
+        - name : String
+        - countryCode : CountryCode
+    }
+
+    class Coordinates <<value>> {
+        - latitude : double
+        - longitude : double
+        - altitudeMeters : double
+    }
+
+    class CountryCode <<value>> {
         - value : String
     }
 
-    ' Entidade dentro do aggregate — identidade própria, só acessível via AircraftModel
-    class AircraftModelVariant <<entity>> {
-        - id : AircraftModelVariantId
-        - engineModelId : EngineModelId
-    }
-
-    ' ID tipado — usado como ref em Aircraft
-    class AircraftModelVariantId <<value>> {
-        - value : String
-    }
-
-    enum AircraftType {
-        PASSENGER
-        CARGO
-        MIXED
-    }
-
-    ' ── Relações internas ────────────────────────────────────
-    AirControlArea *--> "1"   AirControlAreaId
     AirControlArea *--> "1"   AreaCode
     AirControlArea *--> "1"   GeographicBoundary
-    GeographicBoundary *--> "2" Coordinates
+    AirControlArea *--> "1"   FuelCapacity : minimumFuelReserve
+    GeographicBoundary *--> "4" Coordinates : rectangle vertices
 
-    Airport *--> "1" AirportId
     Airport *--> "1" IataCode
     Airport *--> "1" IcaoCode
+    Airport *--> "1" AirportLocation
     Airport *--> "1" Coordinates
-    Airport ..> AirControlArea : "belongs to"
+    AirportLocation *--> "1" CountryCode
+    Airport ..> AirControlArea : belongs to\n(ref by AreaCode) >
 
-    EngineModel *--> "1" EngineModelId
-    EngineModel *--> "1" Manufacturer
+    EngineModel *--> "1" EngineModelIdentity
     EngineModel *--> "1" EngineType
     EngineModel *--> "1" ThrustProfile
+    EngineModel *--> "1" ThrustSpecificFuelConsumption
+    EngineModelIdentity *--> "1" Manufacturer
 
-    AircraftModel *--> "1"    AircraftModelId
-    AircraftModel *--> "1"    Manufacturer
+    AircraftModel *--> "1"    AircraftModelIdentity
     AircraftModel *--> "1"    AircraftType
-    AircraftModel *--> "1"    EngineType
+    AircraftModel *--> "1"    EngineType : motorization
+    AircraftModel *--> "1"    WeightLimits
+    AircraftModel *--> "1"    FuelCapacity
+    AircraftModel *--> "1"    AerodynamicProfile
+    AircraftModel *--> "1"    FlightEnvelope
     AircraftModel *--> "1..*" AircraftModelVariant
-    AircraftModelVariant *--> "1" AircraftModelVariantId
-    AircraftModelVariant ..> EngineModel : "certified engine"
+    AircraftModelIdentity *--> "1" Manufacturer
+    WeightLimits *--> "3" Weight
+    AircraftModelVariant ..> EngineModel : ref by EngineModelId >
+    Manufacturer *--> "1" CountryCode
 }
 
 ' ══════════════════════════════════════════════════════════════
-' AIR COMPANIES
+' AIR COMPANIES CONTEXT
 ' ══════════════════════════════════════════════════════════════
 package "Air Companies" #EEEDFE {
 
-    ' ── AirTransportCompany ─────────────────────────────────
     class AirTransportCompany <<root>> {
         - id : AirTransportCompanyId
         - name : String
-        - iataDesignator : String
-        - icaoCode : String
+        - iataDesignator : AirlineDesignator
+        - icaoCode : CompanyIcaoCode
     }
 
-    ' ID tipado — usado como ref em Collaborator, Pilot, Aircraft, FlightRoute
-    class AirTransportCompanyId <<value>> {
+    class AirlineDesignator <<value>> {
         - value : String
     }
 
-    ' ── Collaborator ────────────────────────────────────────
+    class CompanyIcaoCode <<value>> {
+        - value : String
+    }
+
     class Collaborator <<root>> {
         - id : CollaboratorId
         - userId : SystemUserId
-        - employerId : AirTransportCompanyId
-        - employerType : EmployerType
+        - employer : EmployerReference
         - position : String
         - active : boolean
     }
 
-    ' ID tipado — usado como ref em Pilot
-    class CollaboratorId <<value>> {
-        - value : String
+    class EmployerReference <<value>> {
+        - referenceId : String
+        - type : CustomerType
     }
 
-    ' ID tipado — ref ao SystemUser (fora do domínio modelado)
-    class SystemUserId <<value>> {
-        - value : String
-    }
-
-    enum EmployerType {
+    enum CustomerType <<value>> {
         AIR_TRANSPORT_COMPANY
         AIR_CONTROL_AREA
     }
 
-    ' ── Pilot ────────────────────────────────────────────────
     class Pilot <<root>> {
         - id : PilotId
         - collaboratorId : CollaboratorId
@@ -241,126 +249,119 @@ package "Air Companies" #EEEDFE {
         - active : boolean
     }
 
-    ' ID tipado — usado como ref em Flight
-    class PilotId <<value>> {
-        - value : String
-    }
-
-    ' ── Aircraft ─────────────────────────────────────────────
     class Aircraft <<root>> {
         - id : AircraftId
-        - registration : String
-        - registrationCountry : String
+        - registration : Registration
         - companyId : AirTransportCompanyId
         - modelVariantId : AircraftModelVariantId
         - cabinConfiguration : CabinConfiguration
-        - crewSize : int
+        - crewSize : CrewSize
         - status : AircraftStatus
+        - registrationCountry : CountryCode
     }
 
-    ' ID tipado — usado como ref em Flight
-    class AircraftId <<value>> {
+    class Registration <<value>> {
         - value : String
     }
 
-    ' VO com estrutura própria (mapa por classe, invariante de capacidade)
     class CabinConfiguration <<value>> {
         - seatsByClass : Map<CabinClass, Integer>
     }
 
-    enum AircraftStatus {
-        OPERATIONAL
-        MAINTENANCE
-        DECOMMISSIONED
-    }
-
-    enum CabinClass {
+    enum CabinClass <<value>> {
         FIRST
         BUSINESS
         ECONOMY
     }
 
-    ' ── FlightRoute ──────────────────────────────────────────
+    class CrewSize <<value>> {
+        - flightCrewCount : int
+    }
+
+    enum AircraftStatus <<value>> {
+        OPERATIONAL
+        MAINTENANCE
+        DECOMMISSIONED
+    }
+
     class FlightRoute <<root>> {
         - id : FlightRouteId
-        - name : String
+        - name : FlightRouteName
         - companyId : AirTransportCompanyId
-        - originIata : IataCode
-        - destinationIata : IataCode
+        - originIataCode : String
+        - destinationIataCode : String
         - activeUntil : LocalDate
     }
 
-    ' ID tipado — usado como ref em Flight
-    class FlightRouteId <<value>> {
+    class FlightRouteName <<value>> {
         - value : String
     }
 
-    ' ── Relações internas ────────────────────────────────────
-    AirTransportCompany *--> "1" AirTransportCompanyId
+    AirTransportCompany *--> "1" AirlineDesignator
+    AirTransportCompany *--> "1" CompanyIcaoCode
 
-    Collaborator *--> "1" CollaboratorId
-    Collaborator *--> "1" SystemUserId
-    Collaborator *--> "1" EmployerType
-    Collaborator ..> AirTransportCompany : "employed by"
+    Collaborator *--> "1" EmployerReference
+    EmployerReference *--> "1" CustomerType
 
-    Pilot *--> "1" PilotId
-    Pilot ..> Collaborator : "is a"
-    Pilot ..> AirTransportCompany : "works for"
+    Pilot ..> Collaborator : ref by CollaboratorId >
+    Pilot ..> AirTransportCompany : ref by CompanyId >
 
-    Aircraft *--> "1" AircraftId
+    Aircraft *--> "1" Registration
     Aircraft *--> "1" CabinConfiguration
+    Aircraft *--> "1" CrewSize
     Aircraft *--> "1" AircraftStatus
     CabinConfiguration *--> CabinClass
-    Aircraft ..> AirTransportCompany : "owned by"
 
-    FlightRoute *--> "1" FlightRouteId
-    FlightRoute *--> "2" IataCode
-    FlightRoute ..> AirTransportCompany : "owned by"
+    FlightRoute *--> "1" FlightRouteName
+    FlightRoute ..> AirTransportCompany : owned by\n(ref by CompanyId) >
 }
 
 ' ══════════════════════════════════════════════════════════════
-' WEATHER SERVICE
+' WEATHER SERVICE CONTEXT
 ' ══════════════════════════════════════════════════════════════
 package "Weather Service" #FFF8E7 {
 
-    ' ── WeatherData ─────────────────────────────────────────
     class WeatherData <<root>> {
         - id : WeatherDataId
-        - areaId : AirControlAreaId
+        - areaCode : AreaCode
         - referenceDate : LocalDate
         - source : String
         - conditions : List<AreaWeatherCondition>
     }
 
-    ' Entidade dentro do aggregate
     class AreaWeatherCondition <<entity>> {
         - id : AreaWeatherConditionId
         - wind : WindCondition
-        - visibilityKm : double
+        - visibility : Visibility
         - precipitation : Precipitation
-        - temperatureCelsius : double
+        - temperature : Temperature
     }
 
-    ' VO com estrutura própria — usado em WeatherData e WeatherReport
     class WindCondition <<value>> {
         - speedMs : double
         - directionDeg : double
     }
 
-    ' VO com estrutura e enum próprios
+    class Visibility <<value>> {
+        - distanceKm : double
+    }
+
     class Precipitation <<value>> {
         - type : PrecipitationType
         - intensityMmPerHour : double
     }
 
-    enum PrecipitationType {
+    enum PrecipitationType <<value>> {
         NONE
         RAIN
         SNOW
         HAIL
     }
 
-    ' ── WeatherReport ────────────────────────────────────────
+    class Temperature <<value>> {
+        - valueCelsius : double
+    }
+
     class WeatherReport <<root>> {
         - id : WeatherReportId
         - flightPlanId : FlightPlanId
@@ -368,103 +369,125 @@ package "Weather Service" #FFF8E7 {
         - conditions : List<SegmentWeatherCondition>
     }
 
-    ' ID tipado — usado como ref em FlightPlan
-    class WeatherReportId <<value>> {
-        - value : String
-    }
-
-    ' ID tipado — ref cross-context a FlightPlan
-    class FlightPlanId <<value>> {
-        - value : String
-    }
-
-    ' Entidade dentro do aggregate
     class SegmentWeatherCondition <<entity>> {
         - id : SegmentWeatherConditionId
         - segmentRef : SegmentRef
         - wind : WindCondition
-        - visibilityKm : double
+        - visibility : Visibility
         - precipitation : Precipitation
-        - temperatureCelsius : double
+        - temperature : Temperature
     }
 
-    ' VO com estrutura própria — identifica o segmento por pares IATA
     class SegmentRef <<value>> {
         - originIata : String
         - destinationIata : String
     }
 
-    ' ── Relações internas ────────────────────────────────────
+    WeatherData *--> "1"    AreaCode
     WeatherData *--> "1..*" AreaWeatherCondition
     AreaWeatherCondition *--> "1" WindCondition
+    AreaWeatherCondition *--> "1" Visibility
     AreaWeatherCondition *--> "1" Precipitation
+    AreaWeatherCondition *--> "1" Temperature
     Precipitation *--> "1" PrecipitationType
 
-    WeatherReport *--> "1"    WeatherReportId
-    WeatherReport *--> "1"    FlightPlanId
     WeatherReport *--> "1..*" SegmentWeatherCondition
     SegmentWeatherCondition *--> "1" SegmentRef
     SegmentWeatherCondition *--> "1" WindCondition
+    SegmentWeatherCondition *--> "1" Visibility
     SegmentWeatherCondition *--> "1" Precipitation
-
-    WeatherData ..> AirControlArea : "recorded for"
+    SegmentWeatherCondition *--> "1" Temperature
 }
 
 ' ══════════════════════════════════════════════════════════════
-' FLIGHT MANAGEMENT
+' FLIGHT MANAGEMENT CONTEXT
 ' ══════════════════════════════════════════════════════════════
 package "Flight Management" #FAECE7 {
 
-    ' ── Flight ───────────────────────────────────────────────
     class Flight <<root>> {
         - id : FlightId
         - routeId : FlightRouteId
         - type : FlightType
         - schedule : FlightSchedule
-        - charterDate : LocalDateTime
+        - charterDate : CharterDate
         - aircraftId : AircraftId
         - pilotId : PilotId
     }
 
-    ' ID tipado — raiz do aggregate
-    class FlightId <<value>> {
-        - value : String
-    }
-
-    ' VO com estrutura própria (lista de entradas recorrentes)
     class FlightSchedule <<value>> {
         - entries : List<ScheduleEntry>
     }
 
-    ' VO — entrada de schedule recorrente
     class ScheduleEntry <<value>> {
         - dayOfWeek : DayOfWeek
         - departureTime : LocalTime
     }
 
-    enum FlightType {
+    class CharterDate <<value>> {
+        - departureDateTime : LocalDateTime
+    }
+
+    enum FlightType <<value>> {
         REGULAR
         CHARTER
     }
 
-    ' ── FlightPlan ───────────────────────────────────────────
     class FlightPlan <<root>> {
         - id : FlightPlanId
         - flightId : FlightId
         - designator : FlightDesignator
+        - legs : List<FlightLeg>
         - status : FlightPlanStatus
         - weatherReportId : WeatherReportId
-        - legs : List<FlightLeg>
     }
 
-    ' VO com formato e regras próprias (xxn(n)(n)(n)(a))
+    class FlightLeg <<entity>> {
+        - id : FlightLegId
+        - sequence : int
+        - departure : DepartureInfo
+        - arrival : ArrivalInfo
+        - fuelLoad : FuelLoad
+        - segments : List<FlightSegment>
+    }
+
+    class FlightSegment <<value>> {
+        - startNode : Coordinates
+        - endNode : Coordinates
+        - allowedAltitudeSlots : List<AltitudeSlot>
+        - wind : WindCondition
+    }
+
+    class AltitudeSlot <<value>> {
+        - altitudeM : double
+        - widthM : double
+    }
+
+    class WindCondition <<value>> {
+        - directionDegrees : double
+        - speedMs : double
+    }
+
+    class DepartureInfo <<value>> {
+        - airportCode : String
+        - scheduledTime : LocalDateTime
+    }
+
+    class ArrivalInfo <<value>> {
+        - airportCode : String
+        - scheduledTime : LocalDateTime
+    }
+
+    class FuelLoad <<value>> {
+        - valueLitres : double
+    }
+
     class FlightDesignator <<value>> {
         - airlineCode : String
         - flightNumber : String
         - operationalSuffix : String
     }
 
-    enum FlightPlanStatus {
+    enum FlightPlanStatus <<value>> {
         DRAFT
         VALIDATED
         APPROVED
@@ -472,49 +495,9 @@ package "Flight Management" #FAECE7 {
         CANCELLED
     }
 
-    ' Entidade dentro do aggregate — sequência e coerência entre legs
-    class FlightLeg <<entity>> {
-        - id : FlightLegId
-        - sequence : int
-        - departureAirport : IataCode
-        - departureTime : LocalDateTime
-        - arrivalAirport : IataCode
-        - arrivalTime : LocalDateTime
-        - fuelLoadL : double
-        - segments : List<FlightSegment>
-    }
-
-    ' VO — segmento de rota com slots de altitude e vento
-    class FlightSegment <<value>> {
-        - startNode : Coordinates
-        - endNode : Coordinates
-        - altitudeSlots : List<AltitudeSlot>
-        - wind : WindCondition
-    }
-
-    ' VO com estrutura própria (altitude + largura)
-    class AltitudeSlot <<value>> {
-        - altitudeM : double
-        - widthM : double
-    }
-
-    ' VO — wind local ao contexto (diferentes atributos do WeatherService)
-    class WindCondition <<value>> {
-        - directionDeg : double
-        - speedMs : double
-    }
-
-    ' VO com estrutura própria — coordenadas de waypoint
-    class Coordinates <<value>> {
-        - latitude : double
-        - longitude : double
-        - altitudeMeters : double
-    }
-
-    ' ── Simulation ───────────────────────────────────────────
     class Simulation <<root>> {
         - id : SimulationId
-        - areaId : AirControlAreaId
+        - areaCode : AreaCode
         - timeRange : TimeRange
         - flightPlanIds : List<FlightPlanId>
         - safetyThreshold : double
@@ -522,20 +505,12 @@ package "Flight Management" #FAECE7 {
         - report : SimulationReport
     }
 
-    ' VO com estrutura própria (par de datas)
-    class TimeRange <<value>> {
-        - start : LocalDateTime
-        - end : LocalDateTime
-    }
-
-    ' VO imutável — resultado final da simulação
     class SimulationReport <<value>> {
         - totalFlights : int
         - violations : List<SafetyViolation>
         - passed : boolean
     }
 
-    ' VO — evento de violação imutável
     class SafetyViolation <<value>> {
         - timestamp : LocalDateTime
         - flight1Id : FlightPlanId
@@ -544,25 +519,40 @@ package "Flight Management" #FAECE7 {
         - velocityVector : double[]
     }
 
-    enum SimulationStatus {
+    class TimeRange <<value>> {
+        - start : LocalDateTime
+        - end : LocalDateTime
+    }
+
+    enum SimulationStatus <<value>> {
         PENDING
         RUNNING
         COMPLETED
         FAILED
     }
 
-    ' ── Relações internas ────────────────────────────────────
-    Flight *--> "1"    FlightId
-    Flight *--> "1"    FlightType
-    Flight *--> "0..1" FlightSchedule
-    FlightSchedule *--> "1..*" ScheduleEntry
-    Flight ..> FlightPlan : "1..*"
+    class Coordinates <<value>> {
+        - latitude : double
+        - longitude : double
+        - altitudeMeters : double
+    }
 
-    FlightPlan *--> "1"    FlightPlanId
+    class AreaCode <<value>> {
+        - value : String
+    }
+
+    Flight *--> "1"    FlightType
+    Flight *--> "0..1" FlightSchedule : REGULAR only
+    Flight *--> "0..1" CharterDate : CHARTER only
+    FlightSchedule *--> "1..*" ScheduleEntry
+    Flight ..> FlightPlan : has 1..* plans\n(ref by ID) >
+
     FlightPlan *--> "1"    FlightDesignator
     FlightPlan *--> "1"    FlightPlanStatus
     FlightPlan *--> "1..*" FlightLeg
-    FlightLeg  *--> "2"    IataCode
+    FlightLeg  *--> "1"    DepartureInfo
+    FlightLeg  *--> "1"    ArrivalInfo
+    FlightLeg  *--> "1"    FuelLoad
     FlightLeg  *--> "1..*" FlightSegment
     FlightSegment *--> "2"    Coordinates
     FlightSegment *--> "1..*" AltitudeSlot
@@ -570,22 +560,74 @@ package "Flight Management" #FAECE7 {
 
     Simulation *--> "1"    TimeRange
     Simulation *--> "1"    SimulationStatus
+    Simulation *--> "1"    AreaCode
     Simulation *--> "0..1" SimulationReport
     SimulationReport *--> "0..*" SafetyViolation
     SafetyViolation  *--> "1"   Coordinates
-    Simulation ..> FlightPlan : "simulates"
+    Simulation ..> FlightPlan : ref by ID >
 }
 
 ' ══════════════════════════════════════════════════════════════
-' CROSS-CONTEXT REFERENCES (por ID tipado)
+' CROSS-CONTEXT REFERENCES
 ' ══════════════════════════════════════════════════════════════
 
-Aircraft    ..> AircraftModel  : "model"
-FlightRoute ..> Airport        : "origin/destination"
-Flight      ..> FlightRoute    : "instance of"
-Flight      ..> Aircraft       : "uses"
-Flight      ..> Pilot          : "assigned to"
-FlightPlan  ..> WeatherReport  : "weather data"
-Simulation  ..> AirControlArea : "area"
+Aircraft ..> AircraftModel : ref by ModelVariantId >
+FlightRoute ..> Airport : origin/destination\n(ref by IataCode) >
+
+Flight ..> FlightRoute : instance of\n(ref by RouteId) >
+Flight ..> Aircraft : uses\n(ref by AircraftId) >
+Flight ..> Pilot : assigned to\n(ref by PilotId) >
+
+FlightPlan ..> WeatherReport : has weather data\n(ref by WeatherReportId) >
+
+WeatherData ..> AirControlArea : recorded for\n(ref by AreaCode) >
+Simulation ..> AirControlArea : simulates area\n(ref by AreaCode) >
+
+' ══════════════════════════════════════════════════════════════
+' NOTES
+' ══════════════════════════════════════════════════════════════
+
+note bottom of AircraftModelVariant
+  At least 1 certified engine required (US058).
+  Same engine cannot be added twice (US057).
+  Engine type must be compatible.
+end note
+
+note right of FlightSchedule
+  REGULAR: recurring (DayOfWeek + LocalTime).
+  CHARTER: single CharterDate (LocalDateTime).
+  Client clarification 4.
+end note
+
+note right of Flight
+  Route - 1:N - Flight - 1:N - FlightPlan.
+  Only one FlightPlan APPROVED at a time.
+  Client clarifications 7 & 15.
+end note
+
+note bottom of FlightSegment
+  startNode/endNode are Coordinates (waypoints).
+  Nodes are NOT airport entities —
+  can be air waypoints (client clarif. 4).
+end note
+
+note right of GeographicBoundary
+  Rectangle (4 vertices). Areas cannot overlap.
+  Airport coordinates must fall within
+  its area boundary. Client clarif. 8.
+end note
+
+note right of WeatherData
+  Registered per AirControlArea + date (US041).
+  Supports multiple external sources (US042).
+  WeatherReport is flight-plan-specific (US082).
+end note
+
+note right of Pilot
+  Specialised Collaborator with AircraftModel
+  certifications. Works for one ATC at a time.
+  Cannot be deactivated with active
+  flight plans (US077). Client clarif. 10.
+end note
 
 @enduml
