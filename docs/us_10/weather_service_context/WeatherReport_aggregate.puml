@@ -1,0 +1,91 @@
+@startuml aggregate-weather-report
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+
+skinparam class {
+    BackgroundColor #FAFAFA
+    BorderColor #AAAAAA
+    FontSize 11
+    HeaderBackgroundColor #F0F0F0
+}
+
+title Aggregate: WeatherReport
+
+class WeatherReport <<root>> {
+    - id : WeatherReportId
+    - flightPlanId : FlightPlanId
+    - collectedAt : Timestamp
+    - conditions : List<SegmentWeatherCondition>
+}
+
+class SegmentWeatherCondition <<entity>> {
+    - id : SegmentWeatherConditionId
+    - segmentRef : SegmentRef
+    - wind : WindCondition
+    - visibility : Visibility
+    - precipitation : Precipitation
+    - temperature : Temperature
+}
+
+class SegmentRef <<value>> {
+    - originIata : String
+    - destinationIata : String
+}
+
+class WindCondition <<value>> {
+    - speedKnots : double
+    - directionDeg : double
+}
+
+class Visibility <<value>> {
+    - distanceKm : double
+}
+
+class Precipitation <<value>> {
+    - type : PrecipitationType
+    - intensityMmPerHour : double
+}
+
+enum PrecipitationType <<value>> {
+    NONE
+    RAIN
+    SNOW
+    HAIL
+}
+
+class Temperature <<value>> {
+    - valueCelsius : double
+}
+
+class Timestamp <<value>> {
+    - value : LocalDateTime
+}
+
+WeatherReport *--> "1"    FlightPlanId         : ref by ID
+WeatherReport *--> "1"    Timestamp
+WeatherReport *--> "1..*" SegmentWeatherCondition
+
+SegmentWeatherCondition *--> "1" SegmentRef
+SegmentWeatherCondition *--> "1" WindCondition
+SegmentWeatherCondition *--> "1" Visibility
+SegmentWeatherCondition *--> "1" Precipitation
+SegmentWeatherCondition *--> "1" Temperature
+
+Precipitation *--> "1" PrecipitationType
+
+note bottom of SegmentWeatherCondition
+  Weather must be recorded for every
+  segment of the flight plan.
+  A WeatherReport without at least one
+  SegmentWeatherCondition is invalid.
+end note
+
+note right of WeatherReport
+  US082: a Pilot adds weather data
+  to an existing flight plan.
+  WeatherReport is immutable once
+  submitted (value-object semantics
+  at report level).
+end note
+
+@enduml
