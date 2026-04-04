@@ -8,6 +8,11 @@ skinparam class {
     FontSize 11
     HeaderBackgroundColor #F0F0F0
 }
+skinparam note {
+    BackgroundColor #FFFFF0
+    BorderColor #CCCC00
+    FontSize 10
+}
 
 title Aggregate: AircraftModel
 
@@ -15,6 +20,7 @@ class AircraftModel <<root>> {
     - id : AircraftModelId
     - identity : AircraftModelIdentity
     - type : AircraftType
+    - motorization : EngineType
     - weights : WeightLimits
     - fuelCapacity : FuelCapacity
     - aerodynamics : AerodynamicProfile
@@ -47,6 +53,14 @@ enum AircraftType <<value>> {
     MIXED
 }
 
+enum EngineType <<value>> {
+    TURBOPROP
+    TURBOFAN
+    TURBOJET
+    RAMJET
+    ELECTRIC_PROPELLER
+}
+
 class WeightLimits <<value>> {
     - emptyWeight : Weight
     - maxZeroFuelWeight : Weight
@@ -63,8 +77,9 @@ class FuelCapacity <<value>> {
 
 class AerodynamicProfile <<value>> {
     - wingAreaM2 : double
+    - aspectRatio : double
     - liftCoefficient : double
-    - dragCoefficient : double
+    - dragCoefficientZero : double
 }
 
 class FlightEnvelope <<value>> {
@@ -74,6 +89,7 @@ class FlightEnvelope <<value>> {
 
 AircraftModel *--> "1"    AircraftModelIdentity
 AircraftModel *--> "1"    AircraftType
+AircraftModel *--> "1"    EngineType : motorization
 AircraftModel *--> "1"    WeightLimits
 AircraftModel *--> "1"    FuelCapacity
 AircraftModel *--> "1"    AerodynamicProfile
@@ -84,18 +100,33 @@ AircraftModelIdentity *--> "1" Manufacturer
 Manufacturer *--> "1" CountryCode
 WeightLimits *--> "3" Weight
 
-AircraftModelVariant ..> "1" EngineModelId : ref by ID >
+AircraftModelVariant ..> EngineModel : ref by EngineModelId >
 
 note bottom of AircraftModelVariant
-  Client: an aircraft model can have
-  engines from different manufacturers.
+  Client Q1: engines from different
+  manufacturers are allowed per variant.
   Each variant = one engine configuration.
   Must retain at least 1 certified engine (US058).
+  Same engine cannot be added twice (US057).
+  Engine type must match motorization (US057).
 end note
 
 note right of AircraftModelIdentity
   modelName + manufacturer
   must be unique in the system.
+end note
+
+note right of AerodynamicProfile
+  aspectRatio = wingspan² / wingArea (spec 3.3).
+  Required for induced drag coefficient (Cdi).
+  dragCoefficientZero = parasitic drag (Cd0).
+  Total Cd = Cd0 + Cl² / (pi * AR * e).
+end note
+
+note right of AircraftModel
+  motorization constrains which EngineType
+  can be certified in variants (US055):
+  "all engines are of the same type".
 end note
 
 @enduml

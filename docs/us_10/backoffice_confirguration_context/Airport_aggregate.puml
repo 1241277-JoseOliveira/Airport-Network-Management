@@ -8,6 +8,11 @@ skinparam class {
     FontSize 11
     HeaderBackgroundColor #F0F0F0
 }
+skinparam note {
+    BackgroundColor #FFFFF0
+    BorderColor #CCCC00
+    FontSize 10
+}
 
 title Aggregate: Airport
 
@@ -17,6 +22,7 @@ class Airport <<root>> {
     - icaoCode : IcaoCode
     - location : AirportLocation
     - coordinates : Coordinates
+    - elevationMeters : double
     - areaCode : AreaCode
 }
 
@@ -52,14 +58,22 @@ Airport *--> "1" IataCode
 Airport *--> "1" IcaoCode
 Airport *--> "1" AirportLocation
 Airport *--> "1" Coordinates
-Airport *..> "1" AreaCode : belongs to (ref by ID) >
-
+Airport ..> AirControlArea : belongs to\n(ref by AreaCode) >
 AirportLocation *--> "1" CountryCode
 
 note right of AreaCode
   Reference by value only.
-  Airport must fall within
-  the area's boundary.
+  Airport coordinates must fall
+  within the area's boundary.
+end note
+
+note right of Airport
+  elevationMeters is the fixed altitude
+  of the airport above sea level (US052).
+  Distinct from flight altitude stored
+  in Coordinates.altitudeMeters.
+  IATA and ICAO codes must be
+  unique worldwide.
 end note
 
 @enduml

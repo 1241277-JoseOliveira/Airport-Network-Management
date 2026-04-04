@@ -8,6 +8,11 @@ skinparam class {
     FontSize 11
     HeaderBackgroundColor #F0F0F0
 }
+skinparam note {
+    BackgroundColor #FFFFF0
+    BorderColor #CCCC00
+    FontSize 10
+}
 
 title Aggregate: AirControlArea
 
@@ -15,6 +20,7 @@ class AirControlArea <<root>> {
     - id : AirControlAreaId
     - code : AreaCode
     - boundary : GeographicBoundary
+    - minimumFuelReserve : FuelCapacity
 }
 
 class AreaCode <<value>> {
@@ -31,14 +37,28 @@ class Coordinates <<value>> {
     - altitudeMeters : double
 }
 
+class FuelCapacity <<value>> {
+    - valueLitres : double
+}
+
 AirControlArea *--> "1" AreaCode
 AirControlArea *--> "1" GeographicBoundary
-GeographicBoundary *--> "4" Coordinates : rectangle (4 vertices)
+AirControlArea *--> "1" FuelCapacity : minimumFuelReserve
+GeographicBoundary *--> "4" Coordinates : rectangle vertices
 
 note bottom of GeographicBoundary
   Client clarification:
-  Boundary is a rectangle (simplified polygon).
+  Boundary is a rectangle (4 vertices).
   Areas cannot overlap.
+  Airport coordinates must fall
+  within its area's boundary.
+end note
+
+note right of FuelCapacity
+  Minimum fuel reserve required
+  by this area's regulations (spec 3.1.4).
+  Used to validate flight plans
+  arriving at airports in this area.
 end note
 
 @enduml

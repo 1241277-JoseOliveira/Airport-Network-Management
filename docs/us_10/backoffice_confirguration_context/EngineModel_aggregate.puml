@@ -8,6 +8,11 @@ skinparam class {
     FontSize 11
     HeaderBackgroundColor #F0F0F0
 }
+skinparam note {
+    BackgroundColor #FFFFF0
+    BorderColor #CCCC00
+    FontSize 10
+}
 
 title Aggregate: EngineModel
 
@@ -42,12 +47,12 @@ enum EngineType <<value>> {
 }
 
 class ThrustProfile <<value>> {
-    - thrustAtStatic : double
-    - thrustAtCruise : double
+    - thrustAtStaticN : double
+    - thrustAtCruiseN : double
 }
 
 class ThrustSpecificFuelConsumption <<value>> {
-    - value : double
+    - valueNperNperS : double
 }
 
 EngineModel *--> "1" EngineModelIdentity
@@ -60,9 +65,22 @@ Manufacturer *--> "1" CountryCode
 note right of EngineModelIdentity
   modelName + manufacturer
   must be unique in the system.
-  Client: a single entity
+  Client Q1: a single entity
   can be both aircraft and
   engine manufacturer.
+end note
+
+note right of ThrustProfile
+  Units explicit in field names (Newtons).
+  Thrust follows linear behaviour
+  between static and cruise speed (spec 3.3).
+  Decreases with altitude per formula.
+end note
+
+note right of ThrustSpecificFuelConsumption
+  Unit: N/N/s (SI) as per spec 3.3.
+  Describes fuel efficiency of the
+  engine with respect to thrust output.
 end note
 
 @enduml
