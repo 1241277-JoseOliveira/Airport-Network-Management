@@ -1,0 +1,53 @@
+@startuml us11-weather-report-ddd
+title US11 – WeatherReport: Complete Segment Coverage Invariant
+
+actor "Pilot" as PILOT
+participant "AddWeatherDataController" as CTRL
+participant "WeatherReportDomainService" as SERVICE
+participant "FlightPlanRepository" as FP_REPO
+participant "WeatherReportRepository" as WR_REPO
+participant "SegmentWeatherCondition <<entity>>" as SWC
+participant "WeatherReport <<root>>" as WR
+
+PILOT -> CTRL : addWeatherData(flightPlanId, segmentConditions)
+
+CTRL -> FP_REPO : findById(flightPlanId)
+FP_REPO --> CTRL : flightPlan
+
+alt flight plan not found
+    CTRL --> PILOT : "Flight plan does not exist"
+else flight plan found
+
+    CTRL -> SERVICE : validateSegmentCoverage(flightPlan, segmentConditions)
+    SERVICE -> SERVICE : extractRequiredSegments(flightPlan)
+    SERVICE -> SERVICE : compareWithProvided(segmentConditions)
+
+    alt missing segments detected
+        SERVICE --> CTRL : throws MissingSegmentWeatherException
+        CTRL --> PILOT : "Weather data missing for one or more segments"
+    else all segments covered
+
+        loop for each segmentCondition
+            CTRL -> SWC ** : new SegmentWeatherCondition(\n  segmentRef, wind,\n  visibility, precipitation,\n  temperature)
+            note right of SWC
+              Invariant:
+              windSpeed >= 0
+              visibility >= 0
+              temperature in plausible range
+            end note
+        end
+
+        CTRL -> WR ** : new WeatherReport(\n  flightPlanId,\n  collectedAt,\n  conditions)
+        note right of WR
+          Invariant:
+          conditions.size() >= 1
+          (at least one segment required)
+        end note
+
+        CTRL -> WR_REPO : save(weatherReport)
+        WR_REPO --> CTRL : ok
+        CTRL --> PILOT : Weather data recorded successfully
+    end
+end
+
+@enduml
