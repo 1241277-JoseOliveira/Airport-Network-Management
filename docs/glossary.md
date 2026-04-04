@@ -13,7 +13,9 @@
 | **AIRCRAFT MODEL** | A motorized commercial aircraft definition characterized by its maker, type, motorization, weights (empty, MTOW, MZFW), fuel capacity, and aerodynamic coefficients. |
 | **AIRPORT** | A geographic point characterized by a name, town, country, IATA/ICAO codes, coordinates, and altitude above sea level. |
 | **ANEMIC DOMAIN MODEL** | An anti-pattern in object-oriented design where objects are merely data structures devoid of behavior, with all logic concentrated in separate service classes. |
+| **ATMOSPHERIC DATA** | Represents info of the atmosphere, it stores temperature, barometric pressure (QNH), and humidity. |
 | **BACKOFFICE OPERATOR** | A system actor who feeds base system information (e.g., aircraft models, airports, air transport companies) into the system to alleviate the load on clients. |
+| **CLOUD LAYER** | Represents info of the clouds, it stores the coverage type and the altitude of the layer. |
 | **CORE FLIGHT DSL** | A Domain Specific Language used to formally describe flight plans, which must be imported, syntactically and semantically validated, and processed using ANTLR. |
 | **DOMAIN-DRIVEN DESIGN (DDD)** | A software engineering approach for tackling complexity in the heart of software by organizing the code to align closely with the business domain. |
 | **DRAG** | An aerodynamic force applied to the aircraft, calculated using the drag coefficient, air density, wing area, and aircraft velocity. |
@@ -25,6 +27,7 @@
 | **LEG (FLIGHT LEG)** | A single, non-stop journey segment between two airports within a flight plan, defined by one take-off and one landing, containing operational data like departure, arrival, and fuel. |
 | **LIFT** | An aerodynamic force applied to the aircraft, calculated using the lift coefficient, air density, wing area, and aircraft velocity. |
 | **NODE (JUNCTION)** | A connection between two or more route segments that allows an aircraft to transition between those segments. |
+| **OBSERVATION TIME** | Represents info of the time, it stores the specific date and time when the weather data was recorded. |
 | **PILOT** | A system user certified to fly one or more aircraft models, responsible for registering and testing flight plans. |
 | **REPOSITORY** | A DDD concept used to abstract and hide the details of persisting and reconstructing objects from the rest of the application code, behaving like a collection. |
 | **RETROSPECTIVE** | A team session held after a sprint to reflect on the work process, identifying positive points and areas to improve for the next iteration. |
@@ -34,4 +37,8 @@
 | **UBIQUITOUS LANGUAGE** | A shared vocabulary utilized by both domain experts and software developers to ensure clear communication and to directly reflect domain concepts in the code. |
 | **USER STORY** | A short, simple description of a feature or task to be carried out by the development team, reflecting the requirements requested by the client. |
 | **VALUE OBJECT** | An immutable DDD object identified by the equality of its attributes, used to describe, quantify, or classify an Entity without needing its own unique identity. |
+| **VISIBILITY** | Represents the visibility range, it stores the distance in meters and whether it is a Runway Visual Range (RVR) measurement. |
+| **WEATHER CONDITION** | Represents the general state of the weather (e.g., CLEAR, RAINY, STORMY, FOGGY). |
 | **WEATHER PERSON** | A system actor responsible for accessing the system to register and import bulk weather data for specific air control areas. |
+| **WEATHER REPORT** | The root of an aggregate used to manage meteorological data captured or predicted for a specific area at a specific point in time. |
+| **WIND CONDITION** | Represents the condition of the wind, it stores its direction and degrees and its speed. |
