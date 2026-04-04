@@ -1,0 +1,53 @@
+@startuml us11-simulation
+title US11 – Simulation: Safety Threshold Invariant
+
+actor "Flight Control Operator" as FCO
+participant "RunSimulationController" as CTRL
+participant "SimulationRepository" as REPO
+participant "Simulation <<root>>" as SIM
+participant "SimulationReport <<value>>" as REPORT
+participant "SafetyViolation <<value>>" as VIOLATION
+
+FCO -> CTRL : runSimulation(simulationId)
+
+CTRL -> REPO : findById(simulationId)
+REPO --> CTRL : simulation
+
+CTRL -> SIM : start()
+SIM -> SIM : status = RUNNING
+
+loop simulation time steps (from C module)
+    CTRL -> SIM : recordViolation(flight1Id, flight2Id,\n position, velocityVector, timestamp)
+    SIM -> VIOLATION ** : new SafetyViolation(timestamp,\n flight1Id, flight2Id,\n position, velocityVector)
+    SIM -> REPORT : violations.add(violation)
+    SIM -> SIM : check violations.size() > safetyThreshold
+
+    alt threshold exceeded
+        SIM -> SIM : status = FAILED
+        SIM -> REPORT : passed = false
+        note right of SIM
+          Invariant:
+          when violations exceed
+          safetyThreshold, simulation
+          terminates immediately.
+          No further violations recorded.
+          US109: report must include
+          timestamps, positions and
+          velocity vectors.
+        end note
+        SIM --> CTRL : throws SafetyThresholdExceededException
+        CTRL -> REPO : save(simulation)
+        CTRL --> FCO : "Simulation FAILED: safety threshold exceeded.\nReport generated."
+    else threshold not exceeded
+        SIM --> CTRL : violation recorded
+    end
+end
+
+alt simulation completes without exceeding threshold
+    SIM -> SIM : status = COMPLETED
+    SIM -> REPORT : passed = true
+    CTRL -> REPO : save(simulation)
+    CTRL --> FCO : "Simulation COMPLETED. All flights passed validation."
+end
+
+@enduml

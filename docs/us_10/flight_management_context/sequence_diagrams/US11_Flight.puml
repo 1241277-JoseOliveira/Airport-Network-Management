@@ -1,0 +1,38 @@
+@startuml us11-flight
+title US11 – Flight: Only One Validated FlightPlan At a Time
+
+actor "Pilot" as PILOT
+participant "AddFlightPlanToFlightController" as CTRL
+participant "FlightRepository" as REPO
+participant "Flight <<root>>" as FLIGHT
+participant "FlightPlan <<root>>" as FP
+
+PILOT -> CTRL : addFlightPlan(flightId, flightPlanId)
+
+CTRL -> REPO : findById(flightId)
+REPO --> CTRL : flight
+
+CTRL -> FLIGHT : addFlightPlan(flightPlanId)
+
+FLIGHT -> FLIGHT : getFlightPlans()
+FLIGHT -> FLIGHT : hasValidatedOrSubmittedPlan()
+
+alt already has a VALIDATED or SUBMITTED plan
+    FLIGHT --> CTRL : throws ActiveFlightPlanExistsException
+    note right of FLIGHT
+      Invariant:
+      only one FlightPlan in VALIDATED
+      or SUBMITTED status allowed
+      per Flight at a time.
+      Client: Route - 1:N - Flight
+      - 1:N - FlightPlan
+    end note
+    CTRL --> PILOT : "Flight already has an active flight plan.\nResolve or cancel it before submitting a new one."
+else no active plan exists
+    FLIGHT -> FLIGHT : flightPlans.add(flightPlanId)
+    CTRL -> REPO : save(flight)
+    REPO --> CTRL : ok
+    CTRL --> PILOT : Flight plan added successfully
+end
+
+@enduml

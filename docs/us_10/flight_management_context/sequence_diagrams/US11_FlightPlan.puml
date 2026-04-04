@@ -1,0 +1,45 @@
+@startuml us11-flight-plan
+title US11 – FlightPlan: Leg Sequence Coherence Invariant
+
+actor "Pilot" as PILOT
+participant "CreateFlightPlanFromFileController" as CTRL
+participant "DslParser" as DSL
+participant "FlightPlan <<root>>" as FP
+participant "FlightLeg <<entity>>" as LEG
+participant "FlightPlanRepository" as REPO
+
+PILOT -> CTRL : createFromFile(flightId, dslFile)
+
+CTRL -> DSL : parse(dslFile)
+DSL --> CTRL : parsedLegs
+
+CTRL -> FP ** : new FlightPlan(flightId, designator, type, parsedLegs)
+
+FP -> FP : validateLegSequence(legs)
+
+loop for each consecutive pair (leg[n], leg[n+1])
+    FP -> LEG : leg[n].getArrival().airportCode
+    FP -> LEG : leg[n+1].getDeparture().airportCode
+    alt arrival airport != next departure airport
+        FP --> CTRL : throws LegSequenceViolationException
+        note right of FP
+          Invariant:
+          leg[n].arrivalAirport must equal
+          leg[n+1].departureAirport.
+          leg[n].arrivalTime must be
+          before leg[n+1].departureTime.
+        end note
+        CTRL --> PILOT : "Leg 1 arrives at LIS but Leg 2 departs from OPO.\nFlight plan is invalid."
+    else airports match
+        FP -> FP : check arrivalTime[n] < departureTime[n+1]
+    end
+end
+
+alt all legs coherent
+    FP -> FP : status = DRAFT
+    CTRL -> REPO : save(flightPlan)
+    REPO --> CTRL : ok
+    CTRL --> PILOT : Flight plan created successfully (DRAFT)
+end
+
+@enduml
