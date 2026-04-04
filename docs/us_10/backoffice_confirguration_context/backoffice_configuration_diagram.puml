@@ -216,7 +216,7 @@ package "Backoffice Configuration" #E1F5EE {
 }
 
 note bottom of GeographicBoundary
-  Client Q8: boundary is a rectangle
+  Client: boundary is a rectangle
   (4 vertices). Areas cannot overlap.
   Airport coordinates must fall
   within its area's boundary.
@@ -229,7 +229,7 @@ note right of AirControlArea
 end note
 
 note bottom of AircraftModelVariant
-  Client Q1: engines from different
+  Client: engines from different
   manufacturers are allowed per variant.
   At least 1 certified engine required (US058).
   Same engine cannot be added twice (US057).
@@ -237,7 +237,7 @@ note bottom of AircraftModelVariant
 end note
 
 note right of Manufacturer
-  Client Q1: a single entity can be
+  Client: a single entity can be
   both aircraft and engine manufacturer.
   Shared VO reused across
   AircraftModelIdentity and
