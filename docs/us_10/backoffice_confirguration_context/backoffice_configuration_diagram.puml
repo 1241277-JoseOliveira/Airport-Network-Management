@@ -35,6 +35,7 @@ package "Backoffice Configuration" #E1F5EE {
         - id : AirControlAreaId
         - code : AreaCode
         - boundary : GeographicBoundary
+        - minimumFuelReserve : FuelCapacity
     }
 
     class AreaCode <<value>> {
@@ -52,6 +53,7 @@ package "Backoffice Configuration" #E1F5EE {
         - icaoCode : IcaoCode
         - location : AirportLocation
         - coordinates : Coordinates
+        - elevationMeters : double
         - areaCode : AreaCode
     }
 
@@ -92,12 +94,12 @@ package "Backoffice Configuration" #E1F5EE {
     }
 
     class ThrustProfile <<value>> {
-        - thrustAtStatic : double
-        - thrustAtCruise : double
+        - thrustAtStaticN : double
+        - thrustAtCruiseN : double
     }
 
     class ThrustSpecificFuelConsumption <<value>> {
-        - value : double
+        - valueNperNperS : double
     }
 
     ' ── AircraftModel ───────────────────────────────
@@ -105,6 +107,7 @@ package "Backoffice Configuration" #E1F5EE {
         - id : AircraftModelId
         - identity : AircraftModelIdentity
         - type : AircraftType
+        - motorization : EngineType
         - weights : WeightLimits
         - fuelCapacity : FuelCapacity
         - aerodynamics : AerodynamicProfile
@@ -144,8 +147,9 @@ package "Backoffice Configuration" #E1F5EE {
 
     class AerodynamicProfile <<value>> {
         - wingAreaM2 : double
+        - aspectRatio : double
         - liftCoefficient : double
-        - dragCoefficient : double
+        - dragCoefficientZero : double
     }
 
     class FlightEnvelope <<value>> {
@@ -172,7 +176,8 @@ package "Backoffice Configuration" #E1F5EE {
     ' ── AirControlArea internal ─────────────────────
     AirControlArea *--> "1"    AreaCode
     AirControlArea *--> "1"    GeographicBoundary
-    GeographicBoundary *--> "4" Coordinates : rectangle
+    AirControlArea *--> "1"    FuelCapacity : minimumFuelReserve
+    GeographicBoundary *--> "4" Coordinates : rectangle vertices
 
     ' ── Airport internal ────────────────────────────
     Airport *--> "1" IataCode
@@ -194,6 +199,7 @@ package "Backoffice Configuration" #E1F5EE {
     ' ── AircraftModel internal ──────────────────────
     AircraftModel *--> "1"    AircraftModelIdentity
     AircraftModel *--> "1"    AircraftType
+    AircraftModel *--> "1"    EngineType : motorization
     AircraftModel *--> "1"    WeightLimits
     AircraftModel *--> "1"    FuelCapacity
     AircraftModel *--> "1"    AerodynamicProfile
@@ -203,32 +209,52 @@ package "Backoffice Configuration" #E1F5EE {
     WeightLimits *--> "3" Weight
 
     ' ── AircraftModelVariant → EngineModel (cross-aggregate) ──
-    AircraftModelVariant ..> EngineModel : ref by ID >
+    AircraftModelVariant ..> EngineModel : ref by EngineModelId >
 
     ' ── Shared VO reuse ─────────────────────────────
     Manufacturer *--> "1" CountryCode
 }
 
 note bottom of GeographicBoundary
-  Client: boundary is a rectangle
+  Client Q8: boundary is a rectangle
   (4 vertices). Areas cannot overlap.
   Airport coordinates must fall
   within its area's boundary.
 end note
 
+note right of AirControlArea
+  minimumFuelReserve: minimum fuel
+  required at destination (spec 3.1.4).
+  Used to validate flight plan fuel load.
+end note
+
 note bottom of AircraftModelVariant
-  Client: engines from different
+  Client Q1: engines from different
   manufacturers are allowed per variant.
   At least 1 certified engine required (US058).
   Same engine cannot be added twice (US057).
+  Engine type must match motorization (US057).
 end note
 
 note right of Manufacturer
-  Client: a single entity can be
+  Client Q1: a single entity can be
   both aircraft and engine manufacturer.
   Shared VO reused across
   AircraftModelIdentity and
   EngineModelIdentity.
+end note
+
+note right of AerodynamicProfile
+  aspectRatio = wingspan² / wingArea.
+  Required for physics simulation (spec 3.3).
+  dragCoefficientZero = parasitic drag (Cd0).
+end note
+
+note right of Airport
+  elevationMeters: fixed altitude above
+  sea level (US052). Separate from
+  Coordinates.altitudeMeters used
+  for flight altitude.
 end note
 
 @enduml
