@@ -383,7 +383,7 @@ package "Weather Service" #FFF8E7 {
         - destinationIata : String
     }
 
-    WeatherData *--> "1"    AreaCode
+    WeatherData ..> "1"    AreaCode
     WeatherData *--> "1..*" AreaWeatherCondition
     AreaWeatherCondition *--> "1" WindCondition
     AreaWeatherCondition *--> "1" Visibility
@@ -444,9 +444,9 @@ package "Flight Management" #FAECE7 {
     class FlightLeg <<entity>> {
         - id : FlightLegId
         - sequence : int
-        - departure : DepartureArrivalInfo
-        - arrival : DepartureArrivalInfo
-        - fuelLoad : double
+        - departure : DepartureInfo
+        - arrival : ArrivalInfo
+        - fuelLoad : FuelLoad
         - segments : List<FlightSegment>
     }
 
@@ -467,9 +467,18 @@ package "Flight Management" #FAECE7 {
         - speedMs : double
     }
 
-    class DepartureArrivalInfo <<value>> {
+    class DepartureInfo <<value>> {
         - airportCode : String
         - scheduledTime : LocalDateTime
+    }
+
+    class ArrivalInfo <<value>> {
+        - airportCode : String
+        - scheduledTime : LocalDateTime
+    }
+
+    class FuelLoad <<value>> {
+        - valueLitres : double
     }
 
     class FlightDesignator <<value>> {
@@ -488,7 +497,7 @@ package "Flight Management" #FAECE7 {
 
     class Simulation <<root>> {
         - id : SimulationId
-        - areaCode : string
+        - areaCode : AreaCode
         - timeRange : TimeRange
         - flightPlanIds : List<FlightPlanId>
         - safetyThreshold : double
@@ -528,6 +537,10 @@ package "Flight Management" #FAECE7 {
         - altitudeMeters : double
     }
 
+    class AreaCode <<value>> {
+        - value : String
+    }
+
     Flight *--> "1"    FlightType
     Flight *--> "0..1" FlightSchedule : REGULAR only
     Flight *--> "0..1" CharterDate : CHARTER only
@@ -537,7 +550,9 @@ package "Flight Management" #FAECE7 {
     FlightPlan *--> "1"    FlightDesignator
     FlightPlan *--> "1"    FlightPlanStatus
     FlightPlan *--> "1..*" FlightLeg
-    FlightLeg  *--> "2"    DepartureArrivalInfo
+    FlightLeg  *--> "1"    DepartureInfo
+    FlightLeg  *--> "1"    ArrivalInfo
+    FlightLeg  *--> "1"    FuelLoad
     FlightLeg  *--> "1..*" FlightSegment
     FlightSegment *--> "2"    Coordinates
     FlightSegment *--> "1..*" AltitudeSlot
@@ -545,6 +560,7 @@ package "Flight Management" #FAECE7 {
 
     Simulation *--> "1"    TimeRange
     Simulation *--> "1"    SimulationStatus
+    Simulation ..> "1"    AreaCode
     Simulation *--> "0..1" SimulationReport
     SimulationReport *--> "0..*" SafetyViolation
     SafetyViolation  *--> "1"   Coordinates
@@ -567,51 +583,6 @@ FlightPlan ..> WeatherReport : has weather data\n(ref by WeatherReportId) >
 WeatherData ..> AirControlArea : recorded for\n(ref by AreaCode) >
 Simulation ..> AirControlArea : simulates area\n(ref by AreaCode) >
 
-' ══════════════════════════════════════════════════════════════
-' NOTES
-' ══════════════════════════════════════════════════════════════
 
-note bottom of AircraftModelVariant
-  At least 1 certified engine required (US058).
-  Same engine cannot be added twice (US057).
-  Engine type must be compatible.
-end note
-
-note right of FlightSchedule
-  REGULAR: recurring (DayOfWeek + LocalTime).
-  CHARTER: single CharterDate (LocalDateTime).
-  Client clarification 4.
-end note
-
-note right of Flight
-  Route - 1:N - Flight - 1:N - FlightPlan.
-  Only one FlightPlan APPROVED at a time.
-  Client clarifications 7 & 15.
-end note
-
-note bottom of FlightSegment
-  startNode/endNode are Coordinates (waypoints).
-  Nodes are NOT airport entities —
-  can be air waypoints (client clarif. 4).
-end note
-
-note right of GeographicBoundary
-  Rectangle (4 vertices). Areas cannot overlap.
-  Airport coordinates must fall within
-  its area boundary. Client clarif. 8.
-end note
-
-note right of WeatherData
-  Registered per AirControlArea + date (US041).
-  Supports multiple external sources (US042).
-  WeatherReport is flight-plan-specific (US082).
-end note
-
-note right of Pilot
-  Specialised Collaborator with AircraftModel
-  certifications. Works for one ATC at a time.
-  Cannot be deactivated with active
-  flight plans (US077). Client clarif. 10.
-end note
 
 @enduml
