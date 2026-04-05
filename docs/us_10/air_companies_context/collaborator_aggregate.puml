@@ -28,7 +28,6 @@ class Collaborator <<root>> {
     - userId : SystemUserId
     - employer : EmployerReference
     - position : String
-    - certifiedModels : List<AircraftModelId>
     - active : boolean
 }
 
