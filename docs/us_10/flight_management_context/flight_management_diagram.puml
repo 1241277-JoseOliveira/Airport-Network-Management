@@ -27,18 +27,16 @@ skinparam note {
 }
 
 title AISafe — Flight Management Context
-
 package "Flight Management" #FAECE7 {
 
-    ' ── Flight ──────────────────────────────────────
     class Flight <<root>> {
         - id : FlightId
         - routeId : FlightRouteId
         - type : FlightType
         - schedule : FlightSchedule
+        - charterDate : CharterDate
         - aircraftId : AircraftId
-        - pilotId : CollaboratorId
-        - flightPlans : List<FlightPlanId>
+        - pilotId : PilotId
     }
 
     class FlightSchedule <<value>> {
@@ -50,27 +48,30 @@ package "Flight Management" #FAECE7 {
         - departureTime : LocalTime
     }
 
+    class CharterDate <<value>> {
+        - departureDateTime : LocalDateTime
+    }
+
     enum FlightType <<value>> {
         REGULAR
         CHARTER
     }
 
-    ' ── FlightPlan ──────────────────────────────────
     class FlightPlan <<root>> {
         - id : FlightPlanId
         - flightId : FlightId
         - designator : FlightDesignator
         - legs : List<FlightLeg>
         - status : FlightPlanStatus
-        - weatherReportIds : List<WeatherReportId>
+        - weatherReportId : WeatherReportId
     }
 
     class FlightLeg <<entity>> {
         - id : FlightLegId
         - sequence : int
-        - departure : DepartureInfo
-        - arrival : ArrivalInfo
-        - fuelLoad : FuelLoad
+        - departure : DepartureArrivalInfo
+        - arrival : DepartureArrivalInfo
+        - fuelLoad : double
         - segments : List<FlightSegment>
     }
 
@@ -91,18 +92,9 @@ package "Flight Management" #FAECE7 {
         - speedMs : double
     }
 
-    class DepartureInfo <<value>> {
-        - airportCode : IataCode
+    class DepartureArrivalInfo <<value>> {
+        - airportCode : String
         - scheduledTime : LocalDateTime
-    }
-
-    class ArrivalInfo <<value>> {
-        - airportCode : IataCode
-        - scheduledTime : LocalDateTime
-    }
-
-    class FuelLoad <<value>> {
-        - valueLitres : double
     }
 
     class FlightDesignator <<value>> {
@@ -114,19 +106,19 @@ package "Flight Management" #FAECE7 {
     enum FlightPlanStatus <<value>> {
         DRAFT
         VALIDATED
-        SUBMITTED
+        APPROVED
+        REJECTED
         CANCELLED
     }
 
-    ' ── Simulation ──────────────────────────────────
     class Simulation <<root>> {
         - id : SimulationId
-        - areaCode : AreaCode
+        - areaCode : string
         - timeRange : TimeRange
         - flightPlanIds : List<FlightPlanId>
         - safetyThreshold : double
-        - report : SimulationReport
         - status : SimulationStatus
+        - report : SimulationReport
     }
 
     class SimulationReport <<value>> {
@@ -155,81 +147,51 @@ package "Flight Management" #FAECE7 {
         FAILED
     }
 
-    ' ── Shared within context ───────────────────────
     class Coordinates <<value>> {
         - latitude : double
         - longitude : double
         - altitudeMeters : double
     }
 
-    class IataCode <<value>> {
-        - value : String
-    }
-
-    class AreaCode <<value>> {
-        - value : String
-    }
-
-    ' ── Flight internal ─────────────────────────────
     Flight *--> "1"    FlightType
-    Flight *--> "1"    FlightSchedule
+    Flight *--> "0..1" FlightSchedule : REGULAR only
+    Flight *--> "0..1" CharterDate : CHARTER only
     FlightSchedule *--> "1..*" ScheduleEntry
+    Flight ..> FlightPlan : has 1..* plans\n(ref by ID) >
 
-    ' ── Flight → FlightPlan (cross-aggregate) ───────
-    Flight ..> FlightPlan : ref by ID\n(1 to many) >
-
-    ' ── FlightPlan internal ─────────────────────────
     FlightPlan *--> "1"    FlightDesignator
     FlightPlan *--> "1"    FlightPlanStatus
     FlightPlan *--> "1..*" FlightLeg
-    FlightLeg  *--> "1"    DepartureInfo
-    FlightLeg  *--> "1"    ArrivalInfo
-    FlightLeg  *--> "1"    FuelLoad
+    FlightLeg  *--> "2"    DepartureArrivalInfo
     FlightLeg  *--> "1..*" FlightSegment
     FlightSegment *--> "2"    Coordinates
     FlightSegment *--> "1..*" AltitudeSlot
     FlightSegment *--> "0..1" WindCondition
-    DepartureInfo *--> "1"   IataCode
-    ArrivalInfo   *--> "1"   IataCode
 
-    ' ── FlightPlan → Flight (cross-aggregate) ───────
-    FlightPlan ..> Flight : ref by FlightId >
-
-    ' ── Simulation internal ─────────────────────────
     Simulation *--> "1"    TimeRange
     Simulation *--> "1"    SimulationStatus
     Simulation *--> "0..1" SimulationReport
-    Simulation *--> "1"    AreaCode
     SimulationReport *--> "0..*" SafetyViolation
     SafetyViolation  *--> "1"   Coordinates
-
-    ' ── Simulation → FlightPlan (cross-aggregate) ───
     Simulation ..> FlightPlan : ref by ID >
 }
 
-note bottom of FlightSegment
-  Nodes are NOT persisted entities.
-  startNode and endNode are Coordinates (waypoints).
-  Segments live only inside FlightPlan (DSL spec).
-  Client Q4: "Can they be only part of a flight
-  plan specification? Storing all segments would
-  be a lot of pain."
+note right of FlightSchedule
+  REGULAR: recurring (DayOfWeek + LocalTime).
+  CHARTER: single CharterDate (LocalDateTime).
+  Client clarification 4.
 end note
 
 note right of Flight
-  Client clarification:
-  Route - 1:N - Flight - 1:N - FlightPlan
-  Flight is an instantiation of a Route.
-  FlightPlan is the DSL document
-  associated with a Flight.
+  Route - 1:N - Flight - 1:N - FlightPlan.
+  Only one FlightPlan APPROVED at a time.
+  Client clarifications 7 & 15.
 end note
 
-note right of FlightSchedule
-  Client clarification:
-  REGULAR flights: recurring schedule
-  (day of week + time per entry).
-  CHARTER flights: single date/time instance
-  stored directly on the Flight.
+note bottom of FlightSegment
+  startNode/endNode are Coordinates (waypoints).
+  Nodes are NOT airport entities —
+  can be air waypoints (client clarif. 4).
 end note
 
 @enduml
