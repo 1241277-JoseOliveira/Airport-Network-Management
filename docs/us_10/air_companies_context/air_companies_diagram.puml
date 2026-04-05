@@ -33,13 +33,13 @@ package "Air Companies" #EEEDFE {
         - icaoCode : CompanyIcaoCode
     }
 
-     class AirlineDesignator <<value>> {
+    class AirlineDesignator <<value>> {
         - value : String
-     }
+    }
 
-     class CompanyIcaoCode <<value>> {
+    class CompanyIcaoCode <<value>> {
         - value : String
-     }
+    }
 
     ' --- Collaborator aggregate ---
     class Collaborator <<root>> {
@@ -47,7 +47,6 @@ package "Air Companies" #EEEDFE {
         - userId : SystemUserId
         - employer : EmployerReference
         - position : String
-        - certifiedModels : List<AircraftModelId>
         - active : boolean
     }
 
@@ -59,6 +58,15 @@ package "Air Companies" #EEEDFE {
     enum CustomerType <<value>> {
         AIR_TRANSPORT_COMPANY
         AIR_CONTROL_AREA
+    }
+
+    ' --- Pilot aggregate ---
+    class Pilot <<root>> {
+        - id : PilotId
+        - collaboratorId : CollaboratorId
+        - companyId : AirTransportCompanyId
+        - certifiedModels : List<AircraftModelId>
+        - active : boolean
     }
 
     ' --- Aircraft aggregate ---
@@ -102,8 +110,8 @@ package "Air Companies" #EEEDFE {
         - id : FlightRouteId
         - name : FlightRouteName
         - companyId : AirTransportCompanyId
-        - originIata : IataCode
-        - destinationIata : IataCode
+        - originIataCode : String
+        - destinationIataCode : String
         - activeUntil : LocalDate
     }
 
@@ -117,6 +125,9 @@ package "Air Companies" #EEEDFE {
 
     Collaborator *--> "1" EmployerReference
     EmployerReference *--> "1" CustomerType
+
+    Pilot ..> Collaborator : ref by CollaboratorId >
+    Pilot ..> AirTransportCompany : ref by CompanyId >
 
     Aircraft *--> "1" Registration
     Aircraft *--> "1" CabinConfiguration
