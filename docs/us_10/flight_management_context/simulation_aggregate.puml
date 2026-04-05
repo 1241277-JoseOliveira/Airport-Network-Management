@@ -11,58 +11,53 @@ skinparam class {
 
 title Aggregate: Simulation
 
-class Simulation <<root>> {
-    - id : SimulationId
-    - areaCode : AreaCode
-    - timeRange : TimeRange
-    - flightPlanIds : List<FlightPlanId>
-    - safetyThreshold : double
-    - report : SimulationReport
-    - status : SimulationStatus
-}
+    class Simulation <<root>> {
+        - id : SimulationId
+        - areaCode : string
+        - timeRange : TimeRange
+        - flightPlanIds : List<FlightPlanId>
+        - safetyThreshold : double
+        - status : SimulationStatus
+        - report : SimulationReport
+    }
 
-class SimulationReport <<value>> {
-    - totalFlights : int
-    - violations : List<SafetyViolation>
-    - passed : boolean
-}
+    class SimulationReport <<value>> {
+        - totalFlights : int
+        - violations : List<SafetyViolation>
+        - passed : boolean
+    }
 
-class SafetyViolation <<value>> {
-    - timestamp : LocalDateTime
-    - flight1Id : FlightPlanId
-    - flight2Id : FlightPlanId
-    - position : Coordinates
-    - velocityVector : double[]
-}
+    class SafetyViolation <<value>> {
+        - timestamp : LocalDateTime
+        - flight1Id : FlightPlanId
+        - flight2Id : FlightPlanId
+        - position : Coordinates
+        - velocityVector : double[]
+    }
 
-class TimeRange <<value>> {
-    - start : LocalDateTime
-    - end : LocalDateTime
-}
+    class TimeRange <<value>> {
+        - start : LocalDateTime
+        - end : LocalDateTime
+    }
 
-enum SimulationStatus <<value>> {
-    PENDING
-    RUNNING
-    COMPLETED
-    FAILED
-}
+    enum SimulationStatus <<value>> {
+        PENDING
+        RUNNING
+        COMPLETED
+        FAILED
+    }
 
-class Coordinates <<value>> {
-    - latitude : double
-    - longitude : double
-    - altitudeMeters : double
-}
+    class Coordinates <<value>> {
+        - latitude : double
+        - longitude : double
+        - altitudeMeters : double
+    }
 
-class AreaCode <<value>> {
-    - value : String
-}
-
-Simulation *--> "1"    TimeRange
-Simulation *--> "1"    SimulationStatus
-Simulation *--> "1"    AreaCode
-Simulation *--> "0..1" SimulationReport
-SimulationReport *--> "0..*" SafetyViolation
-SafetyViolation  *--> "1"   Coordinates
+    Simulation *--> "1"    TimeRange
+    Simulation *--> "1"    SimulationStatus
+    Simulation *--> "0..1" SimulationReport
+    SimulationReport *--> "0..*" SafetyViolation
+    SafetyViolation  *--> "1"   Coordinates
 
 note right of Simulation
   Invariants:
