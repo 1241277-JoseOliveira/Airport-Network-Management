@@ -64,7 +64,25 @@ The `Aircraft` aggregate encapsulates its physical attributes and lifecycle sepa
 
 ---
 
-## Aggregate 4: FlightRoute
+## Aggregate 4: Pilot
+
+### Invariant Demonstrated
+
+> *A pilot must be certified for at least one aircraft model upon creation. A pilot with no certified models cannot be registered in the system.*
+
+### Scenario
+
+An **Air Transport Company Collaborator** attempts to add a new pilot to the company roster without providing any certified aircraft model. The system rejects the operation.
+
+![Pilot Sequence](./sequence_diagrams/US11_Pilot_NoCertifiedModel.svg)
+
+### Explanation
+
+`Pilot` is an Aggregate Root that extends the notion of a `Collaborator` with aviation-specific responsibilities. The invariant requiring at least one certified `AircraftModel` is enforced at construction time within the aggregate itself, by validating that `certifiedModels` is neither null nor empty. This rule derives directly from US075, which states that a pilot must be certified to pilot one or more aircraft models. Separating `Pilot` from `Collaborator` as its own aggregate avoids polluting the generic collaborator concept with aviation-specific rules, and ensures that no `Pilot` can ever be persisted in a state where it would be impossible to assign them to any flight.
+
+---
+
+## Aggregate 5: FlightRoute
 
 ### Invariant Demonstrated
 
