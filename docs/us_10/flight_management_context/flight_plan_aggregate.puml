@@ -11,90 +11,74 @@ skinparam class {
 
 title Aggregate: FlightPlan
 
-class FlightPlan <<root>> {
-    - id : FlightPlanId
-    - flightId : FlightId
-    - designator : FlightDesignator
-    - legs : List<FlightLeg>
-    - status : FlightPlanStatus
-    - weatherReportIds : List<WeatherReportId>
-}
+    class FlightPlan <<root>> {
+        - id : FlightPlanId
+        - flightId : FlightId
+        - designator : FlightDesignator
+        - legs : List<FlightLeg>
+        - status : FlightPlanStatus
+        - weatherReportId : WeatherReportId
+    }
 
-class FlightLeg <<entity>> {
-    - id : FlightLegId
-    - sequence : int
-    - departure : DepartureInfo
-    - arrival : ArrivalInfo
-    - fuelLoad : FuelLoad
-    - segments : List<FlightSegment>
-}
+    class FlightLeg <<entity>> {
+        - id : FlightLegId
+        - sequence : int
+        - departure : DepartureArrivalInfo
+        - arrival : DepartureArrivalInfo
+        - fuelLoad : double
+        - segments : List<FlightSegment>
+    }
 
-class FlightSegment <<value>> {
-    - startNode : Coordinates
-    - endNode : Coordinates
-    - allowedAltitudeSlots : List<AltitudeSlot>
-    - wind : WindCondition
-}
+    class FlightSegment <<value>> {
+        - startNode : Coordinates
+        - endNode : Coordinates
+        - allowedAltitudeSlots : List<AltitudeSlot>
+        - wind : WindCondition
+    }
 
-class AltitudeSlot <<value>> {
-    - altitudeM : double
-    - widthM : double
-}
+    class AltitudeSlot <<value>> {
+        - altitudeM : double
+        - widthM : double
+    }
 
-class WindCondition <<value>> {
-    - directionDegrees : double
-    - speedMs : double
-}
+    class WindCondition <<value>> {
+        - directionDegrees : double
+        - speedMs : double
+    }
 
-class DepartureInfo <<value>> {
-    - airportCode : IataCode
-    - scheduledTime : LocalDateTime
-}
+    class DepartureArrivalInfo <<value>> {
+        - airportCode : String
+        - scheduledTime : LocalDateTime
+    }
 
-class ArrivalInfo <<value>> {
-    - airportCode : IataCode
-    - scheduledTime : LocalDateTime
-}
+    class FlightDesignator <<value>> {
+        - airlineCode : String
+        - flightNumber : String
+        - operationalSuffix : String
+    }
 
-class FuelLoad <<value>> {
-    - valueLitres : double
-}
+    enum FlightPlanStatus <<value>> {
+        DRAFT
+        VALIDATED
+        APPROVED
+        REJECTED
+        CANCELLED
+    }
 
-class FlightDesignator <<value>> {
-    - airlineCode : String
-    - flightNumber : String
-    - operationalSuffix : String
-}
+    class Coordinates <<value>> {
+        - latitude : double
+        - longitude : double
+        - altitudeMeters : double
+    }
 
-enum FlightPlanStatus <<value>> {
-    DRAFT
-    VALIDATED
-    SUBMITTED
-    CANCELLED
-}
-
-class Coordinates <<value>> {
-    - latitude : double
-    - longitude : double
-    - altitudeMeters : double
-}
-
-class IataCode <<value>> {
-    - value : String
-}
-
-FlightPlan *--> "1"    FlightDesignator
-FlightPlan *--> "1"    FlightPlanStatus
-FlightPlan *--> "1..*" FlightLeg
-FlightLeg  *--> "1"    DepartureInfo
-FlightLeg  *--> "1"    ArrivalInfo
-FlightLeg  *--> "1"    FuelLoad
-FlightLeg  *--> "1..*" FlightSegment
-FlightSegment *--> "2"    Coordinates
-FlightSegment *--> "1..*" AltitudeSlot
-FlightSegment *--> "0..1" WindCondition
-DepartureInfo *--> "1"   IataCode
-ArrivalInfo   *--> "1"   IataCode
+    FlightPlan *--> "1"    FlightDesignator
+    FlightPlan *--> "1"    FlightPlanStatus
+    FlightPlan *--> "1..*" FlightLeg
+    FlightLeg  *--> "2"    DepartureArrivalInfo
+    FlightLeg  *--> "1..*" FlightSegment
+    FlightSegment *--> "2"    Coordinates
+    FlightSegment *--> "1..*" AltitudeSlot
+    FlightSegment *--> "0..1" WindCondition
 
 note bottom of FlightSegment
   Nodes are NOT persisted entities.
