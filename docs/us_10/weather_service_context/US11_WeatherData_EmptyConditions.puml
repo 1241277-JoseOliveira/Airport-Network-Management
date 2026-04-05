@@ -1,0 +1,47 @@
+@startuml us11-weather-data-ddd
+title US11 – WeatherData: Non-Empty Conditions Invariant
+
+actor "Backoffice Operator" as OP
+participant "RegisterWeatherDataController" as CTRL
+participant "WeatherDataRepository" as REPO
+participant "AirControlAreaRepository" as AREA_REPO
+participant "AreaWeatherCondition <<entity>>" as AWC
+participant "WeatherData <<root>>" as WD
+
+OP -> CTRL : registerWeatherData(areaCode, referenceDate, source, conditions)
+
+CTRL -> AREA_REPO : findByCode(areaCode)
+AREA_REPO --> CTRL : airControlArea
+
+alt area not found
+    CTRL --> OP : "Air control area does not exist"
+else area found
+
+    alt conditions list is empty
+        CTRL --> OP : "Weather data must contain at least one condition"
+    else conditions provided
+
+        loop for each condition
+            CTRL -> AWC ** : new AreaWeatherCondition(\n  wind, visibility,\n  precipitation, temperature)
+            note right of AWC
+              Invariant:
+              windSpeed >= 0
+              visibility >= 0
+              temperature in plausible range
+            end note
+        end
+
+        CTRL -> WD ** : new WeatherData(\n  areaCode, referenceDate,\n  source, conditions)
+        note right of WD
+          Invariant:
+          conditions.size() >= 1
+          (at least one condition required)
+        end note
+
+        CTRL -> REPO : save(weatherData)
+        REPO --> CTRL : ok
+        CTRL --> OP : Weather data registered successfully
+    end
+end
+
+@enduml
