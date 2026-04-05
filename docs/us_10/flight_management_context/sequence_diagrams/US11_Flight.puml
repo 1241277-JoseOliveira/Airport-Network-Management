@@ -17,12 +17,12 @@ CTRL -> FLIGHT : addFlightPlan(flightPlanId)
 FLIGHT -> FLIGHT : getFlightPlans()
 FLIGHT -> FLIGHT : hasValidatedOrSubmittedPlan()
 
-alt already has a VALIDATED or SUBMITTED plan
+alt already has a VALIDATED or APPROVED plan
     FLIGHT --> CTRL : throws ActiveFlightPlanExistsException
     note right of FLIGHT
       Invariant:
       only one FlightPlan in VALIDATED
-      or SUBMITTED status allowed
+      or APPROVED status allowed
       per Flight at a time.
       Client: Route - 1:N - Flight
       - 1:N - FlightPlan
