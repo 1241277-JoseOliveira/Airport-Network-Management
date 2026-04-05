@@ -27,8 +27,8 @@ class FlightRoute <<root>> {
     - id : FlightRouteId
     - name : FlightRouteName
     - companyId : AirTransportCompanyId
-    - originIata : IataCode
-    - destinationIata : IataCode
+    - originIataCode : String
+    - destinationIataCode : String
     - activeUntil : LocalDate
 }
 
