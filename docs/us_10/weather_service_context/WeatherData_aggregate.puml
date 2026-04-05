@@ -1,0 +1,85 @@
+@startuml aggregate-weather-data
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+
+skinparam class {
+    BackgroundColor #FAFAFA
+    BorderColor #AAAAAA
+    FontSize 11
+    HeaderBackgroundColor #F0F0F0
+}
+
+title Aggregate: WeatherData
+
+class WeatherData <<root>> {
+    - id : WeatherDataId
+    - areaCode : AreaCode
+    - referenceDate : LocalDate
+    - source : String
+    - conditions : List<AreaWeatherCondition>
+}
+
+class AreaWeatherCondition <<entity>> {
+    - id : AreaWeatherConditionId
+    - wind : WindCondition
+    - visibility : Visibility
+    - precipitation : Precipitation
+    - temperature : Temperature
+}
+
+class WindCondition <<value>> {
+    - speedMs : double
+    - directionDeg : double
+}
+
+class Visibility <<value>> {
+    - distanceKm : double
+}
+
+class Precipitation <<value>> {
+    - type : PrecipitationType
+    - intensityMmPerHour : double
+}
+
+enum PrecipitationType <<value>> {
+    NONE
+    RAIN
+    SNOW
+    HAIL
+}
+
+class Temperature <<value>> {
+    - valueCelsius : double
+}
+
+class AreaCode <<value>> {
+    - value : String
+}
+
+WeatherData *--> "1"    AreaCode           : ref by ID
+WeatherData *--> "1..*" AreaWeatherCondition
+
+AreaWeatherCondition *--> "1" WindCondition
+AreaWeatherCondition *--> "1" Visibility
+AreaWeatherCondition *--> "1" Precipitation
+AreaWeatherCondition *--> "1" Temperature
+
+Precipitation *--> "1" PrecipitationType
+
+note bottom of AreaWeatherCondition
+  A WeatherData entry must contain
+  at least one AreaWeatherCondition.
+  Registering with empty conditions
+  is forbidden.
+end note
+
+note right of WeatherData
+  US041: weather data registered per
+  AirControlArea + referenceDate.
+  US042: bulk import from multiple
+  external sources (tracked via source).
+  Cross-context ref to AirControlArea
+  by AreaCode only (no direct ref).
+end note
+
+@enduml
