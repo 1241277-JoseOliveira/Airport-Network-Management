@@ -1,0 +1,28 @@
+@startuml us11-pilot-ddd
+title US11 – Pilot: Certified Aircraft Model Invariant
+
+actor "Air Transport\nCompany Collaborator" as ATCC
+participant "AddPilotController" as CTRL
+participant "Pilot <<root>>" as PILOT
+participant "PilotRepository" as REPO
+
+ATCC -> CTRL : addPilot(collaboratorId, companyId, certifiedModels)
+
+CTRL -> PILOT ** : new Pilot(collaboratorId, companyId, certifiedModels)
+note right of PILOT
+  Invariant:
+  certifiedModels must not be null or empty.
+  A Pilot must be certified for at least
+  one AircraftModel upon creation (US075).
+end note
+
+alt certifiedModels is null or empty
+    PILOT --> CTRL : throws NoCertifiedModelException
+    CTRL --> ATCC : "A pilot must have at least one certified aircraft model"
+else valid certified models
+    CTRL -> REPO : save(pilot)
+    REPO --> CTRL : ok
+    CTRL --> ATCC : Pilot added successfully
+end
+
+@enduml
