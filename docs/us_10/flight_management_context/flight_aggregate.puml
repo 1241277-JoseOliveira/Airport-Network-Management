@@ -11,38 +11,48 @@ skinparam class {
 
 title Aggregate: Flight
 
-class Flight <<root>> {
-    - id : FlightId
-    - routeId : FlightRouteId
-    - type : FlightType
-    - schedule : FlightSchedule
-    - aircraftId : AircraftId
-    - pilotId : CollaboratorId
-    - flightPlans : List<FlightPlanId>
-}
+    class Flight <<root>> {
+        - id : FlightId
+        - routeId : FlightRouteId
+        - type : FlightType
+        - schedule : FlightSchedule
+        - charterDate : CharterDate
+        - aircraftId : AircraftId
+        - pilotId : PilotId
+    }
 
-class FlightSchedule <<value>> {
-    - entries : List<ScheduleEntry>
-}
+    class FlightSchedule <<value>> {
+        - entries : List<ScheduleEntry>
+    }
 
-class ScheduleEntry <<value>> {
-    - dayOfWeek : DayOfWeek
-    - departureTime : LocalTime
-}
+    class ScheduleEntry <<value>> {
+        - dayOfWeek : DayOfWeek
+        - departureTime : LocalTime
+    }
 
-enum FlightType <<value>> {
-    REGULAR
-    CHARTER
-}
+    class CharterDate <<value>> {
+        - departureDateTime : LocalDateTime
+    }
 
-class FlightPlanId <<value>> {
-    - value : UUID
-}
+    enum FlightType <<value>> {
+        REGULAR
+        CHARTER
+    }
 
-Flight *--> "1"    FlightType
-Flight *--> "1"    FlightSchedule
-Flight *--> "0..*" FlightPlanId : ref by ID >
-FlightSchedule *--> "1..*" ScheduleEntry
+    class FlightPlan <<root>> {
+        - id : FlightPlanId
+        - flightId : FlightId
+        - designator : FlightDesignator
+        - legs : List<FlightLeg>
+        - status : FlightPlanStatus
+        - weatherReportId : WeatherReportId
+    }
+
+    Flight *--> "1"    FlightType
+    Flight *--> "0..1" FlightSchedule : REGULAR only
+    Flight *--> "0..1" CharterDate : CHARTER only
+    FlightSchedule *--> "1..*" ScheduleEntry
+    Flight ..> FlightPlan : has 1..* plans\n(ref by ID) >
 
 note right of FlightSchedule
   Client:
