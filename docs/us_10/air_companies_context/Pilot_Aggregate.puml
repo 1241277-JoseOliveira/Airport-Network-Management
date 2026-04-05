@@ -1,0 +1,44 @@
+@startuml domain-model-full-v2
+!pragma layout smetana
+skinparam linetype ortho
+skinparam classAttributeIconSize 0
+skinparam padding 5
+
+skinparam class {
+    BackgroundColor #FAFAFA
+    BorderColor #AAAAAA
+    FontSize 11
+    HeaderBackgroundColor #F0F0F0
+}
+skinparam package {
+    BorderColor #888888
+    FontSize 12
+    FontStyle bold
+    BackgroundColor transparent
+}
+skinparam arrow {
+    Color #555555
+    FontSize 10
+}
+
+title Pilot Aggregate
+
+class Pilot <<root>> {
+    - id : PilotId
+    - collaboratorId : CollaboratorId
+    - companyId : AirTransportCompanyId
+    - certifiedModels : List<AircraftModelId>
+    - active : boolean
+}
+
+note bottom of Pilot
+  Invariant: a Pilot must have at least one
+  certified AircraftModel (US075).
+  Cannot be deactivated if assigned to
+  active flight plans (US077).
+end note
+
+Pilot ..> "1" CollaboratorId : ref >
+Pilot ..> "1" AirTransportCompanyId : ref >
+
+@enduml
