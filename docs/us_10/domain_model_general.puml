@@ -444,9 +444,9 @@ package "Flight Management" #FAECE7 {
     class FlightLeg <<entity>> {
         - id : FlightLegId
         - sequence : int
-        - departure : DepartureInfo
-        - arrival : ArrivalInfo
-        - fuelLoad : FuelLoad
+        - departure : DepartureArrivalInfo
+        - arrival : DepartureArrivalInfo
+        - fuelLoad : double
         - segments : List<FlightSegment>
     }
 
@@ -467,18 +467,9 @@ package "Flight Management" #FAECE7 {
         - speedMs : double
     }
 
-    class DepartureInfo <<value>> {
+    class DepartureArrivalInfo <<value>> {
         - airportCode : String
         - scheduledTime : LocalDateTime
-    }
-
-    class ArrivalInfo <<value>> {
-        - airportCode : String
-        - scheduledTime : LocalDateTime
-    }
-
-    class FuelLoad <<value>> {
-        - valueLitres : double
     }
 
     class FlightDesignator <<value>> {
@@ -497,7 +488,7 @@ package "Flight Management" #FAECE7 {
 
     class Simulation <<root>> {
         - id : SimulationId
-        - areaCode : AreaCode
+        - areaCode : string
         - timeRange : TimeRange
         - flightPlanIds : List<FlightPlanId>
         - safetyThreshold : double
@@ -537,10 +528,6 @@ package "Flight Management" #FAECE7 {
         - altitudeMeters : double
     }
 
-    class AreaCode <<value>> {
-        - value : String
-    }
-
     Flight *--> "1"    FlightType
     Flight *--> "0..1" FlightSchedule : REGULAR only
     Flight *--> "0..1" CharterDate : CHARTER only
@@ -550,9 +537,7 @@ package "Flight Management" #FAECE7 {
     FlightPlan *--> "1"    FlightDesignator
     FlightPlan *--> "1"    FlightPlanStatus
     FlightPlan *--> "1..*" FlightLeg
-    FlightLeg  *--> "1"    DepartureInfo
-    FlightLeg  *--> "1"    ArrivalInfo
-    FlightLeg  *--> "1"    FuelLoad
+    FlightLeg  *--> "2"    DepartureArrivalInfo
     FlightLeg  *--> "1..*" FlightSegment
     FlightSegment *--> "2"    Coordinates
     FlightSegment *--> "1..*" AltitudeSlot
@@ -560,7 +545,6 @@ package "Flight Management" #FAECE7 {
 
     Simulation *--> "1"    TimeRange
     Simulation *--> "1"    SimulationStatus
-    Simulation *--> "1"    AreaCode
     Simulation *--> "0..1" SimulationReport
     SimulationReport *--> "0..*" SafetyViolation
     SafetyViolation  *--> "1"   Coordinates
