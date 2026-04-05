@@ -20,14 +20,14 @@ the aggregate is the correct transactional boundary for that rule.
 ### Invariant Demonstrated
 
 > *A Flight is an instantiation of a FlightRoute. It may have multiple FlightPlans associated, but only
-> one can be in VALIDATED or SUBMITTED status at any given time.*
+> one can be in VALIDATED or APPROVED status at any given time.*
 
 ### Scenario
 
 A **Pilot** attempts to submit a second flight plan for a flight that already has one in VALIDATED
 status. The `Flight` aggregate detects the conflict and rejects the operation.
 
-![Flight Sequence](../flight_management_context/sequence_diagrams/US11_Flight.svg)
+![Flight Sequence](./sequence_diagrams/US11_Flight.svg)
 
 ### Explanation
 
@@ -35,7 +35,7 @@ status. The `Flight` aggregate detects the conflict and rejects the operation.
 references to the aircraft, pilot, and schedule. Per client clarification, the relationship is
 `Route → 1:N → Flight → 1:N → FlightPlan`. The `Flight` aggregate enforces the invariant that,
 while a flight may accumulate multiple flight plans over time (e.g. after a rejected DSL import, the
-pilot submits a corrected one), only one plan may be active (VALIDATED or SUBMITTED) at any moment.
+pilot submits a corrected one), only one plan may be active (VALIDATED or APPROVED) at any moment.
 This rule cannot be enforced by `FlightPlan` alone, as it has no visibility over its siblings —
 making `Flight` the correct and necessary transactional boundary.
 
@@ -53,7 +53,7 @@ making `Flight` the correct and necessary transactional boundary.
 A **Pilot** imports a flight plan via DSL where two consecutive legs have a mismatched connecting
 airport. The `FlightPlan` aggregate rejects the plan during validation.
 
-![FlightPlan Sequence](../flight_management_context/sequence_diagrams/US11_FlightPlan.svg)
+![FlightPlan Sequence](./sequence_diagrams/US11_FlightPlan.svg)
 
 ### Explanation
 
@@ -81,7 +81,7 @@ segments and nodes are not persisted as standalone entities — they live exclus
 A **Flight Control Operator** triggers a simulation. During execution, the number of detected safety
 violations exceeds the predefined threshold, causing the simulation to terminate early.
 
-![Simulation Sequence](../flight_management_context/sequence_diagrams/US11_Simulation.svg)
+![Simulation Sequence](./sequence_diagrams/US11_Simulation.svg)
 
 ### Explanation
 
