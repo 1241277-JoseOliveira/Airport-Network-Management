@@ -13,8 +13,7 @@ title Aggregate: WeatherReport
 
 class WeatherReport <<root>> {
     - id : WeatherReportId
-    - flightPlanId : FlightPlanId
-    - collectedAt : Timestamp
+    - collectedAt : LocalDateTime
     - conditions : List<SegmentWeatherCondition>
 }
 
@@ -33,7 +32,7 @@ class SegmentRef <<value>> {
 }
 
 class WindCondition <<value>> {
-    - speedKnots : double
+    - speedMs : double
     - directionDeg : double
 }
 
@@ -57,12 +56,6 @@ class Temperature <<value>> {
     - valueCelsius : double
 }
 
-class Timestamp <<value>> {
-    - value : LocalDateTime
-}
-
-WeatherReport *--> "1"    FlightPlanId         : ref by ID
-WeatherReport *--> "1"    Timestamp
 WeatherReport *--> "1..*" SegmentWeatherCondition
 
 SegmentWeatherCondition *--> "1" SegmentRef
@@ -83,9 +76,9 @@ end note
 note right of WeatherReport
   US082: a Pilot adds weather data
   to an existing flight plan.
-  WeatherReport is immutable once
-  submitted (value-object semantics
-  at report level).
+  FlightPlan references WeatherReport
+  by WeatherReportId (not the inverse).
+  WeatherReport is immutable once submitted.
 end note
 
 @enduml
