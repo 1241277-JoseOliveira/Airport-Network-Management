@@ -20,6 +20,7 @@
  */
 package eapli.exemplo.persistence.impl.inmemory;
 
+import eapli.exemplo.airportmanagement.repositories.AirportRepository;
 import eapli.exemplo.infrastructure.persistence.RepositoryFactory;
 import eapli.exemplo.usermanagement.domain.ExemploRoles;
 import eapli.exemplo.usermanagement.domain.UserBuilderHelper;
@@ -77,6 +78,16 @@ public class InMemoryRepositoryFactory implements RepositoryFactory {
 	public TransactionalContext newTransactionalContext() {
 		// in memory does not support transactions...
 		return null;
+	}
+
+	@Override
+	public AirportRepository airports(final TransactionalContext tx) {
+		return new InMemoryAirportRepository();
+	}
+
+	@Override
+	public AirportRepository airports() {
+		return airports(null);
 	}
 
 }

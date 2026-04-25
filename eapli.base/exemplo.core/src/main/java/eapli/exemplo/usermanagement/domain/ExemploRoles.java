@@ -57,6 +57,10 @@ public final class ExemploRoles {
 	 *
 	 */
 	public static final Role OTHER_EXAMPLE = Role.valueOf("OTHER_EXAMPLE");
+	/**
+	 * Backoffice Operator
+	 */
+	public static final Role BACKOFFICE_OPERATOR = Role.valueOf("BACKOFFICE_OPERATOR");
 
 	/**
 	 * get available role types for adding new users

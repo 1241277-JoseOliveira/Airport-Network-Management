@@ -21,12 +21,14 @@
 package eapli.exemplo.persistence.impl.jpa;
 
 import eapli.exemplo.Application;
+import eapli.exemplo.airportmanagement.repositories.AirportRepository;
 import eapli.exemplo.infrastructure.persistence.RepositoryFactory;
 import eapli.exemplo.utentemanagement.repositories.SignupRequestRepository;
 import eapli.framework.domain.repositories.TransactionalContext;
 import eapli.framework.infrastructure.authz.domain.repositories.UserRepository;
 import eapli.framework.infrastructure.authz.repositories.impl.jpa.JpaAutoTxUserRepository;
 import eapli.framework.infrastructure.repositories.impl.jpa.JpaAutoTxRepository;
+
 
 /**
  *
@@ -69,6 +71,16 @@ public class JpaRepositoryFactory implements RepositoryFactory {
     public TransactionalContext newTransactionalContext() {
         return JpaAutoTxRepository.buildTransactionalContext(Application.settings().getPersistenceUnitName(),
                 Application.settings().getExtendedPersistenceProperties());
+    }
+
+    @Override
+    public AirportRepository airports(final TransactionalContext autoTx) {
+        return new JpaAirportRepository(Application.settings().getPersistenceUnitName());
+    }
+
+    @Override
+    public AirportRepository airports() {
+        return new JpaAirportRepository(Application.settings().getPersistenceUnitName());
     }
 
 }

@@ -48,12 +48,14 @@ public class DemoBootstrapper implements Action {
 
 	@Override
 	public boolean execute() {
-		// declare bootstrap actions
-		final Action[] actions = { new BackofficeUsersBootstrapper(), new UtenteBootstrapper(), };
+		final Action[] actions = {
+				new BackofficeUsersBootstrapper(),
+				new UtenteBootstrapper(),
+				new AirportBootstrapper() // Adiciona esta linha
+		};
 
 		authenticateForBootstrapping();
 
-		// execute all bootstrapping
 		var ret = true;
 		for (final Action boot : actions) {
 			System.out.println("Bootstrapping " + nameOfEntity(boot) + "...");
@@ -75,4 +77,5 @@ public class DemoBootstrapper implements Action {
 		final var name = boot.getClass().getSimpleName();
 		return Strings.left(name, name.length() - "Bootstrapper".length());
 	}
+
 }

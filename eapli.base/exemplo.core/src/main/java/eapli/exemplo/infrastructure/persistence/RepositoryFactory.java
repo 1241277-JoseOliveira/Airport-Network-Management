@@ -20,6 +20,7 @@
  */
 package eapli.exemplo.infrastructure.persistence;
 
+import eapli.exemplo.airportmanagement.repositories.AirportRepository;
 import eapli.exemplo.utentemanagement.repositories.UtenteRepository;
 import eapli.exemplo.utentemanagement.repositories.SignupRequestRepository;
 import eapli.framework.domain.repositories.TransactionalContext;
@@ -82,5 +83,9 @@ public interface RepositoryFactory {
      * @return
      */
     SignupRequestRepository signupRequests();
+
+    AirportRepository airports();
+
+    AirportRepository airports(TransactionalContext tx);
 
 }

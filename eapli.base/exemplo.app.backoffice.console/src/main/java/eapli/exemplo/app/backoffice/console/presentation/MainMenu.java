@@ -24,6 +24,7 @@
 package eapli.exemplo.app.backoffice.console.presentation;
 
 import eapli.exemplo.Application;
+import eapli.exemplo.app.backoffice.console.presentation.airport.AddAirportAction;
 import eapli.exemplo.app.backoffice.console.presentation.authz.AddUserUI;
 import eapli.exemplo.app.backoffice.console.presentation.authz.DeactivateUserAction;
 import eapli.exemplo.app.backoffice.console.presentation.authz.ListUsersAction;
@@ -71,6 +72,8 @@ public class MainMenu extends AbstractUI {
 	private static final String SEPARATOR_LABEL = "--------------";
 
 	private final AuthorizationService authz = AuthzRegistry.authorizationService();
+
+	private static final int AIRPORT_OPTION = 3;
 
 	@Override
 	public boolean show() {
@@ -121,6 +124,11 @@ public class MainMenu extends AbstractUI {
 			mainMenu.addItem(MenuItem.separator(SEPARATOR_LABEL));
 		}
 
+		if (authz.isAuthenticatedUserAuthorizedTo(ExemploRoles.BACKOFFICE_OPERATOR)) {
+			final var airportMenu = buildAirportMenu();
+			mainMenu.addSubMenu(AIRPORT_OPTION, airportMenu);
+		}
+
 		mainMenu.addItem(EXIT_OPTION, "Exit", new ExitWithMessageAction("Bye, Bye"));
 
 		return mainMenu;
@@ -146,6 +154,14 @@ public class MainMenu extends AbstractUI {
 				new AcceptRefuseSignupRequestAction());
 		menu.addItem(EXIT_OPTION, RETURN_LABEL, Actions.SUCCESS);
 
+		return menu;
+	}
+
+	private Menu buildAirportMenu() {
+		final var menu = new Menu("Aeroportos >");
+		// Aqui invocamos a Action que criaste
+		menu.addItem(1, "Registar Aeroporto", new AddAirportAction());
+		menu.addItem(0, "Voltar", Actions.SUCCESS);
 		return menu;
 	}
 
