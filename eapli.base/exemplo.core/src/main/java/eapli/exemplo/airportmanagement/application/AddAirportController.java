@@ -3,7 +3,7 @@ package eapli.exemplo.airportmanagement.application;
 import eapli.exemplo.airportmanagement.domain.*;
 import eapli.exemplo.airportmanagement.repositories.AirportRepository;
 import eapli.exemplo.infrastructure.persistence.PersistenceContext;
-import eapli.exemplo.usermanagement.domain.ExemploRoles;
+import eapli.exemplo.usermanagement.domain.AlSafeRoles;
 import eapli.framework.application.UseCaseController;
 import eapli.framework.infrastructure.authz.application.AuthorizationService;
 import eapli.framework.infrastructure.authz.application.AuthzRegistry;
@@ -18,7 +18,7 @@ public class AddAirportController {
                               String country, double lat, double lon,
                               double elevation, String areaCode) {
 
-        authz.ensureAuthenticatedUserHasAnyOf(ExemploRoles.BACKOFFICE_OPERATOR);
+        authz.ensureAuthenticatedUserHasAnyOf(AlSafeRoles.BACKOFFICE_OPERATOR);
 
         // Constrói os Value Objects
         IataCode iataCode = new IataCode(iata);

@@ -129,7 +129,7 @@ public class MainMenu extends AbstractUI {
 			mainMenu.addItem(MenuItem.separator(SEPARATOR_LABEL));
 		}
 
-		if (authz.isAuthenticatedUserAuthorizedTo(ExemploRoles.BACKOFFICE_OPERATOR)) {
+		if (authz.isAuthenticatedUserAuthorizedTo(AlSafeRoles.BACKOFFICE_OPERATOR)) {
 			final var airportMenu = buildAirportMenu();
 			mainMenu.addSubMenu(AIRPORT_OPTION, airportMenu);
 		}
