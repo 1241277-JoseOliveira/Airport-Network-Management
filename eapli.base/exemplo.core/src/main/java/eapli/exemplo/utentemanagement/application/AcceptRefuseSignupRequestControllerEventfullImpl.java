@@ -26,7 +26,7 @@ package eapli.exemplo.utentemanagement.application;
 import org.springframework.transaction.annotation.Transactional;
 
 import eapli.exemplo.infrastructure.persistence.PersistenceContext;
-import eapli.exemplo.usermanagement.domain.ExemploRoles;
+import eapli.exemplo.usermanagement.domain.AlSafeRoles;
 import eapli.exemplo.utentemanagement.domain.SignupRequest;
 import eapli.exemplo.utentemanagement.domain.events.SignupAcceptedEvent;
 import eapli.exemplo.utentemanagement.repositories.SignupRequestRepository;
@@ -62,8 +62,8 @@ public class AcceptRefuseSignupRequestControllerEventfullImpl
     @Override
     @SuppressWarnings("squid:S1226")
     public SignupRequest acceptSignupRequest(SignupRequest theSignupRequest) {
-        authorizationService.ensureAuthenticatedUserHasAnyOf(ExemploRoles.POWER_USER,
-                ExemploRoles.ADMIN);
+        authorizationService.ensureAuthenticatedUserHasAnyOf(AlSafeRoles.POWER_USER,
+                AlSafeRoles.ADMIN);
 
         Preconditions.nonNull(theSignupRequest);
 
@@ -95,8 +95,8 @@ public class AcceptRefuseSignupRequestControllerEventfullImpl
     @Override
     @Transactional
     public SignupRequest refuseSignupRequest(final SignupRequest theSignupRequest) {
-        authorizationService.ensureAuthenticatedUserHasAnyOf(ExemploRoles.POWER_USER,
-                ExemploRoles.ADMIN);
+        authorizationService.ensureAuthenticatedUserHasAnyOf(AlSafeRoles.POWER_USER,
+                AlSafeRoles.ADMIN);
 
         Preconditions.nonNull(theSignupRequest);
 

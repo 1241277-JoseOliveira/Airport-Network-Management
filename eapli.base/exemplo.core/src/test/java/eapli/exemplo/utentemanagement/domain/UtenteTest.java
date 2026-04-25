@@ -31,7 +31,7 @@ import java.util.Set;
 
 import org.junit.Test;
 
-import eapli.exemplo.usermanagement.domain.ExemploRoles;
+import eapli.exemplo.usermanagement.domain.AlSafeRoles;
 import eapli.exemplo.utentemanagement.domain.Utente;
 import eapli.exemplo.utentemanagement.domain.UtenteBuilder;
 import eapli.framework.infrastructure.authz.domain.model.NilPasswordPolicy;
@@ -55,7 +55,7 @@ public class UtenteTest {
     }
 
     private SystemUser getNewDummyUser() {
-        return dummyUser("dummy", ExemploRoles.ADMIN);
+        return dummyUser("dummy", AlSafeRoles.ADMIN);
     }
 
     @Test
@@ -75,7 +75,7 @@ public class UtenteTest {
     @Test
     public void ensureClientUserEqualsFailsForDifferenteMecanographicNumber() throws Exception {
         final Set<Role> roles = new HashSet<>();
-        roles.add(ExemploRoles.ADMIN);
+        roles.add(AlSafeRoles.ADMIN);
 
         final Utente aClientUser = new UtenteBuilder().withMecanographicNumber(aMecanographicNumber)
                 .withSystemUser(getNewDummyUser()).build();
@@ -100,7 +100,7 @@ public class UtenteTest {
     @Test
     public void ensureClientUserEqualsFailsForDifferenteObjectTypes() throws Exception {
         final Set<Role> roles = new HashSet<>();
-        roles.add(ExemploRoles.ADMIN);
+        roles.add(AlSafeRoles.ADMIN);
 
         final Utente aClientUser = new UtenteBuilder().withMecanographicNumber("DUMMY")
                 .withSystemUser(getNewDummyUser()).build();
@@ -124,7 +124,7 @@ public class UtenteTest {
     @Test
     public void ensureTwoClientUserWithDifferentMecanographicNumbersAreNotTheSame() throws Exception {
         final Set<Role> roles = new HashSet<>();
-        roles.add(ExemploRoles.ADMIN);
+        roles.add(AlSafeRoles.ADMIN);
         final Utente aClientUser = new UtenteBuilder().withMecanographicNumber(aMecanographicNumber)
                 .withSystemUser(getNewDummyUser()).build();
 

@@ -24,12 +24,14 @@ import java.util.HashSet;
 import java.util.Set;
 
 import eapli.exemplo.infrastructure.bootstrapers.AbstractUserBootstrapper;
-import eapli.exemplo.usermanagement.domain.ExemploRoles;
+import eapli.exemplo.usermanagement.domain.AlSafeRoles;
 import eapli.framework.actions.Action;
 import eapli.framework.infrastructure.authz.domain.model.Role;
 
 /**
- * @author Paulo Gandra Sousa
+ * Bootstrapper for demo backoffice users in the AlSafe system.
+ *
+ * @author AlSafe Team
  */
 public class BackofficeUsersBootstrapper extends AbstractUserBootstrapper implements Action {
 
@@ -38,33 +40,46 @@ public class BackofficeUsersBootstrapper extends AbstractUserBootstrapper implem
 
     @Override
     public boolean execute() {
-        registerOtherExample("cashier", PASSWORD1, "Johny", "Cash", "johny.doe@emai.l.com");
-        registerSample1Manager("kitchen", PASSWORD1, "Oven", "Stove", "Oven.and.stove@emai.l.com");
-        registerAnotherExampleManager("chef", PASSWORD1, "Master", "Chef", "master.chef@emai.l.com");
+        registerBackofficeOperator("operator1", PASSWORD1, "Maria", "Silva", "maria.silva@alsafe.com");
+        registerPilot("pilot1", PASSWORD1, "Carlos", "Ferreira", "carlos.ferreira@alsafe.com");
+        registerFlightControlOperator("fco1", PASSWORD1, "Ana", "Costa", "ana.costa@alsafe.com");
+        registerWeatherPerson("weather1", PASSWORD1, "Pedro", "Santos", "pedro.santos@alsafe.com");
+        registerAirTransportCollaborator("atc1", PASSWORD1, "Sofia", "Martins", "sofia.martins@alsafe.com");
         return true;
     }
 
-    private void registerOtherExample(final String username, final String password,
+    private void registerBackofficeOperator(final String username, final String password,
             final String firstName, final String lastName, final String email) {
         final Set<Role> roles = new HashSet<>();
-        roles.add(ExemploRoles.OTHER_EXAMPLE);
-
+        roles.add(AlSafeRoles.BACKOFFICE_OPERATOR);
         registerUser(username, password, firstName, lastName, email, roles);
     }
 
-    private void registerSample1Manager(final String username, final String password,
+    private void registerPilot(final String username, final String password,
             final String firstName, final String lastName, final String email) {
         final Set<Role> roles = new HashSet<>();
-        roles.add(ExemploRoles.SAMPLE_1_MANAGER);
-
+        roles.add(AlSafeRoles.PILOT);
         registerUser(username, password, firstName, lastName, email, roles);
     }
 
-    private void registerAnotherExampleManager(final String username, final String password,
+    private void registerFlightControlOperator(final String username, final String password,
             final String firstName, final String lastName, final String email) {
         final Set<Role> roles = new HashSet<>();
-        roles.add(ExemploRoles.ANOTHER_EXAMPLE_MANAGER);
+        roles.add(AlSafeRoles.FLIGHT_CONTROL_OPERATOR);
+        registerUser(username, password, firstName, lastName, email, roles);
+    }
 
+    private void registerWeatherPerson(final String username, final String password,
+            final String firstName, final String lastName, final String email) {
+        final Set<Role> roles = new HashSet<>();
+        roles.add(AlSafeRoles.WEATHER_PERSON);
+        registerUser(username, password, firstName, lastName, email, roles);
+    }
+
+    private void registerAirTransportCollaborator(final String username, final String password,
+            final String firstName, final String lastName, final String email) {
+        final Set<Role> roles = new HashSet<>();
+        roles.add(AlSafeRoles.AIR_TRANSPORT_COMPANY_COLLABORATOR);
         registerUser(username, password, firstName, lastName, email, roles);
     }
 }

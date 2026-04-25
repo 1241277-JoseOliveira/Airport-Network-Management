@@ -26,7 +26,7 @@ package eapli.exemplo.utentemanagement.application;
 import java.util.Optional;
 
 import eapli.exemplo.infrastructure.persistence.PersistenceContext;
-import eapli.exemplo.usermanagement.domain.ExemploRoles;
+import eapli.exemplo.usermanagement.domain.AlSafeRoles;
 import eapli.exemplo.utentemanagement.domain.Utente;
 import eapli.exemplo.utentemanagement.domain.MecanographicNumber;
 import eapli.exemplo.utentemanagement.repositories.UtenteRepository;
@@ -43,12 +43,12 @@ public class UtenteService {
 	private final UtenteRepository repo = PersistenceContext.repositories().utentes();
 
 	public Optional<Utente> findExemploUtenteByMecNumber(final String mecNumber) {
-		authz.ensureAuthenticatedUserHasAnyOf(ExemploRoles.POWER_USER, ExemploRoles.ADMIN, ExemploRoles.OTHER_EXAMPLE);
+		authz.ensureAuthenticatedUserHasAnyOf(AlSafeRoles.POWER_USER, AlSafeRoles.ADMIN, AlSafeRoles.BACKOFFICE_OPERATOR);
 		return repo.ofIdentity(MecanographicNumber.valueOf(mecNumber));
 	}
 
 	public Optional<Utente> findExemploUtenteByUsername(final Username user) {
-		authz.ensureAuthenticatedUserHasAnyOf(ExemploRoles.POWER_USER, ExemploRoles.ADMIN);
+		authz.ensureAuthenticatedUserHasAnyOf(AlSafeRoles.POWER_USER, AlSafeRoles.ADMIN);
 		return repo.findByUsername(user);
 	}
 }

@@ -25,7 +25,7 @@ package eapli.exemplo.app.other.console.presentation;
 
 import eapli.exemplo.Application;
 import eapli.exemplo.app.common.console.presentation.authz.MyUserMenu;
-import eapli.exemplo.usermanagement.domain.ExemploRoles;
+import eapli.exemplo.usermanagement.domain.AlSafeRoles;
 import eapli.framework.actions.Actions;
 import eapli.framework.actions.menu.Menu;
 import eapli.framework.actions.menu.MenuItem;
@@ -94,14 +94,14 @@ public class MainMenu extends AbstractUI {
 	private Menu buildMainMenu() {
 		final var mainMenu = new Menu();
 
-		final Menu myUserMenu = new MyUserMenu(ExemploRoles.OTHER_EXAMPLE);
+		final Menu myUserMenu = new MyUserMenu(AlSafeRoles.BACKOFFICE_OPERATOR);
 		mainMenu.addSubMenu(MY_USER_OPTION, myUserMenu);
 
 		if (!Application.settings().isMenuLayoutHorizontal()) {
 			mainMenu.addItem(MenuItem.separator(SEPARATOR_LABEL));
 		}
 
-		if (authz.isAuthenticatedUserAuthorizedTo(ExemploRoles.OTHER_EXAMPLE)) {
+		if (authz.isAuthenticatedUserAuthorizedTo(AlSafeRoles.BACKOFFICE_OPERATOR)) {
 			final var cashierMenu = buildCashierMenu();
 			mainMenu.addSubMenu(SALES_OPTION, cashierMenu);
 		}

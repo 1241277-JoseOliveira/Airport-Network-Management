@@ -22,7 +22,7 @@ package eapli.exemplo.persistence.impl.inmemory;
 
 import eapli.exemplo.airportmanagement.repositories.AirportRepository;
 import eapli.exemplo.infrastructure.persistence.RepositoryFactory;
-import eapli.exemplo.usermanagement.domain.ExemploRoles;
+import eapli.exemplo.usermanagement.domain.AlSafeRoles;
 import eapli.exemplo.usermanagement.domain.UserBuilderHelper;
 import eapli.exemplo.utentemanagement.repositories.SignupRequestRepository;
 import eapli.exemplo.utentemanagement.repositories.UtenteRepository;
@@ -42,7 +42,7 @@ public class InMemoryRepositoryFactory implements RepositoryFactory {
 		// ensure we have at least a power user to be able to use the application
 		final var userBuilder = UserBuilderHelper.builder();
 		userBuilder.withUsername("poweruser").withPassword("Password1").withName("joe", "power")
-				.withEmail("joe@email.org").withRoles(ExemploRoles.POWER_USER);
+				.withEmail("joe@email.org").withRoles(AlSafeRoles.POWER_USER);
 		final var newUser = userBuilder.build();
 		repo.save(newUser);
 		return repo;
