@@ -24,7 +24,7 @@
 package eapli.exemplo.utentemanagement.application;
 
 import eapli.exemplo.infrastructure.persistence.PersistenceContext;
-import eapli.exemplo.usermanagement.domain.ExemploRoles;
+import eapli.exemplo.usermanagement.domain.AlSafeRoles;
 import eapli.exemplo.utentemanagement.domain.Utente;
 import eapli.exemplo.utentemanagement.repositories.UtenteRepository;
 import eapli.framework.infrastructure.authz.application.AuthorizationService;
@@ -40,7 +40,7 @@ public class ListExemploUtenteController {
     private final UtenteRepository repo = PersistenceContext.repositories().utentes();
 
     public Iterable<Utente> activeExemploUtente() {
-        authz.ensureAuthenticatedUserHasAnyOf(ExemploRoles.POWER_USER, ExemploRoles.ADMIN);
+        authz.ensureAuthenticatedUserHasAnyOf(AlSafeRoles.POWER_USER, AlSafeRoles.ADMIN);
 
         return this.repo.findAllActive();
     }

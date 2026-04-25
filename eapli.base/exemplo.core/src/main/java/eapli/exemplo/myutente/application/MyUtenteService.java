@@ -23,7 +23,7 @@ package eapli.exemplo.myutente.application;
 import java.util.Optional;
 
 import eapli.exemplo.infrastructure.persistence.PersistenceContext;
-import eapli.exemplo.usermanagement.domain.ExemploRoles;
+import eapli.exemplo.usermanagement.domain.AlSafeRoles;
 import eapli.exemplo.utentemanagement.domain.Utente;
 import eapli.exemplo.utentemanagement.repositories.UtenteRepository;
 import eapli.framework.infrastructure.authz.application.AuthorizationService;
@@ -49,7 +49,7 @@ public class MyUtenteService {
     }
 
     public Utente myUser() {
-        authz.ensureAuthenticatedUserHasAnyOf(ExemploRoles.UTENTE);
+        authz.ensureAuthenticatedUserHasAnyOf(AlSafeRoles.UTENTE);
         final UserSession s = authz.session().orElseThrow(IllegalStateException::new);
         final SystemUser me = s.authenticatedUser();
         return repo.findByUsername(me.identity()).orElseThrow(IllegalStateException::new);

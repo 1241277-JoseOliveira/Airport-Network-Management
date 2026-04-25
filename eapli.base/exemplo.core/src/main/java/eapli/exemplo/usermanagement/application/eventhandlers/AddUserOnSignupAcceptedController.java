@@ -24,7 +24,7 @@
 package eapli.exemplo.usermanagement.application.eventhandlers;
 
 import eapli.exemplo.infrastructure.persistence.PersistenceContext;
-import eapli.exemplo.usermanagement.domain.ExemploRoles;
+import eapli.exemplo.usermanagement.domain.AlSafeRoles;
 import eapli.exemplo.usermanagement.domain.UserBuilderHelper;
 import eapli.exemplo.utentemanagement.domain.events.NewUserRegisteredFromSignupEvent;
 import eapli.exemplo.utentemanagement.domain.events.SignupAcceptedEvent;
@@ -59,7 +59,7 @@ import eapli.framework.infrastructure.pubsub.impl.inprocess.service.InProcessPub
         final SystemUserBuilder userBuilder = UserBuilderHelper.builder();
         userBuilder.withUsername(theSignupRequest.username())
                 .withPassword(theSignupRequest.password()).withName(theSignupRequest.name())
-                .withEmail(theSignupRequest.email()).withRoles(ExemploRoles.UTENTE);
+                .withEmail(theSignupRequest.email()).withRoles(AlSafeRoles.UTENTE);
         final SystemUser newUser = userRepository.save(userBuilder.build());
 
         // notify interested parties

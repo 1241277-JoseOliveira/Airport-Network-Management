@@ -29,7 +29,7 @@ import eapli.exemplo.app.backoffice.console.presentation.authz.DeactivateUserAct
 import eapli.exemplo.app.backoffice.console.presentation.authz.ListUsersAction;
 import eapli.exemplo.app.backoffice.console.presentation.utente.AcceptRefuseSignupRequestAction;
 import eapli.exemplo.app.common.console.presentation.authz.MyUserMenu;
-import eapli.exemplo.usermanagement.domain.ExemploRoles;
+import eapli.exemplo.usermanagement.domain.AlSafeRoles;
 import eapli.framework.actions.Actions;
 import eapli.framework.actions.menu.Menu;
 import eapli.framework.actions.menu.MenuItem;
@@ -96,8 +96,8 @@ public class MainMenu extends AbstractUI {
 	@Override
 	public String headline() {
 
-		return authz.session().map(s -> "Backoffice [ @" + s.authenticatedUser().identity() + " ]")
-				.orElse("Backoffice [ ==Anonymous== ]");
+		return authz.session().map(s -> "AlSafe Backoffice [ @" + s.authenticatedUser().identity() + " ]")
+				.orElse("AlSafe Backoffice [ ==Anonymous== ]");
 	}
 
 	private Menu buildMainMenu() {
@@ -110,11 +110,16 @@ public class MainMenu extends AbstractUI {
 			mainMenu.addItem(MenuItem.separator(SEPARATOR_LABEL));
 		}
 
-		if (authz.isAuthenticatedUserAuthorizedTo(ExemploRoles.POWER_USER, ExemploRoles.ADMIN)) {
+		if (authz.isAuthenticatedUserAuthorizedTo(AlSafeRoles.POWER_USER, AlSafeRoles.ADMIN)) {
 			final var usersMenu = buildUsersMenu();
 			mainMenu.addSubMenu(USERS_OPTION, usersMenu);
 			final var settingsMenu = buildAdminSettingsMenu();
 			mainMenu.addSubMenu(SETTINGS_OPTION, settingsMenu);
+		}
+
+		if (authz.isAuthenticatedUserAuthorizedTo(AlSafeRoles.ADMIN, AlSafeRoles.BACKOFFICE_OPERATOR)) {
+			// Additional menu items visible to both Admin and Backoffice Operator
+			// can be added here as new use cases are implemented
 		}
 
 		if (!Application.settings().isMenuLayoutHorizontal()) {

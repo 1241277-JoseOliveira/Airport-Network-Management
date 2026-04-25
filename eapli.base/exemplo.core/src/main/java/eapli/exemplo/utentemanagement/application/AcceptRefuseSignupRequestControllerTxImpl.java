@@ -27,7 +27,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 import eapli.exemplo.infrastructure.persistence.PersistenceContext;
-import eapli.exemplo.usermanagement.domain.ExemploRoles;
+import eapli.exemplo.usermanagement.domain.AlSafeRoles;
 import eapli.exemplo.utentemanagement.domain.SignupRequest;
 import eapli.exemplo.utentemanagement.domain.UtenteBuilder;
 import eapli.exemplo.utentemanagement.repositories.SignupRequestRepository;
@@ -74,7 +74,7 @@ public class AcceptRefuseSignupRequestControllerTxImpl implements AcceptRefuseSi
 	 */
 	@Override
 	public SignupRequest acceptSignupRequest(SignupRequest theSignupRequest) {
-		authz.ensureAuthenticatedUserHasAnyOf(ExemploRoles.POWER_USER, ExemploRoles.ADMIN);
+		authz.ensureAuthenticatedUserHasAnyOf(AlSafeRoles.POWER_USER, AlSafeRoles.ADMIN);
 
 		if (theSignupRequest == null) {
 			throw new IllegalArgumentException();
@@ -109,7 +109,7 @@ public class AcceptRefuseSignupRequestControllerTxImpl implements AcceptRefuseSi
 	//
 	private SystemUser createSystemUserForClientUser(final SignupRequest theSignupRequest) {
 		final Set<Role> roles = new HashSet<>();
-		roles.add(ExemploRoles.UTENTE);
+		roles.add(AlSafeRoles.UTENTE);
 		return userService.registerUser(theSignupRequest.username(), theSignupRequest.password(),
 				theSignupRequest.name(), theSignupRequest.email(), roles);
 	}
@@ -123,7 +123,7 @@ public class AcceptRefuseSignupRequestControllerTxImpl implements AcceptRefuseSi
 	 */
 	@Override
 	public SignupRequest refuseSignupRequest(SignupRequest theSignupRequest) {
-		authz.ensureAuthenticatedUserHasAnyOf(ExemploRoles.POWER_USER, ExemploRoles.ADMIN);
+		authz.ensureAuthenticatedUserHasAnyOf(AlSafeRoles.POWER_USER, AlSafeRoles.ADMIN);
 
 		if (theSignupRequest == null) {
 			throw new IllegalArgumentException();
