@@ -21,6 +21,7 @@
 package eapli.exemplo.persistence.impl.inmemory;
 
 import eapli.exemplo.airportmanagement.repositories.AirportRepository;
+import eapli.exemplo.companymanagement.repositories.AirTransportCompanyRepository;
 import eapli.exemplo.infrastructure.persistence.RepositoryFactory;
 import eapli.exemplo.usermanagement.domain.AlSafeRoles;
 import eapli.exemplo.usermanagement.domain.UserBuilderHelper;
@@ -88,6 +89,16 @@ public class InMemoryRepositoryFactory implements RepositoryFactory {
 	@Override
 	public AirportRepository airports() {
 		return airports(null);
+	}
+
+	@Override
+	public AirTransportCompanyRepository companies(final TransactionalContext tx) {
+		return new InMemoryAirTransportCompanyRepository();
+	}
+
+	@Override
+	public AirTransportCompanyRepository companies() {
+		return companies(null);
 	}
 
 }

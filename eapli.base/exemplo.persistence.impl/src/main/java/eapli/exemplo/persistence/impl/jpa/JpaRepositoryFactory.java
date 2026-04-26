@@ -22,6 +22,7 @@ package eapli.exemplo.persistence.impl.jpa;
 
 import eapli.exemplo.Application;
 import eapli.exemplo.airportmanagement.repositories.AirportRepository;
+import eapli.exemplo.companymanagement.repositories.AirTransportCompanyRepository;
 import eapli.exemplo.infrastructure.persistence.RepositoryFactory;
 import eapli.exemplo.utentemanagement.repositories.SignupRequestRepository;
 import eapli.framework.domain.repositories.TransactionalContext;
@@ -81,6 +82,16 @@ public class JpaRepositoryFactory implements RepositoryFactory {
     @Override
     public AirportRepository airports() {
         return new JpaAirportRepository(Application.settings().getPersistenceUnitName());
+    }
+
+    @Override
+    public AirTransportCompanyRepository companies(final TransactionalContext autoTx) {
+        return new JpaAirTransportCompanyRepository(Application.settings().getPersistenceUnitName());
+    }
+
+    @Override
+    public AirTransportCompanyRepository companies() {
+        return new JpaAirTransportCompanyRepository(Application.settings().getPersistenceUnitName());
     }
 
 }

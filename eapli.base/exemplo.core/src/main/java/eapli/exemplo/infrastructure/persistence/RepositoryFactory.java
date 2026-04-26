@@ -21,6 +21,7 @@
 package eapli.exemplo.infrastructure.persistence;
 
 import eapli.exemplo.airportmanagement.repositories.AirportRepository;
+import eapli.exemplo.companymanagement.repositories.AirTransportCompanyRepository;
 import eapli.exemplo.utentemanagement.repositories.UtenteRepository;
 import eapli.exemplo.utentemanagement.repositories.SignupRequestRepository;
 import eapli.framework.domain.repositories.TransactionalContext;
@@ -87,5 +88,20 @@ public interface RepositoryFactory {
     AirportRepository airports();
 
     AirportRepository airports(TransactionalContext tx);
+
+    /**
+     * repository will be created in auto transaction mode
+     *
+     * @return
+     */
+    AirTransportCompanyRepository companies();
+
+    /**
+     *
+     * @param tx
+     *            the transactional context to enroll
+     * @return
+     */
+    AirTransportCompanyRepository companies(TransactionalContext tx);
 
 }
