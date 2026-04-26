@@ -25,6 +25,7 @@ package eapli.exemplo.app.backoffice.console.presentation;
 
 import eapli.exemplo.Application;
 import eapli.exemplo.app.backoffice.console.presentation.airport.AddAirportAction;
+import eapli.exemplo.app.backoffice.console.presentation.company.RegisterAirTransportCompanyUI;
 import eapli.exemplo.app.backoffice.console.presentation.authz.AddUserUI;
 import eapli.exemplo.app.backoffice.console.presentation.authz.DeactivateUserAction;
 import eapli.exemplo.app.backoffice.console.presentation.authz.ListUsersAction;
@@ -68,6 +69,7 @@ public class MainMenu extends AbstractUI {
 	private static final int MY_USER_OPTION = 1;
 	private static final int USERS_OPTION = 2;
 	private static final int SETTINGS_OPTION = 4;
+	private static final int COMPANY_OPTION = 5;
 
 	private static final String SEPARATOR_LABEL = "--------------";
 
@@ -132,6 +134,8 @@ public class MainMenu extends AbstractUI {
 		if (authz.isAuthenticatedUserAuthorizedTo(AlSafeRoles.BACKOFFICE_OPERATOR)) {
 			final var airportMenu = buildAirportMenu();
 			mainMenu.addSubMenu(AIRPORT_OPTION, airportMenu);
+			final var companyMenu = buildCompanyMenu();
+			mainMenu.addSubMenu(COMPANY_OPTION, companyMenu);
 		}
 
 		mainMenu.addItem(EXIT_OPTION, "Exit", new ExitWithMessageAction("Bye, Bye"));
@@ -167,6 +171,13 @@ public class MainMenu extends AbstractUI {
 		// Aqui invocamos a Action que criaste
 		menu.addItem(1, "Registar Aeroporto", new AddAirportAction());
 		menu.addItem(0, "Voltar", Actions.SUCCESS);
+		return menu;
+	}
+
+	private Menu buildCompanyMenu() {
+		final var menu = new Menu("Air Transport Companies >");
+		menu.addItem(1, "Register Air Transport Company", new RegisterAirTransportCompanyUI()::show);
+		menu.addItem(EXIT_OPTION, RETURN_LABEL, Actions.SUCCESS);
 		return menu;
 	}
 
