@@ -13,6 +13,7 @@
     <class>eapli.exemplo.utentemanagement.domain.Utente</class>
     <class>eapli.exemplo.utentemanagement.domain.SignupRequest</class>
     <class>eapli.exemplo.airportmanagement.domain.Airport</class>
+    <class>eapli.exemplo.companymanagement.domain.AirTransportCompany</class>
 
     <properties>
       <!--<property name="jakarta.persistence.jdbc.url" value="jdbc:h2:tcp://localhost/~/eapliexemplo"/>-->
