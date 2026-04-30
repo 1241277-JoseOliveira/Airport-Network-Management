@@ -25,6 +25,7 @@ import eapli.exemplo.companymanagement.repositories.AirTransportCompanyRepositor
 import eapli.exemplo.infrastructure.persistence.RepositoryFactory;
 import eapli.exemplo.usermanagement.domain.AlSafeRoles;
 import eapli.exemplo.usermanagement.domain.UserBuilderHelper;
+import eapli.exemplo.usermanagement.repositories.AlSafeUserRepository;
 import eapli.exemplo.utentemanagement.repositories.SignupRequestRepository;
 import eapli.exemplo.utentemanagement.repositories.UtenteRepository;
 import eapli.framework.domain.repositories.TransactionalContext;
@@ -101,4 +102,5 @@ public class InMemoryRepositoryFactory implements RepositoryFactory {
 		return companies(null);
 	}
 
+    @Override public AlSafeUserRepository alSafeUsers() { return new InMemoryAlSafeUserRepository(); }
 }

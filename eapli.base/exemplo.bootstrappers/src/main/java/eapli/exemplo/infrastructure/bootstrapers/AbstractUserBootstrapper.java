@@ -52,14 +52,14 @@ public class AbstractUserBootstrapper {
      * @param roles
      */
     protected SystemUser registerUser(final String username, final String password, final String firstName,
-            final String lastName, final String email, final Set<Role> roles) {
+                                      final String lastName, final String email, final Set<Role> roles) {
         SystemUser u = null;
         try {
-            u = userController.addUser(username, password, firstName, lastName, email, roles);
+            // Adicionamos um telefone fictício aqui: "999999999"
+            eapli.exemplo.usermanagement.domain.AlSafeUser novo = userController.addUser(username, password, firstName, lastName, email, "999999999", roles);
+            u = novo.user();
             LOGGER.debug("»»» %s", username);
         } catch (final IntegrityViolationException | ConcurrencyException e) {
-            // assuming it is just a primary key violation due to the tentative
-            // of inserting a duplicated user. let's just lookup that user
             u = listUserController.find(Username.valueOf(username)).orElseThrow(() -> e);
         }
         return u;

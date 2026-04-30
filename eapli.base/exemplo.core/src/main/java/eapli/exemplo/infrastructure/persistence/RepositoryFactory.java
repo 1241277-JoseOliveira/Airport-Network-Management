@@ -22,6 +22,7 @@ package eapli.exemplo.infrastructure.persistence;
 
 import eapli.exemplo.airportmanagement.repositories.AirportRepository;
 import eapli.exemplo.companymanagement.repositories.AirTransportCompanyRepository;
+import eapli.exemplo.usermanagement.repositories.AlSafeUserRepository;
 import eapli.exemplo.utentemanagement.repositories.UtenteRepository;
 import eapli.exemplo.utentemanagement.repositories.SignupRequestRepository;
 import eapli.framework.domain.repositories.TransactionalContext;
@@ -104,4 +105,5 @@ public interface RepositoryFactory {
      */
     AirTransportCompanyRepository companies(TransactionalContext tx);
 
+    AlSafeUserRepository alSafeUsers();
 }

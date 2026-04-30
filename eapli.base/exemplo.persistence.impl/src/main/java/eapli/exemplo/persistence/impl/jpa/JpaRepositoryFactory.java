@@ -24,6 +24,7 @@ import eapli.exemplo.Application;
 import eapli.exemplo.airportmanagement.repositories.AirportRepository;
 import eapli.exemplo.companymanagement.repositories.AirTransportCompanyRepository;
 import eapli.exemplo.infrastructure.persistence.RepositoryFactory;
+import eapli.exemplo.usermanagement.repositories.AlSafeUserRepository;
 import eapli.exemplo.utentemanagement.repositories.SignupRequestRepository;
 import eapli.framework.domain.repositories.TransactionalContext;
 import eapli.framework.infrastructure.authz.domain.repositories.UserRepository;
@@ -94,4 +95,6 @@ public class JpaRepositoryFactory implements RepositoryFactory {
         return new JpaAirTransportCompanyRepository(Application.settings().getPersistenceUnitName());
     }
 
+    @Override
+    public AlSafeUserRepository alSafeUsers() { return new JpaAlSafeUserRepository(); }
 }
