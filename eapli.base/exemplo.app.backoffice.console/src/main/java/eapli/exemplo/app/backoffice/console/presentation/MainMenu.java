@@ -24,6 +24,7 @@
 package eapli.exemplo.app.backoffice.console.presentation;
 
 import eapli.exemplo.Application;
+import eapli.exemplo.app.backoffice.console.presentation.aircraft.CreateAircraftModelUI;
 import eapli.exemplo.app.backoffice.console.presentation.airport.AddAirportAction;
 import eapli.exemplo.app.backoffice.console.presentation.company.RegisterAirTransportCompanyUI;
 import eapli.exemplo.app.backoffice.console.presentation.authz.AddUserUI;
@@ -70,6 +71,7 @@ public class MainMenu extends AbstractUI {
 	private static final int USERS_OPTION = 2;
 	private static final int SETTINGS_OPTION = 4;
 	private static final int COMPANY_OPTION = 5;
+    private static final int AIRCRAFT_OPTION = 6;
 
 	private static final String SEPARATOR_LABEL = "--------------";
 
@@ -105,43 +107,43 @@ public class MainMenu extends AbstractUI {
 				.orElse("AlSafe Backoffice [ ==Anonymous== ]");
 	}
 
-	private Menu buildMainMenu() {
-		final var mainMenu = new Menu();
+    private Menu buildMainMenu() {
+        final var mainMenu = new Menu();
 
-		final Menu myUserMenu = new MyUserMenu();
-		mainMenu.addSubMenu(MY_USER_OPTION, myUserMenu);
+        final Menu myUserMenu = new MyUserMenu();
+        mainMenu.addSubMenu(MY_USER_OPTION, myUserMenu);
 
-		if (!Application.settings().isMenuLayoutHorizontal()) {
-			mainMenu.addItem(MenuItem.separator(SEPARATOR_LABEL));
-		}
+        if (!Application.settings().isMenuLayoutHorizontal()) {
+            mainMenu.addItem(MenuItem.separator(SEPARATOR_LABEL));
+        }
 
-		if (authz.isAuthenticatedUserAuthorizedTo(AlSafeRoles.POWER_USER, AlSafeRoles.ADMIN)) {
-			final var usersMenu = buildUsersMenu();
-			mainMenu.addSubMenu(USERS_OPTION, usersMenu);
-			final var settingsMenu = buildAdminSettingsMenu();
-			mainMenu.addSubMenu(SETTINGS_OPTION, settingsMenu);
-		}
+        if (authz.isAuthenticatedUserAuthorizedTo(AlSafeRoles.POWER_USER, AlSafeRoles.ADMIN)) {
+            final var usersMenu = buildUsersMenu();
+            mainMenu.addSubMenu(USERS_OPTION, usersMenu);
+            final var settingsMenu = buildAdminSettingsMenu();
+            mainMenu.addSubMenu(SETTINGS_OPTION, settingsMenu);
+        }
 
-		if (authz.isAuthenticatedUserAuthorizedTo(AlSafeRoles.ADMIN, AlSafeRoles.BACKOFFICE_OPERATOR)) {
-			// Additional menu items visible to both Admin and Backoffice Operator
-			// can be added here as new use cases are implemented
-		}
+        if (authz.isAuthenticatedUserAuthorizedTo(AlSafeRoles.ADMIN, AlSafeRoles.BACKOFFICE_OPERATOR)) {
+            final var airportMenu = buildAirportMenu();
+            mainMenu.addSubMenu(AIRPORT_OPTION, airportMenu);
 
-		if (!Application.settings().isMenuLayoutHorizontal()) {
-			mainMenu.addItem(MenuItem.separator(SEPARATOR_LABEL));
-		}
+            final var companyMenu = buildCompanyMenu();
+            mainMenu.addSubMenu(COMPANY_OPTION, companyMenu);
 
-		if (authz.isAuthenticatedUserAuthorizedTo(AlSafeRoles.BACKOFFICE_OPERATOR)) {
-			final var airportMenu = buildAirportMenu();
-			mainMenu.addSubMenu(AIRPORT_OPTION, airportMenu);
-			final var companyMenu = buildCompanyMenu();
-			mainMenu.addSubMenu(COMPANY_OPTION, companyMenu);
-		}
+            final var aircraftMenu = buildAircraftMenu();
+            mainMenu.addSubMenu(AIRCRAFT_OPTION, aircraftMenu);
+        }
+        // -----------------------
 
-		mainMenu.addItem(EXIT_OPTION, "Exit", new ExitWithMessageAction("Bye, Bye"));
+        if (!Application.settings().isMenuLayoutHorizontal()) {
+            mainMenu.addItem(MenuItem.separator(SEPARATOR_LABEL));
+        }
 
-		return mainMenu;
-	}
+        mainMenu.addItem(EXIT_OPTION, "Exit", new ExitWithMessageAction("Bye, Bye"));
+
+        return mainMenu;
+    }
 
 	private Menu buildAdminSettingsMenu() {
 		final var menu = new Menu("Settings >");
@@ -180,5 +182,12 @@ public class MainMenu extends AbstractUI {
 		menu.addItem(EXIT_OPTION, RETURN_LABEL, Actions.SUCCESS);
 		return menu;
 	}
+
+    private Menu buildAircraftMenu() {
+        final var menu = new Menu("Aircrafts >");
+        menu.addItem(1, "Registar Modelo de Avião", new CreateAircraftModelUI()::show);
+        menu.addItem(EXIT_OPTION, RETURN_LABEL, Actions.SUCCESS);
+        return menu;
+    }
 
 }
