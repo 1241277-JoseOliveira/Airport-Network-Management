@@ -26,9 +26,14 @@ title Collaborator Aggregate
 class Collaborator <<root>> {
     - id : CollaboratorId
     - userId : SystemUserId
-    - employer : EmployerReference
-    - position : String
-    - active : boolean
+}
+
+class Active <<value>> {
+    - value : boolean
+}
+
+class Position <<value>> {
+    - value : String
 }
 
 class EmployerReference <<value>> {
@@ -41,6 +46,8 @@ enum CustomerType <<value>> {
     AIR_CONTROL_AREA
 }
 
+Collaborator *--> "1" Active
+Collaborator *--> "1" Position
 Collaborator *--> "1" EmployerReference
 EmployerReference *--> "1" CustomerType
 
