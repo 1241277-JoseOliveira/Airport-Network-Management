@@ -27,15 +27,24 @@ class FlightRoute <<root>> {
     - id : FlightRouteId
     - name : FlightRouteName
     - companyId : AirTransportCompanyId
-    - originIataCode : String
-    - destinationIataCode : String
     - activeUntil : LocalDate
 }
+
+class OriginIataCode <<value>> {
+    - value : String
+}
+
+class DestinationIataCode <<value>> {
+    - value : String
+}
+
 
 class FlightRouteName <<value>> {
     - value : String
 }
 
+FlightRoute *--> "1" OriginIataCode
+FlightRoute *--> "1" DestinationIataCode
 FlightRoute *--> "1" FlightRouteName
 
 @enduml
