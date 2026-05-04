@@ -226,9 +226,18 @@ package "Air Companies" #EEEDFE {
     class Collaborator <<root>> {
         - id : CollaboratorId
         - userId : SystemUserId
-        - employer : EmployerReference
-        - position : String
-        - active : boolean
+    }
+
+    class SecurityClearance <<value>> {
+            - expirationDate : LocalDate
+    }
+
+    class Active <<value>> {
+        - value : boolean
+    }
+
+    class Position <<value>> {
+        - value : String
     }
 
     class EmployerReference <<value>> {
@@ -241,6 +250,7 @@ package "Air Companies" #EEEDFE {
         AIR_CONTROL_AREA
     }
 
+
     class Pilot <<root>> {
         - id : PilotId
         - collaboratorId : CollaboratorId
@@ -251,17 +261,16 @@ package "Air Companies" #EEEDFE {
 
     class Aircraft <<root>> {
         - id : AircraftId
-        - registration : Registration
-        - companyId : AirTransportCompanyId
-        - modelVariantId : AircraftModelVariantId
-        - cabinConfiguration : CabinConfiguration
-        - crewSize : CrewSize
-        - status : AircraftStatus
-        - registrationCountry : CountryCode
+        - company : AirTransportCompany
+        - modelVariant : AircraftModelVariant
     }
 
     class Registration <<value>> {
         - value : String
+    }
+
+    class RegistrationCountry <<value>> {
+        - countryCode : String
     }
 
     class CabinConfiguration <<value>> {
@@ -286,11 +295,19 @@ package "Air Companies" #EEEDFE {
 
     class FlightRoute <<root>> {
         - id : FlightRouteId
-        - name : FlightRouteName
-        - companyId : AirTransportCompanyId
-        - originIataCode : String
-        - destinationIataCode : String
+        - company : AirTransportCompany
+    }
+
+    class ActivePeriod <<value>> {
         - activeUntil : LocalDate
+    }
+
+    class OriginIataCode <<value>> {
+        - value : String
+    }
+
+    class DestinationIataCode <<value>> {
+        - value : String
     }
 
     class FlightRouteName <<value>> {
@@ -301,19 +318,26 @@ package "Air Companies" #EEEDFE {
     AirTransportCompany *--> "1" CompanyIcaoCode
 
     Collaborator *--> "1" EmployerReference
+    Collaborator *--> "1" Active
+    Collaborator *--> "1" Position
+    Collaborator *--> "1" SecurityClearance
     EmployerReference *--> "1" CustomerType
 
-    Pilot ..> Collaborator : ref by CollaboratorId >
+    Pilot --> Collaborator : ref by CollaboratorId >
     Pilot ..> AirTransportCompany : ref by CompanyId >
 
     Aircraft *--> "1" Registration
     Aircraft *--> "1" CabinConfiguration
     Aircraft *--> "1" CrewSize
     Aircraft *--> "1" AircraftStatus
+    Aircraft *--> "1" RegistrationCountry
     CabinConfiguration *--> CabinClass
 
     FlightRoute *--> "1" FlightRouteName
-    FlightRoute ..> AirTransportCompany : owned by\n(ref by CompanyId) >
+    FlightRoute *--> "1" OriginIataCode
+    FlightRoute *--> "1" DestinationIataCode
+    FlightRoute *--> "1" ActivePeriod
+    FlightRoute ..> "1" AirTransportCompany : owned by\n(ref by CompanyId) >
 }
 
 ' ══════════════════════════════════════════════════════════════
@@ -572,6 +596,7 @@ package "Flight Management" #FAECE7 {
 ' ══════════════════════════════════════════════════════════════
 
 Aircraft ..> AircraftModel : ref by ModelVariantId >
+Aircraft ..> AirTransportCompany : belongs to\n(ref by AirTransportCompanyId) >
 FlightRoute ..> Airport : origin/destination\n(ref by IataCode) >
 
 Flight ..> FlightRoute : instance of\n(ref by RouteId) >
