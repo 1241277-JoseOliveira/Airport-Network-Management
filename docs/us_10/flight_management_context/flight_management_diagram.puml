@@ -31,6 +31,7 @@ package "Flight Management" #FAECE7 {
 
     class Flight <<root>> {
         - id : FlightId
+        - flightPlanid : FlightPlanId
         - routeId : FlightRouteId
         - type : FlightType
         - schedule : FlightSchedule
@@ -59,7 +60,6 @@ package "Flight Management" #FAECE7 {
 
     class FlightPlan <<root>> {
         - id : FlightPlanId
-        - flightId : FlightId
         - designator : FlightDesignator
         - legs : List<FlightLeg>
         - status : FlightPlanStatus
@@ -157,7 +157,7 @@ package "Flight Management" #FAECE7 {
     Flight *--> "0..1" FlightSchedule : REGULAR only
     Flight *--> "0..1" CharterDate : CHARTER only
     FlightSchedule *--> "1..*" ScheduleEntry
-    Flight ..> FlightPlan : has 1..* plans\n(ref by ID) >
+    Flight ..> FlightPlan : has 1..1 plans\n(ref by ID) >
 
     FlightPlan *--> "1"    FlightDesignator
     FlightPlan *--> "1"    FlightPlanStatus
