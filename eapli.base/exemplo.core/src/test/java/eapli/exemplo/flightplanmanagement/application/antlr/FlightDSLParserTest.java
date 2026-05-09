@@ -1,0 +1,296 @@
+package eapli.exemplo.flightplanmanagement.application.antlr;
+
+import eapli.exemplo.airportmanagement.domain.*;
+import eapli.exemplo.airportmanagement.repositories.AirportRepository;
+import eapli.exemplo.flightplanmanagement.antlr.FlightDSLLexer;
+import eapli.exemplo.flightplanmanagement.antlr.FlightDSLParser;
+import eapli.exemplo.flightplanmanagement.domain.FlightPlan;
+import eapli.exemplo.flightplanmanagement.domain.FlightPlanBuilder;
+import eapli.exemplo.flightplanmanagement.domain.FlightPlanStatus;
+import org.antlr.v4.runtime.CharStream;
+import org.antlr.v4.runtime.CharStreams;
+import org.antlr.v4.runtime.CommonTokenStream;
+import org.antlr.v4.runtime.misc.ParseCancellationException;
+import org.antlr.v4.runtime.tree.ParseTree;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
+
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.when;
+
+/**
+ * Testes de integração do pipeline completo de compilação ANTLR4:
+ * Análise Léxica (Lexer) → Análise Sintática (Parser) → Análise Semântica (Visitor)
+ *
+ * Usa Mockito para simular o AirportRepository (Análise Semântica dependente do contexto).
+ */
+class FlightDSLParserTest {
+
+    private AirportRepository airportRepository;
+
+    @BeforeEach
+    void setUp() {
+        airportRepository = Mockito.mock(AirportRepository.class);
+        // Criar um Airport real para evitar problemas de Mockito com JPA entities em Java 23
+        Airport realAirport = new Airport(
+                new IataCode("OPO"), new IcaoCode("LPPR"),
+                new AirportLocation("Porto Airport", "Porto", new CountryCode("PT")),
+                new Coordinates(41.2370, -8.6700), 69.0, "LPPC");
+        // Simular que todos os aeroportos existem na BD (para testes de parsing)
+        when(airportRepository.ofIdentity(any(IataCode.class)))
+                .thenReturn(Optional.of(realAirport));
+    }
+
+    // --- Helper para executar o pipeline ---
+
+    private FlightPlan executarPipeline(String dslInput) {
+        // 1. Análise Léxica
+        CharStream input = CharStreams.fromString(dslInput);
+        FlightDSLLexer lexer = new FlightDSLLexer(input);
+        lexer.removeErrorListeners();
+        lexer.addErrorListener(ThrowingErrorListener.INSTANCE);
+
+        // 2. Análise Sintática
+        CommonTokenStream tokens = new CommonTokenStream(lexer);
+        FlightDSLParser parser = new FlightDSLParser(tokens);
+        parser.removeErrorListeners();
+        parser.addErrorListener(ThrowingErrorListener.INSTANCE);
+        ParseTree tree = parser.prog();
+
+        // 3. Análise Semântica (Visitor)
+        FlightDSLImporterVisitor visitor = new FlightDSLImporterVisitor(airportRepository);
+        FlightPlanBuilder builder = visitor.visit(tree);
+
+        // 4. Construção do domínio
+        return builder.build();
+    }
+
+    // ========================================================================
+    // TESTES DE DSL VÁLIDA
+    // ========================================================================
+
+    @Test
+    void ensureValidDSLProducesFlightPlan() {
+        String dsl = """
+                FLIGHT TP1234
+                DEPARTURE OPO 2025-12-01 08:30
+                ARRIVAL LIS 2025-12-01 09:45
+                
+                LEG 1
+                  FROM OPO
+                  TO LIS
+                  DEPARTURE_TIME 08:30
+                  ARRIVAL_TIME 09:45
+                  FUEL 4500.0
+                  SEGMENT
+                    START 41.2370 -8.6700
+                    END 38.7813 -9.1359
+                    ALTITUDE 35000
+                    WIND 270 15.0
+                  END_SEGMENT
+                END_LEG
+                """;
+
+        FlightPlan plan = executarPipeline(dsl);
+
+        assertNotNull(plan);
+        assertEquals("TP1234", plan.flightDesignator().toString());
+        assertEquals(FlightPlanStatus.DRAFT, plan.status());
+        assertEquals(1, plan.legs().size());
+        assertEquals(1, plan.legs().get(0).segments().size());
+    }
+
+    @Test
+    void ensureMultiSegmentLegIsParsedCorrectly() {
+        String dsl = """
+                FLIGHT BA25
+                DEPARTURE OPO 2025-12-01 08:00
+                ARRIVAL LIS 2025-12-01 10:00
+                
+                LEG 1
+                  FROM OPO
+                  TO LIS
+                  DEPARTURE_TIME 08:00
+                  ARRIVAL_TIME 10:00
+                  FUEL 6000.0
+                  SEGMENT
+                    START 41.2370 -8.6700
+                    END 40.0000 -8.0000
+                    ALTITUDE 35000
+                    ALTITUDE 36000
+                    WIND 270 15.0
+                  END_SEGMENT
+                  SEGMENT
+                    START 40.0000 -8.0000
+                    END 38.7813 -9.1359
+                    ALTITUDE 35000
+                    WIND 250 12.5
+                  END_SEGMENT
+                END_LEG
+                """;
+
+        FlightPlan plan = executarPipeline(dsl);
+
+        assertEquals(1, plan.legs().size());
+        assertEquals(2, plan.legs().get(0).segments().size());
+        // Verificar que o segmento tem 2 altitude slots
+        assertEquals(2, plan.legs().get(0).segments().get(0).altitudeSlots().size());
+    }
+
+    // ========================================================================
+    // TESTES DE ERROS LÉXICOS (Caracteres não reconhecidos)
+    // ========================================================================
+
+    @Test
+    void ensureLexerErrorOnInvalidCharacter() {
+        String dsl = """
+                FLIGHT TP@1234
+                DEPARTURE OPO 2025-12-01 08:30
+                ARRIVAL LIS 2025-12-01 09:30
+                LEG 1
+                  FROM OPO
+                  TO LIS
+                  DEPARTURE_TIME 08:30
+                  ARRIVAL_TIME 09:30
+                  FUEL 4500.0
+                  SEGMENT
+                    START 41.0 -8.0
+                    END 39.0 -9.0
+                    ALTITUDE 35000
+                    WIND 270 15.0
+                  END_SEGMENT
+                END_LEG
+                """;
+
+        assertThrows(ParseCancellationException.class, () -> executarPipeline(dsl));
+    }
+
+    // ========================================================================
+    // TESTES DE ERROS SINTÁTICOS (Estrutura inválida)
+    // ========================================================================
+
+    @Test
+    void ensureParserErrorOnMissingLeg() {
+        String dsl = """
+                FLIGHT TP1234
+                DEPARTURE OPO 2025-12-01 08:30
+                ARRIVAL LIS 2025-12-01 09:30
+                """;
+        // Falta o LEG obrigatório (leg+)
+
+        assertThrows(ParseCancellationException.class, () -> executarPipeline(dsl));
+    }
+
+    @Test
+    void ensureParserErrorOnMissingEndLeg() {
+        String dsl = """
+                FLIGHT TP1234
+                DEPARTURE OPO 2025-12-01 08:30
+                ARRIVAL LIS 2025-12-01 09:30
+                LEG 1
+                  FROM OPO
+                  TO LIS
+                  DEPARTURE_TIME 08:30
+                  ARRIVAL_TIME 09:30
+                  FUEL 4500.0
+                  SEGMENT
+                    START 41.0 -8.0
+                    END 39.0 -9.0
+                    ALTITUDE 35000
+                    WIND 270 15.0
+                  END_SEGMENT
+                """;
+        // Falta o END_LEG
+
+        assertThrows(ParseCancellationException.class, () -> executarPipeline(dsl));
+    }
+
+    // ========================================================================
+    // TESTES DE ERROS SEMÂNTICOS
+    // ========================================================================
+
+    @Test
+    void ensureSemanticErrorOnNonExistentAirport() {
+        // Simular que o aeroporto "XYZ" NÃO existe na BD
+        when(airportRepository.ofIdentity(new IataCode("XYZ")))
+                .thenReturn(Optional.empty());
+
+        String dsl = """
+                FLIGHT TP1234
+                DEPARTURE XYZ 2025-12-01 08:30
+                ARRIVAL LIS 2025-12-01 09:30
+                LEG 1
+                  FROM XYZ
+                  TO LIS
+                  DEPARTURE_TIME 08:30
+                  ARRIVAL_TIME 09:30
+                  FUEL 4500.0
+                  SEGMENT
+                    START 41.0 -8.0
+                    END 39.0 -9.0
+                    ALTITUDE 35000
+                    WIND 270 15.0
+                  END_SEGMENT
+                END_LEG
+                """;
+
+        assertThrows(IllegalArgumentException.class, () -> executarPipeline(dsl));
+    }
+
+    @Test
+    void ensureSemanticErrorOnInvalidCoordinates() {
+        String dsl = """
+                FLIGHT TP1234
+                DEPARTURE OPO 2025-12-01 08:30
+                ARRIVAL LIS 2025-12-01 09:30
+                LEG 1
+                  FROM OPO
+                  TO LIS
+                  DEPARTURE_TIME 08:30
+                  ARRIVAL_TIME 09:30
+                  FUEL 4500.0
+                  SEGMENT
+                    START 91.0000 -8.0000
+                    END 39.0000 -9.0000
+                    ALTITUDE 35000
+                    WIND 270 15.0
+                  END_SEGMENT
+                END_LEG
+                """;
+        // Latitude 91.0 está fora do intervalo [-90, 90]
+
+        assertThrows(IllegalArgumentException.class, () -> executarPipeline(dsl));
+    }
+
+    @Test
+    void ensureDSLWithCommentsIsParsedCorrectly() {
+        String dsl = """
+                // Este é um comentário de linha
+                # Este também é um comentário
+                FLIGHT TP1234
+                DEPARTURE OPO 2025-12-01 08:30
+                ARRIVAL LIS 2025-12-01 09:45
+                
+                LEG 1
+                  FROM OPO
+                  TO LIS
+                  DEPARTURE_TIME 08:30
+                  ARRIVAL_TIME 09:45
+                  FUEL 4500.0
+                  SEGMENT
+                    START 41.2370 -8.6700
+                    END 38.7813 -9.1359
+                    ALTITUDE 35000
+                    WIND 270 15.0
+                  END_SEGMENT
+                END_LEG
+                """;
+
+        FlightPlan plan = executarPipeline(dsl);
+        assertNotNull(plan);
+    }
+}
