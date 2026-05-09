@@ -23,6 +23,7 @@ package eapli.exemplo.persistence.impl.inmemory;
 import eapli.exemplo.aircraftmanagement.repositories.AircraftModelRepository;
 import eapli.exemplo.airportmanagement.repositories.AirportRepository;
 import eapli.exemplo.companymanagement.repositories.AirTransportCompanyRepository;
+import eapli.exemplo.flightplanmanagement.repositories.FlightPlanRepository;
 import eapli.exemplo.infrastructure.persistence.RepositoryFactory;
 import eapli.exemplo.usermanagement.domain.AlSafeRoles;
 import eapli.exemplo.usermanagement.domain.UserBuilderHelper;
@@ -111,5 +112,10 @@ public class InMemoryRepositoryFactory implements RepositoryFactory {
     @Override
     public AircraftModelRepository aircraftModels() {
         return new InMemoryAircraftModelRepository();
+    }
+
+    @Override
+    public FlightPlanRepository flightPlans() {
+        return new InMemoryFlightPlanRepository();
     }
 }
