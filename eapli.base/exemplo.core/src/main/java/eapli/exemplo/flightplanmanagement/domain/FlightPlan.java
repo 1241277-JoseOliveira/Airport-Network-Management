@@ -1,0 +1,128 @@
+package eapli.exemplo.flightplanmanagement.domain;
+
+import eapli.framework.domain.model.AggregateRoot;
+import eapli.framework.domain.model.DomainEntities;
+import eapli.framework.validations.Preconditions;
+import jakarta.persistence.*;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+/**
+ * Aggregate Root que representa um Plano de Voo.
+ *
+ * Conforme o glossário do projeto:
+ * "A formal description of how a flight takes place, instantiated from a route
+ * and including specific operational data like departure date/time, aircraft,
+ * pilot, and fuel load."
+ *
+ * Conforme o documento de justificação de agregados (US11):
+ * "FlightPlan is the aggregate root responsible for the structural and temporal
+ * coherence of a multi-leg flight. It owns a collection of FlightLeg entities —
+ * which are local entities valid only within the FlightPlan aggregate boundary —
+ * and enforces that the sequence of legs forms a continuous, chronologically
+ * valid journey."
+ *
+ * Invariantes (validadas no construtor):
+ * 1. O FlightPlan deve ter pelo menos um FlightLeg.
+ * 2. Para cada par consecutivo de legs, o aeroporto de chegada do leg N deve
+ *    ser igual ao aeroporto de partida do leg N+1 (continuidade espacial).
+ * 3. O tempo de chegada do leg N deve ser anterior ao tempo de partida do
+ *    leg N+1 (continuidade temporal).
+ */
+@Entity
+@Table(name = "FLIGHT_PLAN")
+public class FlightPlan implements AggregateRoot<Long> {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.AUTO)
+    private Long id;
+
+    @Embedded
+    @AttributeOverride(name = "designator", column = @Column(name = "flight_designator", nullable = false))
+    private FlightDesignator flightDesignator;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status", nullable = false)
+    private FlightPlanStatus status;
+
+    @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
+    @JoinColumn(name = "flight_plan_id")
+    @OrderColumn(name = "leg_order")
+    private List<FlightLeg> legs = new ArrayList<>();
+
+    protected FlightPlan() {
+        // Construtor protegido para ORM (JPA/Hibernate)
+    }
+
+    /**
+     * Constrói um FlightPlan validando as invariantes do agregado.
+     *
+     * Conforme a documentação de LPROG: as invariantes são verificadas como
+     * parte da "Análise Semântica dependente do Contexto" — neste caso,
+     * a validação ocorre no domínio após o Visitor ter preenchido o Builder.
+     *
+     * @param flightDesignator identificador único do voo
+     * @param legs             lista ordenada de flight legs
+     */
+    public FlightPlan(final FlightDesignator flightDesignator,
+                      final List<FlightLeg> legs) {
+        Preconditions.nonNull(flightDesignator, "O designador de voo é obrigatório.");
+        Preconditions.nonNull(legs, "A lista de legs é obrigatória.");
+        Preconditions.ensure(!legs.isEmpty(), "O plano de voo deve ter pelo menos um leg.");
+
+        // Validação da invariante de continuidade multi-leg
+        // "the arrival airport of leg N must match the departure airport of leg N+1,
+        //  and the arrival time of leg N must precede the departure time of leg N+1."
+        for (int i = 0; i < legs.size() - 1; i++) {
+            FlightLeg current = legs.get(i);
+            FlightLeg next = legs.get(i + 1);
+
+            Preconditions.ensure(
+                    current.arrival().airport().equals(next.departure().airport()),
+                    String.format("Invariante violada: o aeroporto de chegada do Leg %d (%s) "
+                                    + "não corresponde ao aeroporto de partida do Leg %d (%s).",
+                            current.legNumber(), current.arrival().airport(),
+                            next.legNumber(), next.departure().airport()));
+
+            Preconditions.ensure(
+                    current.arrival().dateTime().isBefore(next.departure().dateTime()),
+                    String.format("Invariante violada: a hora de chegada do Leg %d (%s) "
+                                    + "não é anterior à hora de partida do Leg %d (%s).",
+                            current.legNumber(), current.arrival().dateTime(),
+                            next.legNumber(), next.departure().dateTime()));
+        }
+
+        this.flightDesignator = flightDesignator;
+        this.status = FlightPlanStatus.DRAFT;
+        this.legs = new ArrayList<>(legs);
+    }
+
+    public FlightDesignator flightDesignator() {
+        return flightDesignator;
+    }
+
+    public FlightPlanStatus status() {
+        return status;
+    }
+
+    public List<FlightLeg> legs() {
+        return Collections.unmodifiableList(legs);
+    }
+
+    @Override
+    public boolean sameAs(Object other) {
+        return DomainEntities.areEqual(this, other);
+    }
+
+    @Override
+    public Long identity() {
+        return this.id;
+    }
+
+    @Override
+    public String toString() {
+        return "FlightPlan{" + flightDesignator + ", status=" + status
+                + ", legs=" + legs.size() + "}";
+    }
+}
