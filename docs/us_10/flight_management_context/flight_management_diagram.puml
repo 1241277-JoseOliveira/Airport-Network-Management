@@ -45,7 +45,7 @@ package "Flight Management" #FAECE7 {
     }
 
     class ScheduleEntry <<value>> {
-        - dayOfWeek : DayOfWeek
+        - date : Date
         - departureTime : LocalTime
     }
 
