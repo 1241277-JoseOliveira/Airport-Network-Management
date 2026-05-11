@@ -18,34 +18,42 @@ import java.util.Set;
 @UseCaseController
 public class AddCollaboratorController {
 
-    private final AuthorizationService authz = AuthzRegistry.authorizationService();
-    private final UserManagementService userSvc = AuthzRegistry.userService();
-    private final CollaboratorRepository repo = PersistenceContext.repositories().collaborators();
+    private final AuthorizationService authz;
+    private final UserManagementService userSvc;
+    private final CollaboratorRepository repo;
+
+    // Construtor vazio usado pela UI (vai buscar os serviços reais)
+    public AddCollaboratorController() {
+        this.authz = AuthzRegistry.authorizationService();
+        this.userSvc = AuthzRegistry.userService();
+        this.repo = PersistenceContext.repositories().collaborators();
+    }
+
+    // Construtor com parâmetros usado pelos Testes (permite injetar os Mocks)
+    public AddCollaboratorController(AuthorizationService authz, UserManagementService userSvc, CollaboratorRepository repo) {
+        this.authz = authz;
+        this.userSvc = userSvc;
+        this.repo = repo;
+    }
 
     public Collaborator addCollaborator(String username, String password, String firstName, String lastName,
                                         String email, String employerId, CustomerType type,
                                         String positionTitle, LocalDate clearanceDate) {
+        // ... (O resto do teu código do método addCollaborator fica exatamente igual!)
 
-        // 1. Garantir que quem está a fazer isto é o Backoffice Operator
         authz.ensureAuthenticatedUserHasAnyOf(AlSafeRoles.BACKOFFICE_OPERATOR, AlSafeRoles.ADMIN);
 
-        // 2. Criar o Utilizador do Sistema (EAPLI Framework)
         Set<Role> roles = new HashSet<>();
-        roles.add(AlSafeRoles.CUSTOMER_COLLABORATOR); // A Role que criaste no Passo 1
+        roles.add(AlSafeRoles.CUSTOMER_COLLABORATOR);
 
-        // A framework vai validar se o email é válido, se a password tem força suficiente, etc.
         SystemUser sysUser = userSvc.registerNewUser(username, password, firstName, lastName, email, roles);
 
-        // 3. Criar os nossos Value Objects com os dados recolhidos
         EmployerReference employer = new EmployerReference(employerId, type);
         Position position = new Position(positionTitle);
         SecurityClearance clearance = new SecurityClearance(clearanceDate);
 
-        // 4. Criar a entidade do domínio
-        // Guardamos o username que a framework gerou para garantir que batem certo
         Collaborator collaborator = new Collaborator(sysUser.username().toString(), employer, position, clearance);
 
-        // 5. Guardar na nossa Base de Dados
         return repo.save(collaborator);
     }
 }
