@@ -38,25 +38,15 @@ public class Aircraft implements AggregateRoot<AircraftRegistration> {
                     CountryCode registrationCountry, OperationalStatus status) {
 
         if (registration == null || model == null || company == null || registrationCountry == null || status == null) {
-            throw new IllegalArgumentException("Os dados base do avião não podem ser nulos.");
+            throw new IllegalArgumentException("Base data cannot be null.");
         }
 
-        // 1. Validar se o motor escolhido pertence aos motores certificados do Modelo!
-        // NOTA: Precisas de criar o método hasEngine(String) na classe AircraftModel!
-        /* if (!model.hasEngine(activeEngine)) {
-            throw new IllegalArgumentException("O motor escolhido não está certificado para este modelo de avião.");
+        // Verifica se o motor escolhido pertence ao modelo
+        if (!model.isEngineCertified(activeEngine)) {
+            throw new IllegalArgumentException("The engine '" + activeEngine + "' is not certified for this model.");
         }
-        */
 
-        // 2. Validar a capacidade de lugares
-        int totalSeats = firstClassSeats + businessClassSeats + economyClassSeats;
-        // NOTA: Precisas de adicionar a variável maxCapacity ao teu AircraftModel!
-        /*
-        if (totalSeats > model.getMaxCapacity()) {
-            throw new IllegalArgumentException("O número total de lugares excede a capacidade do modelo (" + model.getMaxCapacity() + ").");
-        }
-        */
-
+        // Se passar, atribui os valores
         this.registration = registration;
         this.model = model;
         this.company = company;

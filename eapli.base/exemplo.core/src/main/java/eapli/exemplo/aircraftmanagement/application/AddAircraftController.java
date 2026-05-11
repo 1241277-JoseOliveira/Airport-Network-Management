@@ -29,6 +29,14 @@ public class AddAircraftController {
         this.companyRepo = PersistenceContext.repositories().companies();
     }
 
+    public AddAircraftController(AuthorizationService authz, AircraftRepository aircraftRepo,
+                                 AircraftModelRepository modelRepo, AirTransportCompanyRepository companyRepo) {
+        this.authz = authz;
+        this.aircraftRepo = aircraftRepo;
+        this.modelRepo = modelRepo;
+        this.companyRepo = companyRepo;
+    }
+
     /**
      * Returns the certified engines for a given model ID to help the UI.
      */
