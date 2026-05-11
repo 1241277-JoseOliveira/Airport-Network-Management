@@ -26,6 +26,7 @@ package eapli.exemplo.app.backoffice.console.presentation;
 import eapli.exemplo.Application;
 import eapli.exemplo.app.backoffice.console.presentation.aircraft.CreateAircraftModelUI;
 import eapli.exemplo.app.backoffice.console.presentation.airport.AddAirportAction;
+import eapli.exemplo.app.backoffice.console.presentation.collaborator.AddCollaboratorUI;
 import eapli.exemplo.app.backoffice.console.presentation.company.RegisterAirTransportCompanyUI;
 import eapli.exemplo.app.backoffice.console.presentation.flightplan.ImportFlightPlanUI;
 import eapli.exemplo.app.backoffice.console.presentation.authz.AddUserUI;
@@ -74,6 +75,7 @@ public class MainMenu extends AbstractUI {
 	private static final int COMPANY_OPTION = 5;
     private static final int AIRCRAFT_OPTION = 6;
     private static final int FLIGHT_PLAN_OPTION = 7;
+    private static final int COLLABORATOR_OPTION = 8; //
 
 	private static final String SEPARATOR_LABEL = "--------------";
 
@@ -135,13 +137,15 @@ public class MainMenu extends AbstractUI {
 
             final var aircraftMenu = buildAircraftMenu();
             mainMenu.addSubMenu(AIRCRAFT_OPTION, aircraftMenu);
+
+            final var collaboratorMenu = buildCollaboratorMenu();
+            mainMenu.addSubMenu(COLLABORATOR_OPTION, collaboratorMenu);
         }
 
         if (authz.isAuthenticatedUserAuthorizedTo(AlSafeRoles.PILOT)) {
             final var pilotMenu = buildPilotMenu();
             mainMenu.addSubMenu(FLIGHT_PLAN_OPTION, pilotMenu);
         }
-        // -----------------------
 
         if (!Application.settings().isMenuLayoutHorizontal()) {
             mainMenu.addItem(MenuItem.separator(SEPARATOR_LABEL));
@@ -200,6 +204,13 @@ public class MainMenu extends AbstractUI {
     private Menu buildPilotMenu() {
         final var menu = new Menu("Flight Plans >");
         menu.addItem(1, "Importar Plano de Voo (US81)", new ImportFlightPlanUI()::show);
+        menu.addItem(EXIT_OPTION, RETURN_LABEL, Actions.SUCCESS);
+        return menu;
+    }
+
+    private Menu buildCollaboratorMenu() {
+        final var menu = new Menu("Collaborators >");
+        menu.addItem(1, "Registar Colaborador de Cliente", new AddCollaboratorUI()::show);
         menu.addItem(EXIT_OPTION, RETURN_LABEL, Actions.SUCCESS);
         return menu;
     }

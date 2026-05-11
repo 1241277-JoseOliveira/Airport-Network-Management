@@ -19,6 +19,7 @@
       <class>eapli.exemplo.flightplanmanagement.domain.FlightPlan</class>
       <class>eapli.exemplo.flightplanmanagement.domain.FlightLeg</class>
       <class>eapli.exemplo.flightplanmanagement.domain.FlightSegment</class>
+      <class>eapli.exemplo.collaboratormanagement.domain.Collaborator</class>
 
     <properties>
       <!--<property name="jakarta.persistence.jdbc.url" value="jdbc:h2:tcp://localhost/~/eapliexemplo"/>-->

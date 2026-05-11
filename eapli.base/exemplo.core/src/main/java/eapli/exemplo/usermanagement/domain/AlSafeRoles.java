@@ -91,4 +91,6 @@ public final class AlSafeRoles {
 				WEATHER_PERSON
 		};
 	}
+
+    public static final Role CUSTOMER_COLLABORATOR = Role.valueOf("CUSTOMER_COLLABORATOR");
 }
