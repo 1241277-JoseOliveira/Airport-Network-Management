@@ -25,6 +25,7 @@ package eapli.exemplo.app.backoffice.console.presentation;
 
 import eapli.exemplo.Application;
 import eapli.exemplo.app.backoffice.console.presentation.aircraft.CreateAircraftModelUI;
+import eapli.exemplo.app.backoffice.console.presentation.aircraft.AddAircraftUI; // <-- IMPORT ADICIONADO AQUI
 import eapli.exemplo.app.backoffice.console.presentation.airport.AddAirportAction;
 import eapli.exemplo.app.backoffice.console.presentation.collaborator.AddCollaboratorUI;
 import eapli.exemplo.app.backoffice.console.presentation.company.RegisterAirTransportCompanyUI;
@@ -55,61 +56,61 @@ import eapli.framework.presentation.console.menu.VerticalMenuRenderer;
  */
 public class MainMenu extends AbstractUI {
 
-	private static final String RETURN_LABEL = "Return ";
+    private static final String RETURN_LABEL = "Return ";
 
-	private static final int EXIT_OPTION = 0;
+    private static final int EXIT_OPTION = 0;
 
-	// USERS
-	private static final int ADD_USER_OPTION = 1;
-	private static final int LIST_USERS_OPTION = 2;
-	private static final int DEACTIVATE_USER_OPTION = 3;
-	private static final int ACCEPT_REFUSE_SIGNUP_REQUEST_OPTION = 4;
+    // USERS
+    private static final int ADD_USER_OPTION = 1;
+    private static final int LIST_USERS_OPTION = 2;
+    private static final int DEACTIVATE_USER_OPTION = 3;
+    private static final int ACCEPT_REFUSE_SIGNUP_REQUEST_OPTION = 4;
 
-	// SETTINGS
-	private static final int SET_KITCHEN_ALERT_LIMIT_OPTION = 1;
+    // SETTINGS
+    private static final int SET_KITCHEN_ALERT_LIMIT_OPTION = 1;
 
-	// MAIN MENU
-	private static final int MY_USER_OPTION = 1;
-	private static final int USERS_OPTION = 2;
-	private static final int SETTINGS_OPTION = 4;
-	private static final int COMPANY_OPTION = 5;
+    // MAIN MENU
+    private static final int MY_USER_OPTION = 1;
+    private static final int USERS_OPTION = 2;
+    private static final int SETTINGS_OPTION = 4;
+    private static final int COMPANY_OPTION = 5;
     private static final int AIRCRAFT_OPTION = 6;
     private static final int FLIGHT_PLAN_OPTION = 7;
-    private static final int COLLABORATOR_OPTION = 8; //
+    private static final int COLLABORATOR_OPTION = 8;
 
-	private static final String SEPARATOR_LABEL = "--------------";
+    private static final String SEPARATOR_LABEL = "--------------";
 
-	private final AuthorizationService authz = AuthzRegistry.authorizationService();
+    private final AuthorizationService authz = AuthzRegistry.authorizationService();
 
-	private static final int AIRPORT_OPTION = 3;
+    private static final int AIRPORT_OPTION = 3;
 
-	@Override
-	public boolean show() {
-		drawFormTitle();
-		return doShow();
-	}
+    @Override
+    public boolean show() {
+        drawFormTitle();
+        return doShow();
+    }
 
-	/**
-	 * @return true if the user selected the exit option
-	 */
-	@Override
-	public boolean doShow() {
-		final var menu = buildMainMenu();
-		final MenuRenderer renderer;
-		if (Application.settings().isMenuLayoutHorizontal()) {
-			renderer = new HorizontalMenuRenderer(menu, MenuItemRenderer.DEFAULT);
-		} else {
-			renderer = new VerticalMenuRenderer(menu, MenuItemRenderer.DEFAULT);
-		}
-		return renderer.render();
-	}
+    /**
+     * @return true if the user selected the exit option
+     */
+    @Override
+    public boolean doShow() {
+        final var menu = buildMainMenu();
+        final MenuRenderer renderer;
+        if (Application.settings().isMenuLayoutHorizontal()) {
+            renderer = new HorizontalMenuRenderer(menu, MenuItemRenderer.DEFAULT);
+        } else {
+            renderer = new VerticalMenuRenderer(menu, MenuItemRenderer.DEFAULT);
+        }
+        return renderer.render();
+    }
 
-	@Override
-	public String headline() {
+    @Override
+    public String headline() {
 
-		return authz.session().map(s -> "AlSafe Backoffice [ @" + s.authenticatedUser().identity() + " ]")
-				.orElse("AlSafe Backoffice [ ==Anonymous== ]");
-	}
+        return authz.session().map(s -> "AlSafe Backoffice [ @" + s.authenticatedUser().identity() + " ]")
+                .orElse("AlSafe Backoffice [ ==Anonymous== ]");
+    }
 
     private Menu buildMainMenu() {
         final var mainMenu = new Menu();
@@ -156,47 +157,48 @@ public class MainMenu extends AbstractUI {
         return mainMenu;
     }
 
-	private Menu buildAdminSettingsMenu() {
-		final var menu = new Menu("Settings >");
+    private Menu buildAdminSettingsMenu() {
+        final var menu = new Menu("Settings >");
 
-		menu.addItem(SET_KITCHEN_ALERT_LIMIT_OPTION, "Set kitchen alert limit",
-				new ShowMessageAction("Not implemented yet"));
-		menu.addItem(EXIT_OPTION, RETURN_LABEL, Actions.SUCCESS);
+        menu.addItem(SET_KITCHEN_ALERT_LIMIT_OPTION, "Set kitchen alert limit",
+                new ShowMessageAction("Not implemented yet"));
+        menu.addItem(EXIT_OPTION, RETURN_LABEL, Actions.SUCCESS);
 
-		return menu;
-	}
+        return menu;
+    }
 
-	private Menu buildUsersMenu() {
-		final var menu = new Menu("Users >");
+    private Menu buildUsersMenu() {
+        final var menu = new Menu("Users >");
 
-		menu.addItem(ADD_USER_OPTION, "Add User", new AddUserUI()::show);
-		menu.addItem(LIST_USERS_OPTION, "List all Users", new ListUsersAction());
-		menu.addItem(DEACTIVATE_USER_OPTION, "Deactivate User", new DeactivateUserAction());
-		menu.addItem(ACCEPT_REFUSE_SIGNUP_REQUEST_OPTION, "Accept/Refuse Signup Request",
-				new AcceptRefuseSignupRequestAction());
-		menu.addItem(EXIT_OPTION, RETURN_LABEL, Actions.SUCCESS);
+        menu.addItem(ADD_USER_OPTION, "Add User", new AddUserUI()::show);
+        menu.addItem(LIST_USERS_OPTION, "List all Users", new ListUsersAction());
+        menu.addItem(DEACTIVATE_USER_OPTION, "Deactivate User", new DeactivateUserAction());
+        menu.addItem(ACCEPT_REFUSE_SIGNUP_REQUEST_OPTION, "Accept/Refuse Signup Request",
+                new AcceptRefuseSignupRequestAction());
+        menu.addItem(EXIT_OPTION, RETURN_LABEL, Actions.SUCCESS);
 
-		return menu;
-	}
+        return menu;
+    }
 
-	private Menu buildAirportMenu() {
-		final var menu = new Menu("Aeroportos >");
-		// Aqui invocamos a Action que criaste
-		menu.addItem(1, "Registar Aeroporto", new AddAirportAction());
-		menu.addItem(0, "Voltar", Actions.SUCCESS);
-		return menu;
-	}
+    private Menu buildAirportMenu() {
+        final var menu = new Menu("Aeroportos >");
+        // Aqui invocamos a Action que criaste
+        menu.addItem(1, "Registar Aeroporto", new AddAirportAction());
+        menu.addItem(0, "Voltar", Actions.SUCCESS);
+        return menu;
+    }
 
-	private Menu buildCompanyMenu() {
-		final var menu = new Menu("Air Transport Companies >");
-		menu.addItem(1, "Register Air Transport Company", new RegisterAirTransportCompanyUI()::show);
-		menu.addItem(EXIT_OPTION, RETURN_LABEL, Actions.SUCCESS);
-		return menu;
-	}
+    private Menu buildCompanyMenu() {
+        final var menu = new Menu("Air Transport Companies >");
+        menu.addItem(1, "Register Air Transport Company", new RegisterAirTransportCompanyUI()::show);
+        menu.addItem(EXIT_OPTION, RETURN_LABEL, Actions.SUCCESS);
+        return menu;
+    }
 
     private Menu buildAircraftMenu() {
         final var menu = new Menu("Aircrafts >");
-        menu.addItem(1, "Registar Modelo de Avião", new CreateAircraftModelUI()::show);
+        menu.addItem(1, "Register Aircraft Model", new CreateAircraftModelUI()::show);
+        menu.addItem(2, "Add Aircraft to Fleet", new AddAircraftUI()::show);
         menu.addItem(EXIT_OPTION, RETURN_LABEL, Actions.SUCCESS);
         return menu;
     }

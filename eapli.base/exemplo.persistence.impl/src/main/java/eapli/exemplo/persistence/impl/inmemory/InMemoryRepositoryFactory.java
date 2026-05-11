@@ -21,6 +21,7 @@
 package eapli.exemplo.persistence.impl.inmemory;
 
 import eapli.exemplo.aircraftmanagement.repositories.AircraftModelRepository;
+import eapli.exemplo.aircraftmanagement.repositories.AircraftRepository;
 import eapli.exemplo.airportmanagement.repositories.AirportRepository;
 import eapli.exemplo.collaboratormanagement.repositories.CollaboratorRepository;
 import eapli.exemplo.companymanagement.repositories.AirTransportCompanyRepository;
@@ -123,5 +124,15 @@ public class InMemoryRepositoryFactory implements RepositoryFactory {
     @Override
     public CollaboratorRepository collaborators() {
         return new InMemoryCollaboratorRepository();
+    }
+
+    @Override
+    public AircraftRepository aircrafts() {
+        return new InMemoryAircraftRepository();
+    }
+
+    @Override
+    public AirTransportCompanyRepository airTransportCompanies() {
+        return null;
     }
 }

@@ -34,8 +34,18 @@ public class AircraftModel implements AggregateRoot<Long> {
     private double liftCoefficient; // Cl
 
     // Lista de motores certificados (US055 exige pelo menos 1)[cite: 1]
-    @ElementCollection
+    // No AircraftModel.java
+    @ElementCollection(fetch = FetchType.EAGER) // Garante que os motores são carregados
     private Set<String> certifiedEngines = new HashSet<>();
+
+    // Adiciona este método para a UI/Controlador usar
+    public boolean isEngineCertified(String engineModel) {
+        return this.certifiedEngines.contains(engineModel);
+    }
+
+    public Set<String> certifiedEngines() {
+        return new HashSet<>(this.certifiedEngines);
+    }
 
     protected AircraftModel() {
         // Construtor vazio para o JPA
