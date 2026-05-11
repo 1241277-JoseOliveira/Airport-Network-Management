@@ -18,7 +18,7 @@ public class AddAirportController {
                               String country, double lat, double lon,
                               double elevation, String areaCode) {
 
-        authz.ensureAuthenticatedUserHasAnyOf(AlSafeRoles.BACKOFFICE_OPERATOR);
+        authz.ensureAuthenticatedUserHasAnyOf(AlSafeRoles.BACKOFFICE_OPERATOR, AlSafeRoles.POWER_USER);
 
         // Constrói os Value Objects
         IataCode iataCode = new IataCode(iata);

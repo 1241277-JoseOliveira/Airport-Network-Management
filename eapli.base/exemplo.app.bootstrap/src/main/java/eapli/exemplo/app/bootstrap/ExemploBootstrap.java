@@ -75,6 +75,10 @@ public final class ExemploBootstrap extends BaseApp {
 	}
 
 	private void handleArgs(final String[] args) {
+		if (args == null || args.length == 0) {
+			isToBootstrapDemoData = true;
+			return;
+		}
 		isToRunSampleE2E = ArrayPredicates.contains(args, "-smoke:basic");
 		if (isToRunSampleE2E) {
 			isToBootstrapDemoData = true;
