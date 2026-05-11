@@ -46,10 +46,22 @@ public class AircraftModel implements AggregateRoot<Long> {
                          double serviceCeiling, double cruiseSpeed, double wingArea,
                          double dragCoefficient, double liftCoefficient, Set<String> certifiedEngines) {
 
-        if (modelName == null || manufacturer == null || certifiedEngines == null || certifiedEngines.isEmpty()) {
-            throw new IllegalArgumentException("Nome, Fabricante e pelo menos 1 motor são obrigatórios.");
+        // 1. Validar Nome
+        if (modelName == null || modelName.trim().isEmpty()) {
+            throw new IllegalArgumentException("O nome do modelo não pode ser nulo ou vazio.");
         }
 
+        // 2. Validar Fabricante
+        if (manufacturer == null || manufacturer.trim().isEmpty()) {
+            throw new IllegalArgumentException("O fabricante não pode ser nulo ou vazio.");
+        }
+
+        // 3. Validar Motores (A regra principal da US055!)
+        if (certifiedEngines == null || certifiedEngines.isEmpty()) {
+            throw new IllegalArgumentException("O modelo de avião tem de ter pelo menos um modelo de motor associado.");
+        }
+
+        // Guardar as variáveis todas
         this.modelName = modelName;
         this.manufacturer = manufacturer;
         this.type = type;
@@ -62,7 +74,7 @@ public class AircraftModel implements AggregateRoot<Long> {
         this.wingArea = wingArea;
         this.dragCoefficient = dragCoefficient;
         this.liftCoefficient = liftCoefficient;
-        this.certifiedEngines = certifiedEngines;
+        this.certifiedEngines = new HashSet<>(certifiedEngines);
     }
 
     @Override
