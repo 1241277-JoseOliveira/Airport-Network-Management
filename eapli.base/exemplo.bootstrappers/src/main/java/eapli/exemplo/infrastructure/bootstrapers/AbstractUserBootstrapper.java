@@ -55,9 +55,8 @@ public class AbstractUserBootstrapper {
                                       final String lastName, final String email, final Set<Role> roles) {
         SystemUser u = null;
         try {
-            // Adicionamos um telefone fictício aqui: "999999999"
-            eapli.exemplo.usermanagement.domain.AlSafeUser novo = userController.addUser(username, password, firstName, lastName, email, "999999999", roles);
-            u = novo.user();
+            // Alterado para invocar os 6 parâmetros corretos que o teu Controller aceita!
+            u = userController.addUser(username, password, firstName, lastName, email, roles);
             LOGGER.debug("»»» %s", username);
         } catch (final IntegrityViolationException | ConcurrencyException e) {
             u = listUserController.find(Username.valueOf(username)).orElseThrow(() -> e);
