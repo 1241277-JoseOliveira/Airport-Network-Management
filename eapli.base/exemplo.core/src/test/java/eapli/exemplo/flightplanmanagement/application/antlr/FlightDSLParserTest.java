@@ -145,6 +145,34 @@ class FlightDSLParserTest {
         assertEquals(2, plan.legs().get(0).segments().get(0).altitudeSlots().size());
     }
 
+    @Test
+    void ensureAdvancedFlightProfileIsParsedCorrectly() throws Exception {
+        // Teste Sintático (Apenas garantir que o parser corre sem erros na nova gramática)
+        java.io.InputStream is = getClass().getResourceAsStream("/us083_advanced_flight_profile.txt");
+        assertNotNull(is, "Test file us083_advanced_flight_profile.txt not found");
+
+        org.antlr.v4.runtime.CharStream input = org.antlr.v4.runtime.CharStreams.fromStream(is);
+        FlightDSLLexer lexer = new FlightDSLLexer(input);
+        
+        // Vamos usar o nosso custom listener para capturar erros sintáticos
+        FlightDSLErrorListener errorListener = new FlightDSLErrorListener();
+        
+        lexer.removeErrorListeners();
+        lexer.addErrorListener(errorListener);
+        
+        CommonTokenStream tokens = new CommonTokenStream(lexer);
+        FlightDSLParser parser = new FlightDSLParser(tokens);
+        
+        parser.removeErrorListeners();
+        parser.addErrorListener(errorListener);
+        
+        // Iniciar parsing
+        parser.prog();
+        
+        // Asserção
+        assertFalse(errorListener.hasErrors(), "Grammar should parse the advanced flight profile without syntax errors");
+    }
+
     // ========================================================================
     // TESTES DE ERROS LÉXICOS (Caracteres não reconhecidos)
     // ========================================================================

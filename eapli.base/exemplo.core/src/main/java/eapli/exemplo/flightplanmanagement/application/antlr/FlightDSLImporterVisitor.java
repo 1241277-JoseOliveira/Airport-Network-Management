@@ -159,6 +159,37 @@ public class FlightDSLImporterVisitor extends FlightDSLBaseVisitor<FlightPlanBui
         } catch (IllegalArgumentException e) {
             addError(ctx, "Erro semântico no combustível: " + e.getMessage());
         }
+        
+        // Innovation: Extract unit if present
+        if (ctx.KG() != null) {
+            System.out.println("Fuel unit found: " + ctx.KG().getText());
+        }
+        return builder;
+    }
+
+    @Override
+    public FlightPlanBuilder visitFlightProfile(FlightDSLParser.FlightProfileContext ctx) {
+        System.out.println("Encontrado bloco FLIGHT_PROFILE!");
+        visitChildren(ctx);
+        return builder;
+    }
+
+    @Override
+    public FlightPlanBuilder visitClimbPhase(FlightDSLParser.ClimbPhaseContext ctx) {
+        System.out.println("CLIMB phase: ALTITUDE=" + ctx.alt.getText() + " SPEED=" + ctx.spd.getText());
+        return builder;
+    }
+
+    @Override
+    public FlightPlanBuilder visitCruisePhase(FlightDSLParser.CruisePhaseContext ctx) {
+        System.out.println("CRUISE phase: SPEED=" + ctx.spd.getText());
+        return builder;
+    }
+
+    @Override
+    public FlightPlanBuilder visitDescendPhase(FlightDSLParser.DescendPhaseContext ctx) {
+        String rateSign = ctx.sign != null ? ctx.sign.getText() : "";
+        System.out.println("DESCEND phase: ALTITUDE=" + ctx.alt.getText() + " SPEED=" + ctx.spd.getText() + " RATE=" + rateSign + ctx.rate.getText());
         return builder;
     }
 

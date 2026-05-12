@@ -74,6 +74,7 @@ leg
       departureTimeDecl
       arrivalTimeDecl
       fuelDecl
+      flightProfile?
       segment+
       END_LEG
     ;
@@ -111,7 +112,26 @@ arrivalTimeDecl
  * Exemplo: FUEL 5000.0
  */
 fuelDecl
-    : FUEL amount=REAL
+    : FUEL amount=REAL (KG)?
+    ;
+
+/**
+ * Perfil de voo (opcional) que detalha as fases de subida, cruzeiro e descida.
+ */
+flightProfile
+    : FLIGHT_PROFILE '{' climbPhase? cruisePhase? descendPhase? '}'
+    ;
+
+climbPhase
+    : CLIMB '{' ALTITUDE alt=INT M? SPEED spd=INT KNOTS? '}'
+    ;
+
+cruisePhase
+    : CRUISE '{' SPEED spd=INT KNOTS? '}'
+    ;
+
+descendPhase
+    : DESCEND '{' ALTITUDE alt=INT M? SPEED spd=INT KNOTS? RATE sign='-'? rate=INT M_S? '}'
     ;
 
 /**
@@ -189,6 +209,18 @@ START           : 'START' ;
 END             : 'END' ;
 ALTITUDE        : 'ALTITUDE' ;
 WIND            : 'WIND' ;
+FLIGHT_PROFILE  : 'FLIGHT_PROFILE' ;
+CLIMB           : 'CLIMB' ;
+CRUISE          : 'CRUISE' ;
+DESCEND         : 'DESCEND' ;
+RATE            : 'RATE' ;
+SPEED           : 'SPEED' ;
+
+// --- Unidades ---
+KG              : [kK][gG] ;
+M               : [mM] ;
+KNOTS           : [kK][nN][oO][tT][sS] ;
+M_S             : [mM]'/'[sS] ;
 
 // --- Literais Compostos ---
 
