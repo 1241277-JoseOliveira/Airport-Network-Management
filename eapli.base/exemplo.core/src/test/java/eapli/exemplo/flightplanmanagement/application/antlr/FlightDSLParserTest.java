@@ -65,6 +65,10 @@ class FlightDSLParserTest {
         FlightDSLImporterVisitor visitor = new FlightDSLImporterVisitor(airportRepository);
         FlightPlanBuilder builder = visitor.visit(tree);
 
+        if (visitor.hasSemanticErrors()) {
+            throw new IllegalArgumentException("Erros semânticos: " + String.join(", ", visitor.getSemanticErrors()));
+        }
+
         // 4. Construção do domínio
         return builder.build();
     }

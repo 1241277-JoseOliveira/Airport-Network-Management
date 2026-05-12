@@ -6,11 +6,14 @@ import eapli.exemplo.airportmanagement.repositories.AirportRepository;
 import eapli.exemplo.flightplanmanagement.antlr.FlightDSLBaseVisitor;
 import eapli.exemplo.flightplanmanagement.antlr.FlightDSLParser;
 import eapli.exemplo.flightplanmanagement.domain.*;
+import org.antlr.v4.runtime.ParserRuleContext;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Visitor para Análise Semântica da DSL de Planos de Voo.
@@ -26,9 +29,25 @@ public class FlightDSLImporterVisitor extends FlightDSLBaseVisitor<FlightPlanBui
     private final FlightPlanBuilder builder = new FlightPlanBuilder();
     private final AirportRepository airportRepository;
     private LocalDate globalDepartureDate;
+    
+    private final List<String> semanticErrors = new ArrayList<>();
 
     public FlightDSLImporterVisitor(final AirportRepository airportRepository) {
         this.airportRepository = airportRepository;
+    }
+
+    public List<String> getSemanticErrors() {
+        return semanticErrors;
+    }
+
+    public boolean hasSemanticErrors() {
+        return !semanticErrors.isEmpty();
+    }
+
+    private void addError(ParserRuleContext ctx, String message) {
+        int line = ctx.start.getLine();
+        int col = ctx.start.getCharPositionInLine();
+        semanticErrors.add(String.format("[Semantic Error] Line %d, Column %d: %s", line, col, message));
     }
 
     @Override
@@ -45,8 +64,7 @@ public class FlightDSLImporterVisitor extends FlightDSLBaseVisitor<FlightPlanBui
         try {
             builder.withFlightDesignator(new FlightDesignator(designatorText));
         } catch (IllegalArgumentException e) {
-            throw new IllegalArgumentException(
-                    "Erro semântico no designador de voo '" + designatorText + "': " + e.getMessage());
+            addError(ctx, "Erro semântico no designador de voo '" + designatorText + "': " + e.getMessage());
         }
         return builder;
     }
@@ -54,18 +72,18 @@ public class FlightDSLImporterVisitor extends FlightDSLBaseVisitor<FlightPlanBui
     @Override
     public FlightPlanBuilder visitDepartureDecl(FlightDSLParser.DepartureDeclContext ctx) {
         // Análise Semântica dependente do contexto: verificar aeroporto na BD
-        validarAeroportoExiste(ctx.airport.getText());
+        validarAeroportoExiste(ctx.airport.getText(), ctx);
         // Análise Semântica independente do contexto: parsing data/hora
-        this.globalDepartureDate = parseDateSemantic(ctx.date.getText());
-        parseTimeSemantic(ctx.time.getText());
+        this.globalDepartureDate = parseDateSemantic(ctx.date.getText(), ctx);
+        parseTimeSemantic(ctx.time.getText(), ctx);
         return builder;
     }
 
     @Override
     public FlightPlanBuilder visitArrivalDecl(FlightDSLParser.ArrivalDeclContext ctx) {
-        validarAeroportoExiste(ctx.airport.getText());
-        parseDateSemantic(ctx.date.getText());
-        parseTimeSemantic(ctx.time.getText());
+        validarAeroportoExiste(ctx.airport.getText(), ctx);
+        parseDateSemantic(ctx.date.getText(), ctx);
+        parseTimeSemantic(ctx.time.getText(), ctx);
         return builder;
     }
 
@@ -74,46 +92,62 @@ public class FlightDSLImporterVisitor extends FlightDSLBaseVisitor<FlightPlanBui
         // Aqui é feito o lookahead de tokens: o Parser já validou LEG INT ... END_LEG
         int legNumber = Integer.parseInt(ctx.number.getText());
         if (legNumber <= 0) {
-            throw new IllegalArgumentException(
-                    "Erro semântico: o número do leg deve ser > 0, mas foi: " + legNumber);
+            addError(ctx, "Erro semântico: o número do leg deve ser > 0, mas foi: " + legNumber);
+            return null; // Graceful degradation
         }
         builder.startLeg(legNumber);
         visitChildren(ctx);
-        builder.endLeg();
+        try {
+            builder.endLeg();
+        } catch (IllegalArgumentException e) {
+            // Ignorar erro em cascata: os elementos em falta já geraram erros semânticos
+        }
         return builder;
     }
 
     @Override
     public FlightPlanBuilder visitFromDecl(FlightDSLParser.FromDeclContext ctx) {
-        validarAeroportoExiste(ctx.airport.getText());
+        validarAeroportoExiste(ctx.airport.getText(), ctx);
         return builder;
     }
 
     @Override
     public FlightPlanBuilder visitToDecl(FlightDSLParser.ToDeclContext ctx) {
-        validarAeroportoExiste(ctx.airport.getText());
+        validarAeroportoExiste(ctx.airport.getText(), ctx);
         return builder;
     }
 
     @Override
     public FlightPlanBuilder visitDepartureTimeDecl(FlightDSLParser.DepartureTimeDeclContext ctx) {
-        LocalTime time = parseTimeSemantic(ctx.time.getText());
-        LocalDateTime dateTime = LocalDateTime.of(globalDepartureDate, time);
-        // Obter aeroporto FROM do contexto pai (leg)
-        FlightDSLParser.LegContext legCtx = (FlightDSLParser.LegContext) ctx.getParent();
-        IataCode airport = new IataCode(legCtx.fromDecl().airport.getText());
-        builder.withLegDeparture(airport, dateTime);
+        LocalTime time = parseTimeSemantic(ctx.time.getText(), ctx);
+        if (time != null && globalDepartureDate != null) {
+            LocalDateTime dateTime = LocalDateTime.of(globalDepartureDate, time);
+            // Obter aeroporto FROM do contexto pai (leg)
+            FlightDSLParser.LegContext legCtx = (FlightDSLParser.LegContext) ctx.getParent();
+            try {
+                IataCode airport = new IataCode(legCtx.fromDecl().airport.getText());
+                builder.withLegDeparture(airport, dateTime);
+            } catch (Exception e) {
+                // Ignore se falhar, o erro já foi apanhado em visitFromDecl
+            }
+        }
         return builder;
     }
 
     @Override
     public FlightPlanBuilder visitArrivalTimeDecl(FlightDSLParser.ArrivalTimeDeclContext ctx) {
-        LocalTime time = parseTimeSemantic(ctx.time.getText());
-        LocalDateTime dateTime = LocalDateTime.of(globalDepartureDate, time);
-        // Obter aeroporto TO do contexto pai (leg)
-        FlightDSLParser.LegContext legCtx = (FlightDSLParser.LegContext) ctx.getParent();
-        IataCode airport = new IataCode(legCtx.toDecl().airport.getText());
-        builder.withLegArrival(airport, dateTime);
+        LocalTime time = parseTimeSemantic(ctx.time.getText(), ctx);
+        if (time != null && globalDepartureDate != null) {
+            LocalDateTime dateTime = LocalDateTime.of(globalDepartureDate, time);
+            // Obter aeroporto TO do contexto pai (leg)
+            FlightDSLParser.LegContext legCtx = (FlightDSLParser.LegContext) ctx.getParent();
+            try {
+                IataCode airport = new IataCode(legCtx.toDecl().airport.getText());
+                builder.withLegArrival(airport, dateTime);
+            } catch (Exception e) {
+                // Ignore
+            }
+        }
         return builder;
     }
 
@@ -123,7 +157,7 @@ public class FlightDSLImporterVisitor extends FlightDSLBaseVisitor<FlightPlanBui
         try {
             builder.withLegFuel(new FuelLoad(amount));
         } catch (IllegalArgumentException e) {
-            throw new IllegalArgumentException("Erro semântico no combustível: " + e.getMessage());
+            addError(ctx, "Erro semântico no combustível: " + e.getMessage());
         }
         return builder;
     }
@@ -132,20 +166,30 @@ public class FlightDSLImporterVisitor extends FlightDSLBaseVisitor<FlightPlanBui
     public FlightPlanBuilder visitSegment(FlightDSLParser.SegmentContext ctx) {
         builder.startSegment();
         visitChildren(ctx);
-        builder.endSegment();
+        try {
+            builder.endSegment();
+        } catch (IllegalArgumentException e) {
+            // Ignorar erro em cascata
+        }
         return builder;
     }
 
     @Override
     public FlightPlanBuilder visitStartCoord(FlightDSLParser.StartCoordContext ctx) {
         // Implementação de atributos sintetizados durante a descida recursiva
-        builder.withSegmentStart(parseCoordinatesSemantic(ctx.lat.getText(), ctx.lon.getText()));
+        Coordinates coords = parseCoordinatesSemantic(ctx.lat.getText(), ctx.lon.getText(), ctx);
+        if (coords != null) {
+            builder.withSegmentStart(coords);
+        }
         return builder;
     }
 
     @Override
     public FlightPlanBuilder visitEndCoord(FlightDSLParser.EndCoordContext ctx) {
-        builder.withSegmentEnd(parseCoordinatesSemantic(ctx.lat.getText(), ctx.lon.getText()));
+        Coordinates coords = parseCoordinatesSemantic(ctx.lat.getText(), ctx.lon.getText(), ctx);
+        if (coords != null) {
+            builder.withSegmentEnd(coords);
+        }
         return builder;
     }
 
@@ -155,7 +199,7 @@ public class FlightDSLImporterVisitor extends FlightDSLBaseVisitor<FlightPlanBui
         try {
             builder.addAltitudeSlot(new AltitudeSlot(level));
         } catch (IllegalArgumentException e) {
-            throw new IllegalArgumentException("Erro semântico na altitude: " + e.getMessage());
+            addError(ctx, "Erro semântico na altitude: " + e.getMessage());
         }
         return builder;
     }
@@ -167,7 +211,7 @@ public class FlightDSLImporterVisitor extends FlightDSLBaseVisitor<FlightPlanBui
         try {
             builder.withSegmentWind(new WindCondition(direction, speed));
         } catch (IllegalArgumentException e) {
-            throw new IllegalArgumentException("Erro semântico no vento: " + e.getMessage());
+            addError(ctx, "Erro semântico no vento: " + e.getMessage());
         }
         return builder;
     }
@@ -181,48 +225,47 @@ public class FlightDSLImporterVisitor extends FlightDSLBaseVisitor<FlightPlanBui
      * Verifica se o IataCode existe na BD. Esta validação não pode ser
      * expressa pela gramática (que apenas garante que o token é um ID).
      */
-    private IataCode validarAeroportoExiste(final String iataText) {
+    private IataCode validarAeroportoExiste(final String iataText, ParserRuleContext ctx) {
         IataCode iataCode;
         try {
             iataCode = new IataCode(iataText);
         } catch (IllegalArgumentException e) {
-            throw new IllegalArgumentException(
-                    "Erro semântico: '" + iataText + "' não é um código IATA válido — " + e.getMessage());
+            addError(ctx, "Erro semântico: '" + iataText + "' não é um código IATA válido — " + e.getMessage());
+            return null;
         }
         if (airportRepository.ofIdentity(iataCode).isEmpty()) {
-            throw new IllegalArgumentException(
-                    "Erro semântico (análise dependente do contexto): aeroporto '"
-                            + iataText + "' não existe na base de dados.");
+            addError(ctx, "Erro semântico (análise dependente do contexto): aeroporto '" + iataText + "' não existe na base de dados.");
+            return null;
         }
         return iataCode;
     }
 
-    private Coordinates parseCoordinatesSemantic(final String latText, final String lonText) {
+    private Coordinates parseCoordinatesSemantic(final String latText, final String lonText, ParserRuleContext ctx) {
         double lat = Double.parseDouble(latText);
         double lon = Double.parseDouble(lonText);
         try {
             return new Coordinates(lat, lon);
         } catch (IllegalArgumentException e) {
-            throw new IllegalArgumentException(
-                    "Erro semântico nas coordenadas (" + latText + ", " + lonText + "): " + e.getMessage());
+            addError(ctx, "Erro semântico nas coordenadas (" + latText + ", " + lonText + "): " + e.getMessage());
+            return null;
         }
     }
 
-    private LocalDate parseDateSemantic(final String dateText) {
+    private LocalDate parseDateSemantic(final String dateText, ParserRuleContext ctx) {
         try {
             return LocalDate.parse(dateText);
         } catch (DateTimeParseException e) {
-            throw new IllegalArgumentException(
-                    "Erro semântico: data inválida '" + dateText + "' — formato esperado: YYYY-MM-DD.");
+            addError(ctx, "Erro semântico: data inválida '" + dateText + "' — formato esperado: YYYY-MM-DD.");
+            return null;
         }
     }
 
-    private LocalTime parseTimeSemantic(final String timeText) {
+    private LocalTime parseTimeSemantic(final String timeText, ParserRuleContext ctx) {
         try {
             return LocalTime.parse(timeText);
         } catch (DateTimeParseException e) {
-            throw new IllegalArgumentException(
-                    "Erro semântico: hora inválida '" + timeText + "' — formato esperado: HH:MM.");
+            addError(ctx, "Erro semântico: hora inválida '" + timeText + "' — formato esperado: HH:MM.");
+            return null;
         }
     }
 }
