@@ -28,6 +28,7 @@ import eapli.exemplo.app.backoffice.console.presentation.aircraft.CreateAircraft
 import eapli.exemplo.app.backoffice.console.presentation.aircraft.AddAircraftUI;
 import eapli.exemplo.app.backoffice.console.presentation.aircraft.AddAircraftEngineModelUI;
 import eapli.exemplo.app.backoffice.console.presentation.airport.AddAirportAction;
+import eapli.exemplo.app.backoffice.console.presentation.aircontrolarea.RegisterAirControlAreaUI;
 import eapli.exemplo.app.backoffice.console.presentation.collaborator.AddCollaboratorUI;
 import eapli.exemplo.app.backoffice.console.presentation.company.RegisterAirTransportCompanyUI;
 import eapli.exemplo.app.backoffice.console.presentation.flightplan.ImportFlightPlanUI;
@@ -78,6 +79,7 @@ public class MainMenu extends AbstractUI {
     private static final int AIRCRAFT_OPTION = 6;
     private static final int FLIGHT_PLAN_OPTION = 7;
     private static final int COLLABORATOR_OPTION = 8;
+    private static final int AIR_CONTROL_AREA_OPTION = 9;
 
     private static final String SEPARATOR_LABEL = "--------------";
 
@@ -142,6 +144,9 @@ public class MainMenu extends AbstractUI {
 
             final var collaboratorMenu = buildCollaboratorMenu();
             mainMenu.addSubMenu(COLLABORATOR_OPTION, collaboratorMenu);
+
+            final var airControlAreaMenu = buildAirControlAreaMenu();
+            mainMenu.addSubMenu(AIR_CONTROL_AREA_OPTION, airControlAreaMenu);
         }
 
         if (authz.isAuthenticatedUserAuthorizedTo(AlSafeRoles.PILOT)) {
@@ -215,6 +220,13 @@ public class MainMenu extends AbstractUI {
     private Menu buildCollaboratorMenu() {
         final var menu = new Menu("Collaborators >");
         menu.addItem(1, "Registar Colaborador de Cliente", new AddCollaboratorUI()::show);
+        menu.addItem(EXIT_OPTION, RETURN_LABEL, Actions.SUCCESS);
+        return menu;
+    }
+
+    private Menu buildAirControlAreaMenu() {
+        final var menu = new Menu("Air Control Areas >");
+        menu.addItem(1, "Registar Air Control Area (US050)", new RegisterAirControlAreaUI()::show);
         menu.addItem(EXIT_OPTION, RETURN_LABEL, Actions.SUCCESS);
         return menu;
     }

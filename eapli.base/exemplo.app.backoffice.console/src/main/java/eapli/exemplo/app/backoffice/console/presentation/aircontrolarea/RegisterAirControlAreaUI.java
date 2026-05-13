@@ -1,46 +1,62 @@
 package eapli.exemplo.app.backoffice.console.presentation.aircontrolarea;
 
-import eapli.exemplo.aircontrolarea.domain.AirControlArea;
 import eapli.exemplo.aircontrolarea.application.RegisterAirControlAreaController;
+import eapli.exemplo.aircontrolarea.domain.AirControlArea;
 import eapli.exemplo.airportmanagement.domain.Coordinates;
+import eapli.framework.io.util.Console;
+import eapli.framework.presentation.console.AbstractUI;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Scanner;
 
-public class RegisterAirControlAreaUI {
-    public void run()
-    {
-        Scanner sc = new Scanner(System.in);
-        int id = ValidateTypes.CheckInt(sc, "Enter the air control area ID: ");
+/**
+ * UI de consola para o caso de uso US050 — Registar uma Air Control Area.
+ * Estende {@link AbstractUI} e usa exclusivamente os utilitários {@link Console}
+ * da framework EAPLI (sem java.util.Scanner).
+ */
+public class RegisterAirControlAreaUI extends AbstractUI {
 
-        System.out.print("Enter the air control area code: ");
-        String code = sc.next();
+    private final RegisterAirControlAreaController controller = new RegisterAirControlAreaController();
 
-        int numCoords;
-        do{
-            numCoords = ValidateTypes.CheckInt(sc, "Enter the number of coordinates for the Geographic Boundaries: ");
-            if(numCoords < 3)
-                System.out.println("A valid boundary must have at least 3 coordinates!");
+    @Override
+    protected boolean doShow() {
+        try {
+            final String code = Console.readLine("Código da Área (ex: EUR01): ");
 
-        }while(numCoords < 3);
-        List<Coordinates> coordinates = new ArrayList<>();
+            int numCoords;
+            do {
+                numCoords = Console.readInteger("Número de vértices da fronteira (mínimo 3): ");
+                if (numCoords < 3) {
+                    System.out.println("Uma fronteira válida tem de ter pelo menos 3 vértices!");
+                }
+            } while (numCoords < 3);
 
-        for(int i = 0; i < numCoords; i++)
-        {
-            double lat = ValidateTypes.CheckDouble(sc, "Insert latitude of coordinate " + (i+1) + ": ");
-            double lon = ValidateTypes.CheckDouble(sc, "Insert longitude of coordinate " + (i+1) + ": ");
+            final List<Coordinates> vertices = new ArrayList<>();
+            for (int i = 0; i < numCoords; i++) {
+                System.out.println("--- Vértice " + (i + 1) + " ---");
+                final double lat = Console.readDouble("  Latitude: ");
+                final double lon = Console.readDouble("  Longitude: ");
+                vertices.add(new Coordinates(lat, lon));
+            }
 
-            Coordinates coordinates1 = new Coordinates(lat, lon);
-            coordinates.add(coordinates1);
+            final double fuelLitres = Console.readDouble("Reserva mínima de combustível (litros): ");
+
+            final AirControlArea area = controller.registerAirControlArea(code, vertices, fuelLitres);
+
+            System.out.println("\n✅ Air Control Area registada com sucesso!");
+            System.out.println("   Código: " + area.areaCode());
+            System.out.println("   Vértices: " + area.boundaryVertices().size());
+            System.out.println("   Combustível mínimo: " + area.minimumFuelReserve());
+
+        } catch (final IllegalArgumentException e) {
+            System.out.println("\n❌ ERRO: " + e.getMessage());
         }
 
-        double fuel = ValidateTypes.CheckDouble(sc, "Insert fuel capacity of the air control area: ");
+        return false;
+    }
 
-        AirControlArea airControlArea = new AirControlArea(id, code, coordinates, fuel);
-        RegisterAirControlAreaController controller = new RegisterAirControlAreaController();
-        controller.ResgisterAirControlArea(airControlArea);
-
-        System.out.println("\nAir Control Area registered successfully!\n\n");
+    @Override
+    public String headline() {
+        return "Registar Air Control Area (US050)";
     }
 }

@@ -24,6 +24,7 @@ import eapli.exemplo.Application;
 import eapli.exemplo.aircraftmanagement.repositories.AircraftModelRepository;
 import eapli.exemplo.aircraftmanagement.repositories.AircraftEngineModelRepository;
 import eapli.exemplo.aircraftmanagement.repositories.AircraftRepository;
+import eapli.exemplo.aircontrolarea.repositories.AirControlAreaRepository;
 import eapli.exemplo.airportmanagement.repositories.AirportRepository;
 import eapli.exemplo.collaboratormanagement.repositories.CollaboratorRepository;
 import eapli.exemplo.companymanagement.repositories.AirTransportCompanyRepository;
@@ -125,5 +126,10 @@ public class JpaRepositoryFactory implements RepositoryFactory {
     @Override
     public AirTransportCompanyRepository airTransportCompanies() {
         return null;
+    }
+
+    @Override
+    public AirControlAreaRepository airControlAreas() {
+        return new JpaAirControlAreaRepository();
     }
 }
