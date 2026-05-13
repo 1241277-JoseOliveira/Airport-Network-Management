@@ -37,11 +37,18 @@ import eapli.framework.infrastructure.authz.domain.repositories.UserRepository;
 @UseCaseController
 public class ActivateUserController {
 
-    private final AuthorizationService authz = AuthzRegistry.authorizationService();
-    
-    // Fábricas de Infraestrutura: O Controller nunca instancia repositórios diretamente.
-    // Usa a RepositoryFactory para obter a instância abstrata do repositório, mantendo agnóstico à BD.
-    private final UserRepository userRepository = PersistenceContext.repositories().users();
+    private final AuthorizationService authz;
+    private final UserRepository userRepository;
+
+    public ActivateUserController() {
+        this.authz = AuthzRegistry.authorizationService();
+        this.userRepository = PersistenceContext.repositories().users();
+    }
+
+    public ActivateUserController(final AuthorizationService authz, final UserRepository userRepository) {
+        this.authz = authz;
+        this.userRepository = userRepository;
+    }
 
     public Iterable<SystemUser> deactivatedUsers() {
         // Segurança Primeiro: Primeira instrução garante acesso apenas a Administradores (e Power Users)
