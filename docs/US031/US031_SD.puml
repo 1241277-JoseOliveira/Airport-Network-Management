@@ -1,0 +1,47 @@
+@startuml
+autonumber
+actor "Administrator" as ADMIN
+participant "AddUserUI" as UI
+participant "AddUserController" as CTRL
+participant "AuthzRegistry" as AUTHZ
+participant "UserManagementService" as UMS
+participant "SystemUserBuilder" as BUILDER
+database "UserRepository" as REPO
+
+ADMIN -> UI : Pede para registar utilizador
+activate UI
+UI -> CTRL : create()
+UI --> ADMIN : Solicita dados (email, password, nome, telefone, role)
+ADMIN -> UI : Insere os dados solicitados
+UI -> CTRL : addUser(email, password, firstName, lastName, email, phone, roles)
+activate CTRL
+
+CTRL -> AUTHZ : ensureAuthenticatedUserHasAnyOf(AlSafeRoles.ADMIN)
+activate AUTHZ
+AUTHZ --> CTRL : ok
+deactivate AUTHZ
+
+CTRL -> UMS : registerNewUser(email, password, firstName, lastName, email, phone, roles)
+activate UMS
+
+UMS -> BUILDER : create()
+UMS -> BUILDER : with(email, password, firstName, lastName, phone).withRoles(roles)
+UMS -> BUILDER : build()
+activate BUILDER
+BUILDER --> UMS : SystemUser
+deactivate BUILDER
+
+UMS -> REPO : save(SystemUser)
+activate REPO
+REPO --> UMS : SystemUser
+deactivate REPO
+
+UMS --> CTRL : SystemUser
+deactivate UMS
+
+CTRL --> UI : SystemUser
+deactivate CTRL
+
+UI --> ADMIN : Informa do sucesso da operação
+deactivate UI
+@enduml
