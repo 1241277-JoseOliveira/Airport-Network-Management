@@ -1,0 +1,49 @@
+@startuml
+autonumber
+actor "Backoffice Operator" as BO
+participant "AddCollaboratorUI" as UI
+participant "AddCollaboratorController" as CTRL
+participant "ClientRepository" as CL_REPO
+participant "UserManagementService" as UMS
+participant "Collaborator" as COLLAB
+database "CollaboratorRepository" as REPO
+
+BO -> UI : Pede para adicionar colaborador de cliente
+activate UI
+UI -> CTRL : create()
+UI -> CTRL : getAvailableCustomers()
+activate CTRL
+CTRL -> CL_REPO : findAll()
+activate CL_REPO
+CL_REPO --> CTRL : List<Customer>
+deactivate CL_REPO
+CTRL --> UI : List<Customer>
+deactivate CTRL
+
+UI --> BO : Mostra clientes e pede dados do colaborador (nome, email)
+BO -> UI : Seleciona cliente e insere dados
+UI -> CTRL : addCollaborator(customer, firstName, lastName, email)
+activate CTRL
+
+CTRL -> CTRL : ensureAuthenticatedUserHasAnyOf(BACKOFFICE_OPERATOR)
+
+CTRL -> UMS : registerNewUser(email, generatedPassword, firstName, lastName, email, CUSTOMER_ROLE)
+activate UMS
+UMS --> CTRL : SystemUser
+deactivate UMS
+
+CTRL -> COLLAB : create(SystemUser, customer)
+activate COLLAB
+COLLAB --> CTRL : Collaborator
+deactivate COLLAB
+
+CTRL -> REPO : save(Collaborator)
+activate REPO
+REPO --> CTRL : Collaborator
+deactivate REPO
+
+CTRL --> UI : Collaborator
+deactivate CTRL
+UI --> BO : Informa registo bem-sucedido
+deactivate UI
+@enduml
