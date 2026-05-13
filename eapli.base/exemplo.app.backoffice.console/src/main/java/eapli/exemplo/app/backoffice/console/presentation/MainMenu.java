@@ -25,7 +25,8 @@ package eapli.exemplo.app.backoffice.console.presentation;
 
 import eapli.exemplo.Application;
 import eapli.exemplo.app.backoffice.console.presentation.aircraft.CreateAircraftModelUI;
-import eapli.exemplo.app.backoffice.console.presentation.aircraft.AddAircraftUI; // <-- IMPORT ADICIONADO AQUI
+import eapli.exemplo.app.backoffice.console.presentation.aircraft.AddAircraftUI;
+import eapli.exemplo.app.backoffice.console.presentation.aircraft.AddAircraftEngineModelUI;
 import eapli.exemplo.app.backoffice.console.presentation.airport.AddAirportAction;
 import eapli.exemplo.app.backoffice.console.presentation.collaborator.AddCollaboratorUI;
 import eapli.exemplo.app.backoffice.console.presentation.company.RegisterAirTransportCompanyUI;
@@ -199,6 +200,7 @@ public class MainMenu extends AbstractUI {
         final var menu = new Menu("Aircrafts >");
         menu.addItem(1, "Register Aircraft Model", new CreateAircraftModelUI()::show);
         menu.addItem(2, "Add Aircraft to Fleet", new AddAircraftUI()::show);
+        menu.addItem(3, "Register Aircraft Engine Model", new AddAircraftEngineModelUI()::show);
         menu.addItem(EXIT_OPTION, RETURN_LABEL, Actions.SUCCESS);
         return menu;
     }
