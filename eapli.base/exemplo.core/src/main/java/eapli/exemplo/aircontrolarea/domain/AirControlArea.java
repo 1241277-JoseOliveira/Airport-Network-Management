@@ -1,6 +1,7 @@
-package Domain;
+package eapli.exemplo.aircontrolarea.domain;
 
 import java.util.List;
+import eapli.exemplo.airportmanagement.domain.Coordinates;
 
 public class AirControlArea {
     private int id;

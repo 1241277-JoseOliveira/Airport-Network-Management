@@ -1,6 +1,6 @@
-package Repositories;
+package eapli.exemplo.aircontrolarea.repositories;
 
-import Domain.AirControlArea;
+import eapli.exemplo.aircontrolarea.domain.AirControlArea;
 
 import java.util.ArrayList;
 import java.util.List;
