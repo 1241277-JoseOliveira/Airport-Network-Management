@@ -1,6 +1,7 @@
 package eapli.exemplo.flightplanmanagement.application.antlr;
 
 import eapli.exemplo.airportmanagement.domain.*;
+import eapli.exemplo.aircontrolarea.domain.AreaCode;
 import eapli.exemplo.airportmanagement.repositories.AirportRepository;
 import eapli.exemplo.flightplanmanagement.antlr.FlightDSLLexer;
 import eapli.exemplo.flightplanmanagement.antlr.FlightDSLParser;
@@ -35,11 +36,10 @@ class FlightDSLParserTest {
     @BeforeEach
     void setUp() {
         airportRepository = Mockito.mock(AirportRepository.class);
-        // Criar um Airport real para evitar problemas de Mockito com JPA entities em Java 23
         Airport realAirport = new Airport(
                 new IataCode("OPO"), new IcaoCode("LPPR"),
                 new AirportLocation("Porto Airport", "Porto", new CountryCode("PT")),
-                new Coordinates(41.2370, -8.6700), 69.0, "LPPC");
+                new Coordinates(41.2370, -8.6700), new Elevation(69.0), new AreaCode("EUR02"));
         // Simular que todos os aeroportos existem na BD (para testes de parsing)
         when(airportRepository.ofIdentity(any(IataCode.class)))
                 .thenReturn(Optional.of(realAirport));

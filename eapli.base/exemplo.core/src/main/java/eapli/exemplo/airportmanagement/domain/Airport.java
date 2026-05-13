@@ -4,6 +4,7 @@ import eapli.framework.domain.model.AggregateRoot;
 import eapli.framework.domain.model.DomainEntities;
 import eapli.framework.validations.Preconditions;
 import jakarta.persistence.*;
+import eapli.exemplo.aircontrolarea.domain.AreaCode;
 
 @Entity
 @Table(uniqueConstraints = {
@@ -39,29 +40,31 @@ public class Airport implements AggregateRoot<IataCode> {
     })
     private Coordinates coordinates;
 
-    @Column(name = "elevation_meters", nullable = false)
-    private double elevationMeters;
+    @Embedded
+    @AttributeOverride(name = "meters", column = @Column(name = "elevation_meters", nullable = false))
+    private Elevation elevation;
 
-    // Referência a outro Agregado (AirControlArea) pelo seu ID, conforme DDD
-    @Column(name = "area_code", nullable = false)
-    private String areaCode;
+    @Embedded
+    @AttributeOverride(name = "code", column = @Column(name = "area_code", nullable = false))
+    private AreaCode areaCode;
 
     protected Airport() {
         // for ORM only
     }
 
     public Airport(IataCode iataCode, IcaoCode icaoCode, AirportLocation location,
-                   Coordinates coordinates, double elevationMeters, String areaCode) {
+                   Coordinates coordinates, Elevation elevation, AreaCode areaCode) {
         Preconditions.nonNull(iataCode, "O código IATA é obrigatório.");
         Preconditions.nonNull(icaoCode, "O código ICAO é obrigatório.");
         Preconditions.nonNull(location, "A localização é obrigatória.");
         Preconditions.nonNull(coordinates, "As coordenadas são obrigatórias.");
-        Preconditions.nonEmpty(areaCode, "O código da Air Control Area é obrigatório.");
+        Preconditions.nonNull(elevation, "A elevação é obrigatória.");
+        Preconditions.nonNull(areaCode, "O código da Área de Controlo Aéreo é obrigatório.");
         this.iataCode = iataCode;
         this.icaoCode = icaoCode;
         this.location = location;
         this.coordinates = coordinates;
-        this.elevationMeters = elevationMeters;
+        this.elevation = elevation;
         this.areaCode = areaCode;
     }
 
@@ -77,11 +80,11 @@ public class Airport implements AggregateRoot<IataCode> {
         return coordinates;
     }
 
-    public double elevationMeters() {
-        return elevationMeters;
+    public Elevation elevation() {
+        return elevation;
     }
 
-    public String areaCode() {
+    public AreaCode areaCode() {
         return areaCode;
     }
 

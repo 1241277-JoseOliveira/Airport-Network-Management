@@ -2,6 +2,8 @@ package eapli.exemplo.airportmanagement.application;
 
 import eapli.exemplo.airportmanagement.domain.*;
 import eapli.exemplo.airportmanagement.repositories.AirportRepository;
+import eapli.exemplo.aircontrolarea.domain.AirControlArea;
+import eapli.exemplo.aircontrolarea.repositories.AirControlAreaRepository;
 import eapli.exemplo.infrastructure.persistence.PersistenceContext;
 import eapli.exemplo.usermanagement.domain.AlSafeRoles;
 import eapli.framework.application.UseCaseController;
@@ -13,29 +15,27 @@ public class AddAirportController {
 
     private final AuthorizationService authz = AuthzRegistry.authorizationService();
     private final AirportRepository repository = PersistenceContext.repositories().airports();
+    private final AirControlAreaRepository airControlAreaRepository = PersistenceContext.repositories().airControlAreas();
+
+    public Iterable<AirControlArea> airControlAreas() {
+        return airControlAreaRepository.findAll();
+    }
 
     public Airport addAirport(String iata, String icao, String locationName, String town,
                               String country, double lat, double lon,
-                              double elevation, String areaCode) {
+                              double elevation, AirControlArea airControlArea) {
 
         authz.ensureAuthenticatedUserHasAnyOf(AlSafeRoles.BACKOFFICE_OPERATOR, AlSafeRoles.POWER_USER);
 
-        // Constrói os Value Objects
-        IataCode iataCode = new IataCode(iata);
-        IcaoCode icaoCode = new IcaoCode(icao);
-        CountryCode cCode = new CountryCode(country);
-        AirportLocation location = new AirportLocation(locationName, town, cCode);
-        Coordinates coords = new Coordinates(lat, lon);
-
-        // TODO: Validar que a AirControlArea com este areaCode existe (depende da US050)
-        // Quando a US050 estiver implementada, adicionar:
-        // AirControlAreaRepository areaRepo = PersistenceContext.repositories().airControlAreas();
-        // if (areaRepo.ofIdentity(new AreaCode(areaCode)).isEmpty()) {
-        //     throw new IllegalArgumentException("Air Control Area não encontrada: " + areaCode);
-        // }
-
-        // Cria a entidade
-        Airport newAirport = new Airport(iataCode, icaoCode, location, coords, elevation, areaCode);
+        // Builder validation and creation
+        final Airport newAirport = new AirportBuilder()
+                .withIataCode(iata)
+                .withIcaoCode(icao)
+                .withLocation(locationName, town, country)
+                .withCoordinates(lat, lon)
+                .withElevation(elevation)
+                .withAreaCode(airControlArea.areaCode())
+                .build();
 
         // Persiste
         return repository.save(newAirport);

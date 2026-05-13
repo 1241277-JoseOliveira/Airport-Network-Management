@@ -2,19 +2,17 @@ package eapli.exemplo.airportmanagement.domain;
 
 import static org.junit.Assert.*;
 import org.junit.Test;
+import eapli.exemplo.aircontrolarea.domain.AreaCode;
 
 public class AirportTest {
 
-    // === Helper methods ===
 
     private Airport buildValidAirport() {
         return new Airport(
                 new IataCode("OPO"),
                 new IcaoCode("LPPR"),
                 new AirportLocation("Francisco Sá Carneiro", "Porto", new CountryCode("PT")),
-                new Coordinates(41.2481, -8.6813),
-                69.0,
-                "EUR01"
+                new Coordinates(41.2481, -8.6813), new Elevation(69.0), new AreaCode("EUR01")
         );
     }
 
@@ -23,9 +21,7 @@ public class AirportTest {
                 new IataCode("LIS"),
                 new IcaoCode("LPPT"),
                 new AirportLocation("Humberto Delgado", "Lisboa", new CountryCode("PT")),
-                new Coordinates(38.7742, -9.1342),
-                114.0,
-                "EUR01"
+                new Coordinates(38.7742, -9.1342), new Elevation(114.0), new AreaCode("EUR02")
         );
     }
 
@@ -52,13 +48,24 @@ public class AirportTest {
     @Test
     public void ensureElevationIsStored() {
         final Airport airport = buildValidAirport();
-        assertEquals(69.0, airport.elevationMeters(), 0.0001);
+        assertEquals(69.0, airport.elevation().meters(), 0.0001);
     }
 
     @Test
-    public void ensureAreaCodeIsStored() {
+    public void ensureAreaIsStored() {
         final Airport airport = buildValidAirport();
-        assertEquals("EUR01", airport.areaCode());
+        assertNotNull(airport.areaCode());
+        assertEquals("EUR01", airport.areaCode().toString());
+    }
+
+    @Test
+    public void ensureAirportCanBeCreatedWithValidData() {
+        final Airport airport = buildValidAirport();
+        assertNotNull(airport);
+        assertEquals("OPO", airport.identity().toString());
+        assertEquals("LPPR", airport.icaoCode().toString());
+        assertEquals("Francisco Sá Carneiro", airport.location().airportName());
+        assertEquals(69.0, airport.elevation().meters(), 0.0001);
     }
 
     @Test
@@ -83,42 +90,42 @@ public class AirportTest {
     public void ensureAirportCannotHaveNullIataCode() {
         new Airport(null, new IcaoCode("LPPR"),
                 new AirportLocation("Airport", "Porto", new CountryCode("PT")),
-                new Coordinates(41.0, -8.0), 69.0, "EUR01");
+                new Coordinates(41.0, -8.0), new Elevation(69.0), new AreaCode("EUR01"));
     }
 
     @Test(expected = IllegalArgumentException.class)
     public void ensureAirportCannotHaveNullIcaoCode() {
         new Airport(new IataCode("OPO"), null,
                 new AirportLocation("Airport", "Porto", new CountryCode("PT")),
-                new Coordinates(41.0, -8.0), 69.0, "EUR01");
+                new Coordinates(41.0, -8.0), new Elevation(69.0), new AreaCode("EUR01"));
     }
 
     @Test(expected = IllegalArgumentException.class)
     public void ensureAirportCannotHaveNullLocation() {
         new Airport(new IataCode("OPO"), new IcaoCode("LPPR"),
                 null,
-                new Coordinates(41.0, -8.0), 69.0, "EUR01");
+                new Coordinates(41.0, -8.0), new Elevation(69.0), new AreaCode("EUR01"));
     }
 
     @Test(expected = IllegalArgumentException.class)
     public void ensureAirportCannotHaveNullCoordinates() {
         new Airport(new IataCode("OPO"), new IcaoCode("LPPR"),
                 new AirportLocation("Airport", "Porto", new CountryCode("PT")),
-                null, 69.0, "EUR01");
+                null, new Elevation(69.0), new AreaCode("EUR01"));
     }
 
     @Test(expected = IllegalArgumentException.class)
-    public void ensureAirportCannotHaveNullAreaCode() {
+    public void ensureAirportCannotHaveNullElevation() {
         new Airport(new IataCode("OPO"), new IcaoCode("LPPR"),
                 new AirportLocation("Airport", "Porto", new CountryCode("PT")),
-                new Coordinates(41.0, -8.0), 69.0, null);
+                new Coordinates(41.0, -8.0), null, new AreaCode("EUR01"));
     }
 
     @Test(expected = IllegalArgumentException.class)
-    public void ensureAirportCannotHaveEmptyAreaCode() {
+    public void ensureAirportCannotHaveNullAirControlArea() {
         new Airport(new IataCode("OPO"), new IcaoCode("LPPR"),
                 new AirportLocation("Airport", "Porto", new CountryCode("PT")),
-                new Coordinates(41.0, -8.0), 69.0, "");
+                new Coordinates(41.0, -8.0), new Elevation(69.0), null);
     }
 
     // === IDENTITY / SAME-AS ===
