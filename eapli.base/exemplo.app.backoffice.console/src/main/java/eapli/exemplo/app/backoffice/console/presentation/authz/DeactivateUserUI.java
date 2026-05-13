@@ -20,9 +20,6 @@
  */
 package eapli.exemplo.app.backoffice.console.presentation.authz;
 
-import java.util.ArrayList;
-import java.util.List;
-
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -30,8 +27,8 @@ import eapli.exemplo.usermanagement.application.DeactivateUserController;
 import eapli.framework.domain.repositories.ConcurrencyException;
 import eapli.framework.domain.repositories.IntegrityViolationException;
 import eapli.framework.infrastructure.authz.domain.model.SystemUser;
-import eapli.framework.io.util.Console;
 import eapli.framework.presentation.console.AbstractUI;
+import eapli.framework.presentation.console.SelectWidget;
 
 /**
  *
@@ -45,32 +42,27 @@ public class DeactivateUserUI extends AbstractUI {
 
     @Override
     protected boolean doShow() {
-        final List<SystemUser> list = new ArrayList<>();
         final Iterable<SystemUser> iterable = this.theController.activeUsers();
         if (!iterable.iterator().hasNext()) {
-            System.out.println("There is no registered User");
+            System.out.println("There is no active user.");
+            return true;
+        }
+
+        final SelectWidget<SystemUser> selector = new SelectWidget<>("Select user to deactivate:", iterable,
+                new SystemUserPrinter());
+        selector.show();
+        final SystemUser selectedUser = selector.selectedElement();
+
+        if (selectedUser == null) {
+            System.out.println("No user selected.");
         } else {
-            int cont = 1;
-            System.out.println("SELECT User to deactivate\n");
-            // FIXME use select widget, see, ChangeDishTypeUI
-            System.out.printf("%-6s%-10s%-30s%-30s%n", "Nº:", "Username", "Firstname", "Lastname");
-            for (final SystemUser user : iterable) {
-                list.add(user);
-                System.out.printf("%-6d%-10s%-30s%-30s%n", cont, user.username(), user.name().firstName(),
-                        user.name().lastName());
-                cont++;
-            }
-            final int option = Console.readInteger("Enter user nº to deactivate or 0 to finish ");
-            if (option == 0) {
-                System.out.println("No user selected");
-            } else {
-                try {
-                    this.theController.deactivateUser(list.get(option - 1));
-                } catch (IntegrityViolationException | ConcurrencyException ex) {
-                    LOGGER.error("Error performing the operation", ex);
-                    System.out.println(
-                            "Unfortunatelly there was an unexpected error in the application. Please try again and if the problem persists, contact your system admnistrator.");
-                }
+            try {
+                this.theController.deactivateUser(selectedUser);
+                System.out.println("User deactivated successfully.");
+            } catch (IntegrityViolationException | ConcurrencyException ex) {
+                LOGGER.error("Error performing the operation", ex);
+                System.out.println(
+                        "Unfortunately there was an unexpected error in the application. Please try again and if the problem persists, contact your system administrator.");
             }
         }
         return true;
