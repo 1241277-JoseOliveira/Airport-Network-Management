@@ -21,6 +21,7 @@
 package eapli.exemplo.infrastructure.persistence;
 
 import eapli.exemplo.aircraftmanagement.repositories.AircraftModelRepository;
+import eapli.exemplo.aircraftmanagement.repositories.AircraftEngineModelRepository;
 import eapli.exemplo.aircraftmanagement.repositories.AircraftRepository;
 import eapli.exemplo.airportmanagement.repositories.AirportRepository;
 import eapli.exemplo.collaboratormanagement.repositories.CollaboratorRepository;
@@ -112,6 +113,8 @@ public interface RepositoryFactory {
     AlSafeUserRepository alSafeUsers();
 
     AircraftModelRepository aircraftModels();
+
+    AircraftEngineModelRepository aircraftEngineModels();
 
     FlightPlanRepository flightPlans();
 

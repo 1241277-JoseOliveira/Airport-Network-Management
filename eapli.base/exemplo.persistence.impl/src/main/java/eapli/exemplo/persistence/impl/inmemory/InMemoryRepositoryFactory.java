@@ -117,6 +117,11 @@ public class InMemoryRepositoryFactory implements RepositoryFactory {
     }
 
     @Override
+    public eapli.exemplo.aircraftmanagement.repositories.AircraftEngineModelRepository aircraftEngineModels() {
+        return new InMemoryAircraftEngineModelRepository();
+    }
+
+    @Override
     public FlightPlanRepository flightPlans() {
         return new InMemoryFlightPlanRepository();
     }

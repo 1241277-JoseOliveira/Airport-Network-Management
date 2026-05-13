@@ -22,6 +22,7 @@ package eapli.exemplo.persistence.impl.jpa;
 
 import eapli.exemplo.Application;
 import eapli.exemplo.aircraftmanagement.repositories.AircraftModelRepository;
+import eapli.exemplo.aircraftmanagement.repositories.AircraftEngineModelRepository;
 import eapli.exemplo.aircraftmanagement.repositories.AircraftRepository;
 import eapli.exemplo.airportmanagement.repositories.AirportRepository;
 import eapli.exemplo.collaboratormanagement.repositories.CollaboratorRepository;
@@ -104,6 +105,9 @@ public class JpaRepositoryFactory implements RepositoryFactory {
 
     @Override
     public AircraftModelRepository aircraftModels() { return new JpaAircraftModelRepository(); }
+
+    @Override
+    public AircraftEngineModelRepository aircraftEngineModels() { return new JpaAircraftEngineModelRepository(Application.settings().getPersistenceUnitName()); }
 
     @Override
     public FlightPlanRepository flightPlans() { return new JpaFlightPlanRepository(); }
