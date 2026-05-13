@@ -1,0 +1,38 @@
+@startuml
+autonumber
+actor "Backoffice Operator" as BO
+participant "CreateAircraftModelUI" as UI
+participant "CreateAircraftModelController" as CTRL
+participant "AircraftModel" as DOMAIN
+database "AircraftModelRepository" as REPO
+
+BO -> UI : Inicia o registo de um Modelo de Avião
+activate UI
+UI -> CTRL : create()
+UI --> BO : Solicita os dados técnicos (Nome, Fabricante, MTOW, etc.) e lista de Motores
+BO -> UI : Insere a informação técnica
+UI -> CTRL : createAircraftModel(name, manufacturer, type, mtow, ..., engines)
+activate CTRL
+
+CTRL -> CTRL : ensureAuthenticatedUserHasAnyOf(BACKOFFICE_OPERATOR)
+
+CTRL -> DOMAIN : create(name, manufacturer, type, mtow, ..., engines)
+activate DOMAIN
+note right of DOMAIN
+  Validação de invariantes:
+  - Nome/Fabricante não vazios
+  - Pelo menos 1 motor certificado
+end note
+DOMAIN --> CTRL : AircraftModel
+deactivate DOMAIN
+
+CTRL -> REPO : save(AircraftModel)
+activate REPO
+REPO --> CTRL : AircraftModel
+deactivate REPO
+
+CTRL --> UI : AircraftModel
+deactivate CTRL
+UI --> BO : Apresenta mensagem de sucesso
+deactivate UI
+@enduml
