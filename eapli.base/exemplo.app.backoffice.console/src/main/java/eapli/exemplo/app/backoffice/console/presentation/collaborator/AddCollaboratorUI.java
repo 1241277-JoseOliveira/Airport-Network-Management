@@ -39,6 +39,13 @@ public class AddCollaboratorUI extends AbstractUI {
         try {
             controller.addCollaborator(username, password, firstName, lastName, email, employerId, type, position, clearanceDate);
             System.out.println("\nColaborador e Utilizador criados com sucesso!");
+        } catch (IllegalArgumentException e) {
+            String msg = e.getMessage();
+            if (msg == null) {
+                System.out.println("\nERRO: Dados de entrada inválidos. Certifique-se de que a password cumpre estritamente os requisitos (min 6 chars, 1 Maiúscula, 1 Número) e que não deixou campos obrigatórios vazios.");
+            } else {
+                System.out.println("\nERRO: " + msg);
+            }
         } catch (Exception e) {
             System.out.println("\nERRO ao criar colaborador: " + e.getMessage());
         }
