@@ -23,12 +23,14 @@
  */
 package eapli.exemplo.usermanagement.application;
 
+import eapli.exemplo.infrastructure.persistence.PersistenceContext;
 import eapli.exemplo.usermanagement.domain.AlSafeRoles;
 import eapli.framework.application.UseCaseController;
 import eapli.framework.infrastructure.authz.application.AuthorizationService;
 import eapli.framework.infrastructure.authz.application.AuthzRegistry;
-import eapli.framework.infrastructure.authz.application.UserManagementService;
 import eapli.framework.infrastructure.authz.domain.model.SystemUser;
+import eapli.framework.infrastructure.authz.domain.repositories.UserRepository;
+import eapli.framework.time.util.CurrentTimeCalendars;
 
 /**
  *
@@ -38,17 +40,29 @@ import eapli.framework.infrastructure.authz.domain.model.SystemUser;
 public class DeactivateUserController {
 
     private final AuthorizationService authz = AuthzRegistry.authorizationService();
-    private final UserManagementService userSvc = AuthzRegistry.userService();
+    
+    // Fábricas de Infraestrutura: O Controller nunca instancia repositórios diretamente.
+    // Usa a RepositoryFactory para obter a instância abstrata do repositório, mantendo agnóstico à BD.
+    private final UserRepository userRepository = PersistenceContext.repositories().users();
 
     public Iterable<SystemUser> activeUsers() {
+        // Segurança Primeiro: Primeira instrução garante acesso apenas a Administradores (e Power Users)
         authz.ensureAuthenticatedUserHasAnyOf(AlSafeRoles.POWER_USER, AlSafeRoles.ADMIN);
 
-        return userSvc.activeUsers();
+        // Retorna a lista de utilizadores filtrada a partir do repositório
+        return userRepository.findByActive(true);
     }
 
     public SystemUser deactivateUser(final SystemUser user) {
         authz.ensureAuthenticatedUserHasAnyOf(AlSafeRoles.POWER_USER, AlSafeRoles.ADMIN);
 
-        return userSvc.deactivateUser(user);
+        // Lógica de Negócio Rica: O agregado SystemUser possui os métodos de negócio deactivate(),
+        // garantindo a consistência interna (ex. regista data e motivo). 
+        // Não utilizamos métodos setStatus() para evitar um modelo anémico.
+        user.deactivate(CurrentTimeCalendars.now());
+
+        // Regra 'One Use Case = One Aggregate':
+        // Apenas o estado de um único Agregado selecionado é modificado e persistido na transação
+        return userRepository.save(user);
     }
 }
