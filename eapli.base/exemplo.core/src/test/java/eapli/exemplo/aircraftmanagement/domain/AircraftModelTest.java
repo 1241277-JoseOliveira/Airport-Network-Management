@@ -1,6 +1,8 @@
 package eapli.exemplo.aircraftmanagement.domain;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
 import java.util.HashSet;
 import java.util.Set;
 
@@ -8,65 +10,79 @@ import static org.junit.jupiter.api.Assertions.*;
 
 public class AircraftModelTest {
 
-    private final String validName = "737 MAX 8";
-    private final String validManufacturer = "Boeing";
-    private final AircraftType validType = AircraftType.PASSENGER;
-    private final String validEngine = "CFM LEAP-1B";
+    private Set<String> validEngines;
 
-    private Set<String> getValidEngines() {
-        Set<String> engines = new HashSet<>();
-        engines.add(validEngine);
-        return engines;
-    }
-
-    // Método auxiliar para criar o avião. Ajusta os números caso o teu construtor peça outra ordem!
-    private AircraftModel buildModel(String name, String manufacturer, Set<String> engines) {
-        return new AircraftModel(
-                name, manufacturer, validType, "2x Turbofan",
-                41000.0, 82000.0, 20000.0, 12000.0,
-                850.0, 127.0, 0.02, 0.5, engines
-        );
+    @BeforeEach
+    void setUp() {
+        validEngines = new HashSet<>();
+        validEngines.add("Turbofan-X");
+        validEngines.add("GE90");
     }
 
     @Test
-    public void ensureAircraftModelMustHaveName() {
-        assertThrows(IllegalArgumentException.class, () ->
-                buildModel(null, validManufacturer, getValidEngines()));
-
-        assertThrows(IllegalArgumentException.class, () ->
-                buildModel("   ", validManufacturer, getValidEngines()));
-    }
-
-    @Test
-    public void ensureAircraftModelMustHaveManufacturer() {
-        assertThrows(IllegalArgumentException.class, () ->
-                buildModel(validName, null, getValidEngines()));
-    }
-
-    @Test
-    public void ensureAircraftModelMustHaveAtLeastOneEngine() {
-        // Regra da US055: Tem de ter pelo menos 1 motor!
-        Set<String> emptyEngines = new HashSet<>();
-        assertThrows(IllegalArgumentException.class, () ->
-                buildModel(validName, validManufacturer, emptyEngines));
-
-        assertThrows(IllegalArgumentException.class, () ->
-                buildModel(validName, validManufacturer, null));
-    }
-
-    @Test
-    public void ensureAircraftModelIsCreatedSuccessfully() {
-        AircraftModel model = buildModel(validName, validManufacturer, getValidEngines());
+    void ensureValidAircraftModelIsCreated() {
+        AircraftModel model = new AircraftModel("737 MAX", "Boeing", AircraftType.PASSENGER, "Turbofan",
+                41000.0, 82000.0, 25000.0, 12000.0, 850.0, 127.0, 0.02, 0.5, validEngines);
         assertNotNull(model);
     }
 
     @Test
-    public void ensureSameAsComparesNameAndManufacturer() {
-        AircraftModel model1 = buildModel(validName, validManufacturer, getValidEngines());
-        AircraftModel model2 = buildModel(validName, validManufacturer, getValidEngines());
-        AircraftModel model3 = buildModel("A320", "Airbus", getValidEngines());
+    void ensureModelNameCannotBeNullOrEmpty() {
+        assertThrows(IllegalArgumentException.class, () ->
+                new AircraftModel(null, "Boeing", AircraftType.PASSENGER, "Turbofan",
+                        41000.0, 82000.0, 25000.0, 12000.0, 850.0, 127.0, 0.02, 0.5, validEngines));
 
-        assertTrue(model1.sameAs(model2));
-        assertFalse(model1.sameAs(model3));
+        assertThrows(IllegalArgumentException.class, () ->
+                new AircraftModel("   ", "Boeing", AircraftType.PASSENGER, "Turbofan",
+                        41000.0, 82000.0, 25000.0, 12000.0, 850.0, 127.0, 0.02, 0.5, validEngines));
+    }
+
+    @Test
+    void ensureManufacturerCannotBeNullOrEmpty() {
+        assertThrows(IllegalArgumentException.class, () ->
+                new AircraftModel("737 MAX", null, AircraftType.PASSENGER, "Turbofan",
+                        41000.0, 82000.0, 25000.0, 12000.0, 850.0, 127.0, 0.02, 0.5, validEngines));
+
+        assertThrows(IllegalArgumentException.class, () ->
+                new AircraftModel("737 MAX", "  ", AircraftType.PASSENGER, "Turbofan",
+                        41000.0, 82000.0, 25000.0, 12000.0, 850.0, 127.0, 0.02, 0.5, validEngines));
+    }
+
+    @Test
+    void ensureEnginesCannotBeNullOrEmpty() {
+        assertThrows(IllegalArgumentException.class, () ->
+                new AircraftModel("737 MAX", "Boeing", AircraftType.PASSENGER, "Turbofan",
+                        41000.0, 82000.0, 25000.0, 12000.0, 850.0, 127.0, 0.02, 0.5, null));
+
+        assertThrows(IllegalArgumentException.class, () ->
+                new AircraftModel("737 MAX", "Boeing", AircraftType.PASSENGER, "Turbofan",
+                        41000.0, 82000.0, 25000.0, 12000.0, 850.0, 127.0, 0.02, 0.5, new HashSet<>()));
+    }
+
+    @Test
+    void ensureEngineIsCertifiedChecksCorrectly() {
+        AircraftModel model = new AircraftModel("737 MAX", "Boeing", AircraftType.PASSENGER, "Turbofan",
+                41000.0, 82000.0, 25000.0, 12000.0, 850.0, 127.0, 0.02, 0.5, validEngines);
+
+        assertTrue(model.isEngineCertified("GE90"), "O motor GE90 está na lista de certificados, deve dar true.");
+        assertFalse(model.isEngineCertified("Rolls-Royce"), "O motor Rolls-Royce não está na lista, deve dar false.");
+    }
+
+    @Test
+    void ensureSameAsComparesNameAndManufacturer() {
+        AircraftModel m1 = new AircraftModel("737 MAX", "Boeing", AircraftType.PASSENGER, "Turbofan", 41000.0, 82000.0, 25000.0, 12000.0, 850.0, 127.0, 0.02, 0.5, validEngines);
+        // m2 tem o mesmo nome e fabricante, mas pesos diferentes
+        AircraftModel m2 = new AircraftModel("737 MAX", "Boeing", AircraftType.CARGO, "Turbofan", 10.0, 20.0, 30.0, 40.0, 50.0, 60.0, 0.1, 0.2, validEngines);
+        // m3 tem nome diferente
+        AircraftModel m3 = new AircraftModel("A320", "Boeing", AircraftType.PASSENGER, "Turbofan", 41000.0, 82000.0, 25000.0, 12000.0, 850.0, 127.0, 0.02, 0.5, validEngines);
+        // m4 tem fabricante diferente
+        AircraftModel m4 = new AircraftModel("737 MAX", "Airbus", AircraftType.PASSENGER, "Turbofan", 41000.0, 82000.0, 25000.0, 12000.0, 850.0, 127.0, 0.02, 0.5, validEngines);
+
+        assertTrue(m1.sameAs(m1));
+        assertTrue(m1.sameAs(m2), "Mesmo nome e fabricante = mesma identidade de negócio.");
+        assertFalse(m1.sameAs(m3));
+        assertFalse(m1.sameAs(m4));
+        assertFalse(m1.sameAs(null));
+        assertFalse(m1.sameAs(new Object()));
     }
 }

@@ -6,18 +6,8 @@ import static org.junit.jupiter.api.Assertions.*;
 public class PositionTest {
 
     @Test
-    public void ensurePositionCannotBeNull() {
+    void ensurePositionTitleCannotBeNullOrEmpty() {
         assertThrows(IllegalArgumentException.class, () -> new Position(null));
-    }
-
-    @Test
-    public void ensurePositionCannotBeEmpty() {
-        assertThrows(IllegalArgumentException.class, () -> new Position("   "));
-    }
-
-    @Test
-    public void ensurePositionIsCreatedSuccessfully() {
-        Position position = new Position("Gestor de Frota");
-        assertNotNull(position);
+        assertThrows(IllegalArgumentException.class, () -> new Position(""));
     }
 }

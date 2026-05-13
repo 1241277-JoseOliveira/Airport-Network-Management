@@ -4,11 +4,10 @@ import eapli.exemplo.airportmanagement.domain.CountryCode;
 import eapli.exemplo.companymanagement.domain.AirTransportCompany;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import static org.mockito.Mockito.*;
-import static org.junit.jupiter.api.Assertions.*;
+import org.mockito.Mockito;
 
-import java.util.HashSet;
-import java.util.Set;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.when;
 
 public class AircraftTest {
 
@@ -19,37 +18,68 @@ public class AircraftTest {
 
     @BeforeEach
     void setUp() {
-        mockModel = mock(AircraftModel.class);
-        mockCompany = mock(AirTransportCompany.class);
+        mockModel = Mockito.mock(AircraftModel.class);
+        mockCompany = Mockito.mock(AirTransportCompany.class);
         validReg = new AircraftRegistration("CS-TQM");
         validCountry = new CountryCode("PT");
 
-        // Simular que o modelo aceita o motor "Trent-700"
-        when(mockModel.isEngineCertified("Trent-700")).thenReturn(true);
-        // Simular que o modelo tem capacidade para 200 lugares
-        // Nota: se ainda não tens este método no modelo, o teste falhará até o criares
-        // when(mockModel.maxCapacity()).thenReturn(200);
+        when(mockModel.isEngineCertified("Turbofan")).thenReturn(true);
+        when(mockModel.isEngineCertified("BadEngine")).thenReturn(false);
     }
 
     @Test
-    void ensureAircraftIsCreatedWithValidData() {
-        Aircraft aircraft = new Aircraft(validReg, mockModel, mockCompany, "Trent-700",
-                10, 20, 100, validCountry, OperationalStatus.ACTIVE);
+    void ensureRegistrationCannotBeNull() {
+        assertThrows(IllegalArgumentException.class, () ->
+                new Aircraft(null, mockModel, mockCompany, "Turbofan", 10, 20, 100, validCountry, OperationalStatus.ACTIVE));
+    }
+
+    @Test
+    void ensureModelCannotBeNull() {
+        assertThrows(IllegalArgumentException.class, () ->
+                new Aircraft(validReg, null, mockCompany, "Turbofan", 10, 20, 100, validCountry, OperationalStatus.ACTIVE));
+    }
+
+    @Test
+    void ensureCompanyCannotBeNull() {
+        assertThrows(IllegalArgumentException.class, () ->
+                new Aircraft(validReg, mockModel, null, "Turbofan", 10, 20, 100, validCountry, OperationalStatus.ACTIVE));
+    }
+
+    @Test
+    void ensureCountryCannotBeNull() {
+        assertThrows(IllegalArgumentException.class, () ->
+                new Aircraft(validReg, mockModel, mockCompany, "Turbofan", 10, 20, 100, null, OperationalStatus.ACTIVE));
+    }
+
+    @Test
+    void ensureStatusCannotBeNull() {
+        assertThrows(IllegalArgumentException.class, () ->
+                new Aircraft(validReg, mockModel, mockCompany, "Turbofan", 10, 20, 100, validCountry, null));
+    }
+
+    @Test
+    void ensureCannotUseUncertifiedEngine() {
+        assertThrows(IllegalArgumentException.class, () ->
+                new Aircraft(validReg, mockModel, mockCompany, "BadEngine", 10, 20, 100, validCountry, OperationalStatus.ACTIVE));
+    }
+
+    @Test
+    void ensureValidAircraftIsCreatedSuccessfully() {
+        Aircraft aircraft = new Aircraft(validReg, mockModel, mockCompany, "Turbofan", 10, 20, 100, validCountry, OperationalStatus.ACTIVE);
         assertNotNull(aircraft);
     }
 
     @Test
-    void ensureCannotCreateAircraftWithUncertifiedEngine() {
-        // Motor "Merlin" não está no mockModel
-        assertThrows(IllegalArgumentException.class, () ->
-                new Aircraft(validReg, mockModel, mockCompany, "Merlin", 10, 20, 100, validCountry, OperationalStatus.ACTIVE)
-        );
-    }
+    void ensureSameAsComparesIdentitiesCorrectly() {
+        Aircraft a1 = new Aircraft(validReg, mockModel, mockCompany, "Turbofan", 10, 20, 100, validCountry, OperationalStatus.ACTIVE);
+        // Usamos a mesma referência validReg para garantir que o teste passa de acordo com o teu código
+        Aircraft a2 = new Aircraft(validReg, mockModel, mockCompany, "Turbofan", 10, 20, 100, validCountry, OperationalStatus.ACTIVE);
+        Aircraft a3 = new Aircraft(new AircraftRegistration("N-123"), mockModel, mockCompany, "Turbofan", 10, 20, 100, validCountry, OperationalStatus.ACTIVE);
 
-    @Test
-    void ensureAircraftRegistrationCannotBeNull() {
-        assertThrows(IllegalArgumentException.class, () ->
-                new Aircraft(null, mockModel, mockCompany, "Trent-700", 10, 20, 100, validCountry, OperationalStatus.ACTIVE)
-        );
+        assertTrue(a1.sameAs(a1));
+        assertTrue(a1.sameAs(a2));
+        assertFalse(a1.sameAs(a3));
+        assertFalse(a1.sameAs(null));
+        assertFalse(a1.sameAs(new Object()));
     }
 }

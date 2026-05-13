@@ -1,54 +1,69 @@
 package eapli.exemplo.collaboratormanagement.domain;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import java.time.LocalDate;
+import org.mockito.Mockito;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 public class CollaboratorTest {
 
-    private final EmployerReference validEmployer = new EmployerReference("TAP", CustomerType.AIR_TRANSPORT_COMPANY);
-    private final Position validPosition = new Position("Piloto");
-    private final SecurityClearance validClearance = new SecurityClearance(LocalDate.now().plusYears(1));
-    private final String validUsername = "josesilva";
+    private EmployerReference mockEmployer;
+    private Position mockPosition;
+    private SecurityClearance mockClearance;
 
-    @Test
-    public void ensureCollaboratorMustHaveUsername() {
-        assertThrows(IllegalArgumentException.class, () ->
-                new Collaborator(null, validEmployer, validPosition, validClearance));
+    @BeforeEach
+    void setUp() {
+        // Mockamos as dependências para focar o teste a 100% no Collaborator
+        mockEmployer = Mockito.mock(EmployerReference.class);
+        mockPosition = Mockito.mock(Position.class);
+        mockClearance = Mockito.mock(SecurityClearance.class);
     }
 
     @Test
-    public void ensureCollaboratorMustHaveEmployer() {
-        assertThrows(IllegalArgumentException.class, () ->
-                new Collaborator(validUsername, null, validPosition, validClearance));
+    void ensureValidCollaboratorIsCreated() {
+        Collaborator collab = new Collaborator("user123", mockEmployer, mockPosition, mockClearance);
+        assertNotNull(collab);
     }
 
     @Test
-    public void ensureCollaboratorMustHavePosition() {
-        assertThrows(IllegalArgumentException.class, () ->
-                new Collaborator(validUsername, validEmployer, null, validClearance));
+    void ensureSystemUsernameCannotBeNull() {
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class, () ->
+                new Collaborator(null, mockEmployer, mockPosition, mockClearance));
+        assertEquals("Todos os dados do Colaborador são obrigatórios.", ex.getMessage());
     }
 
     @Test
-    public void ensureCollaboratorMustHaveClearance() {
-        assertThrows(IllegalArgumentException.class, () ->
-                new Collaborator(validUsername, validEmployer, validPosition, null));
+    void ensureEmployerCannotBeNull() {
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class, () ->
+                new Collaborator("user123", null, mockPosition, mockClearance));
+        assertEquals("Todos os dados do Colaborador são obrigatórios.", ex.getMessage());
     }
 
     @Test
-    public void ensureCollaboratorIsCreatedSuccessfully() {
-        Collaborator colab = new Collaborator(validUsername, validEmployer, validPosition, validClearance);
-        assertNotNull(colab);
+    void ensurePositionCannotBeNull() {
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class, () ->
+                new Collaborator("user123", mockEmployer, null, mockClearance));
+        assertEquals("Todos os dados do Colaborador são obrigatórios.", ex.getMessage());
     }
 
     @Test
-    public void ensureSameAsWorksCorrectly() {
-        Collaborator colab1 = new Collaborator("user1", validEmployer, validPosition, validClearance);
-        Collaborator colab2 = new Collaborator("user1", validEmployer, new Position("Outra Cena"), validClearance);
-        Collaborator colab3 = new Collaborator("user3", validEmployer, validPosition, validClearance);
+    void ensureClearanceCannotBeNull() {
+        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class, () ->
+                new Collaborator("user123", mockEmployer, mockPosition, null));
+        assertEquals("Todos os dados do Colaborador são obrigatórios.", ex.getMessage());
+    }
 
-        // Como a identidade do domínio é o systemUsername, o colab1 tem de ser igual ao colab2
-        assertTrue(colab1.sameAs(colab2));
-        assertFalse(colab1.sameAs(colab3));
+    @Test
+    void ensureSameAsComparesSystemUsernameCorrectly() {
+        Collaborator c1 = new Collaborator("user123", mockEmployer, mockPosition, mockClearance);
+        Collaborator c2 = new Collaborator("user123", mockEmployer, mockPosition, mockClearance);
+        Collaborator c3 = new Collaborator("user456", mockEmployer, mockPosition, mockClearance);
+
+        assertTrue(c1.sameAs(c1));
+        assertTrue(c1.sameAs(c2), "Colaboradores com o mesmo username do sistema são a mesma entidade (sameAs true).");
+        assertFalse(c1.sameAs(c3), "Colaboradores com usernames diferentes não devem ser a mesma entidade.");
+        assertFalse(c1.sameAs(null));
+        assertFalse(c1.sameAs(new Object()));
     }
 }
