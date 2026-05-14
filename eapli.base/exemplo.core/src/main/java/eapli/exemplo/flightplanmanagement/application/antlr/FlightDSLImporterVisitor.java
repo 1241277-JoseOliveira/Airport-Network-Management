@@ -68,10 +68,25 @@ public class FlightDSLImporterVisitor extends FlightDSLBaseVisitor<FlightPlanBui
         }
         
         if (ctx.flightTypeDecl() != null) {
-            if (ctx.flightTypeDecl().COMMERCIAL() != null) {
-                builder.withFlightType(FlightType.COMMERCIAL);
-            } else if (ctx.flightTypeDecl().CARGO() != null) {
-                builder.withFlightType(FlightType.CARGO);
+            var typeToken = ctx.flightTypeDecl().type;
+            if (typeToken != null) {
+                String typeText = typeToken.getText().toUpperCase();
+                try {
+                    builder.withFlightType(FlightType.valueOf(typeText));
+                } catch (IllegalArgumentException e) {
+                    addError(ctx.flightTypeDecl(), "Erro semântico: tipo de voo '" + typeText + "' não reconhecido. Tipos válidos: REGULAR, COMMERCIAL, CARGO.");
+                }
+            } else {
+                addError(ctx.flightTypeDecl(), "Erro semântico: valor do tipo de voo em falta após TYPE.");
+            }
+        }
+        
+        if (ctx.routeDecl() != null) {
+            String routeText = ctx.routeDecl().route.getText();
+            try {
+                builder.withRoute(new RouteDesignator(routeText));
+            } catch (IllegalArgumentException e) {
+                addError(ctx.routeDecl(), "Erro semântico na rota: " + e.getMessage());
             }
         }
         return builder;
@@ -241,10 +256,11 @@ public class FlightDSLImporterVisitor extends FlightDSLBaseVisitor<FlightPlanBui
     @Override
     public FlightPlanBuilder visitAltitudeSlot(FlightDSLParser.AltitudeSlotContext ctx) {
         int level = Integer.parseInt(ctx.level.getText());
+        int width = Integer.parseInt(ctx.width.getText());
         try {
-            builder.addAltitudeSlot(new AltitudeSlot(level));
+            builder.addAltitudeSlot(new AltitudeSlot(level, width));
         } catch (IllegalArgumentException e) {
-            addError(ctx, "Erro semântico na altitude: " + e.getMessage());
+            addError(ctx, "Erro semântico na altitude/largura: " + e.getMessage());
         }
         return builder;
     }

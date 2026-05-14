@@ -35,14 +35,22 @@ prog
  * Exemplo: FLIGHT TAP1234
  */
 flightHeader
-    : FLIGHT designator=ID flightTypeDecl?
+    : FLIGHT designator=ID flightTypeDecl routeDecl
     ;
 
 /**
- * Declaração opcional do tipo de voo.
+ * Declaração do tipo de voo (ex: TYPE regular).
+ * A validação das strings suportadas ocorre na árvore semântica em Java.
  */
 flightTypeDecl
-    : TYPE (COMMERCIAL | CARGO)
+    : TYPE type=ID
+    ;
+
+/**
+ * Declaração da Rota do Voo (ex: ROUTE TP12).
+ */
+routeDecl
+    : ROUTE route=ID
     ;
 
 /**
@@ -178,12 +186,12 @@ endCoord
     ;
 
 /**
- * Slot de altitude permitido no segmento (em pés).
+ * Slot de altitude permitido no segmento (em pés) e sua respetiva largura (width).
  * Pode haver vários slots por segmento.
- * Exemplo: ALTITUDE 35000
+ * Exemplo: ALTITUDE 35000 WIDTH 5000
  */
 altitudeSlot
-    : ALTITUDE level=INT
+    : ALTITUDE level=INT WIDTH width=INT
     ;
 
 /**
@@ -223,8 +231,8 @@ DESCEND         : 'DESCEND' ;
 RATE            : 'RATE' ;
 SPEED           : 'SPEED' ;
 TYPE            : 'TYPE' ;
-COMMERCIAL      : 'COMMERCIAL' ;
-CARGO           : 'CARGO' ;
+ROUTE           : 'ROUTE' ;
+WIDTH           : 'WIDTH' ;
 
 // --- Unidades ---
 KG              : [kK][gG] ;

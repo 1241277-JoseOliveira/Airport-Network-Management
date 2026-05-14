@@ -37,6 +37,8 @@ public class FlightDSLSemanticValidationTest {
         FlightDSLParser parser = new FlightDSLParser(new CommonTokenStream(lexer));
         FlightDSLParser.ProgContext tree = parser.prog();
 
+
+
         FlightDSLImporterVisitor visitor = new FlightDSLImporterVisitor(mockRepo);
 
         // Act

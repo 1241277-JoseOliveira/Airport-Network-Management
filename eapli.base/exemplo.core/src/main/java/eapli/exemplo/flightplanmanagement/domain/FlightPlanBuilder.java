@@ -24,6 +24,7 @@ public class FlightPlanBuilder {
 
     private FlightDesignator flightDesignator;
     private FlightType flightType = FlightType.UNKNOWN;
+    private RouteDesignator routeDesignator;
     
     private IataCode globalDepartureAirport;
     private IataCode globalArrivalAirport;
@@ -55,6 +56,11 @@ public class FlightPlanBuilder {
 
     public FlightPlanBuilder withFlightType(final FlightType type) {
         this.flightType = type;
+        return this;
+    }
+
+    public FlightPlanBuilder withRoute(final RouteDesignator route) {
+        this.routeDesignator = route;
         return this;
     }
 
@@ -171,6 +177,6 @@ public class FlightPlanBuilder {
      * @throws IllegalArgumentException se alguma invariante for violada
      */
     public FlightPlan build() {
-        return new FlightPlan(flightDesignator, flightType, globalDepartureAirport, globalArrivalAirport, legs);
+        return new FlightPlan(flightDesignator, flightType, routeDesignator, globalDepartureAirport, globalArrivalAirport, legs);
     }
 }

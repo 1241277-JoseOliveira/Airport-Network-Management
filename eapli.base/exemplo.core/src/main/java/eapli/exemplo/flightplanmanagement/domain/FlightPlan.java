@@ -53,6 +53,9 @@ public class FlightPlan implements AggregateRoot<Long> {
     @Column(name = "flight_type", nullable = false)
     private FlightType type;
 
+    @Embedded
+    private RouteDesignator route;
+
     @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
     @JoinColumn(name = "flight_plan_id")
     @OrderColumn(name = "leg_order")
@@ -74,11 +77,13 @@ public class FlightPlan implements AggregateRoot<Long> {
      */
     public FlightPlan(final FlightDesignator flightDesignator,
                       final FlightType flightType,
+                      final RouteDesignator route,
                       final IataCode globalDeparture,
                       final IataCode globalArrival,
                       final List<FlightLeg> legs) {
         Preconditions.nonNull(flightDesignator, "O designador de voo é obrigatório.");
         Preconditions.nonNull(flightType, "O tipo de voo é obrigatório.");
+        Preconditions.nonNull(route, "A rota do voo é obrigatória.");
         Preconditions.nonNull(legs, "A lista de legs é obrigatória.");
         Preconditions.ensure(!legs.isEmpty(), "O plano de voo deve ter pelo menos um leg.");
 
@@ -130,8 +135,13 @@ public class FlightPlan implements AggregateRoot<Long> {
 
         this.flightDesignator = flightDesignator;
         this.type = flightType;
+        this.route = route;
         this.status = FlightPlanStatus.DRAFT;
         this.legs = new ArrayList<>(legs);
+    }
+
+    public RouteDesignator route() {
+        return route;
     }
 
     public FlightType flightType() {

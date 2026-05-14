@@ -6,5 +6,6 @@ package eapli.exemplo.flightplanmanagement.domain;
 public enum FlightType {
     COMMERCIAL,
     CARGO,
+    REGULAR,
     UNKNOWN
 }

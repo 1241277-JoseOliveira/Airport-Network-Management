@@ -81,6 +81,8 @@ class FlightDSLParserTest {
     void ensureValidDSLProducesFlightPlan() {
         String dsl = """
                 FLIGHT TP1234
+                TYPE regular
+                ROUTE TP12
                 DEPARTURE OPO 2025-12-01 08:30
                 ARRIVAL LIS 2025-12-01 09:45
                 
@@ -93,7 +95,7 @@ class FlightDSLParserTest {
                   SEGMENT
                     START 41.2370 -8.6700
                     END 38.7813 -9.1359
-                    ALTITUDE 35000
+                    ALTITUDE 35000 WIDTH 5000
                     WIND 270 15.0
                   END_SEGMENT
                 END_LEG
@@ -112,6 +114,8 @@ class FlightDSLParserTest {
     void ensureMultiSegmentLegIsParsedCorrectly() {
         String dsl = """
                 FLIGHT BA25
+                TYPE regular
+                ROUTE BA25
                 DEPARTURE OPO 2025-12-01 08:00
                 ARRIVAL LIS 2025-12-01 10:00
                 
@@ -124,14 +128,14 @@ class FlightDSLParserTest {
                   SEGMENT
                     START 41.2370 -8.6700
                     END 40.0000 -8.0000
-                    ALTITUDE 35000
-                    ALTITUDE 36000
+                    ALTITUDE 35000 WIDTH 5000
+                    ALTITUDE 36000 WIDTH 5000
                     WIND 270 15.0
                   END_SEGMENT
                   SEGMENT
                     START 40.0000 -8.0000
                     END 38.7813 -9.1359
-                    ALTITUDE 35000
+                    ALTITUDE 35000 WIDTH 5000
                     WIND 250 12.5
                   END_SEGMENT
                 END_LEG
@@ -253,6 +257,8 @@ class FlightDSLParserTest {
 
         String dsl = """
                 FLIGHT TP1234
+                TYPE regular
+                ROUTE TP12
                 DEPARTURE XYZ 2025-12-01 08:30
                 ARRIVAL LIS 2025-12-01 09:30
                 LEG 1
@@ -264,7 +270,7 @@ class FlightDSLParserTest {
                   SEGMENT
                     START 41.0 -8.0
                     END 39.0 -9.0
-                    ALTITUDE 35000
+                    ALTITUDE 35000 WIDTH 5000
                     WIND 270 15.0
                   END_SEGMENT
                 END_LEG
@@ -277,6 +283,8 @@ class FlightDSLParserTest {
     void ensureSemanticErrorOnInvalidCoordinates() {
         String dsl = """
                 FLIGHT TP1234
+                TYPE regular
+                ROUTE TP12
                 DEPARTURE OPO 2025-12-01 08:30
                 ARRIVAL LIS 2025-12-01 09:30
                 LEG 1
@@ -288,7 +296,7 @@ class FlightDSLParserTest {
                   SEGMENT
                     START 91.0000 -8.0000
                     END 39.0000 -9.0000
-                    ALTITUDE 35000
+                    ALTITUDE 35000 WIDTH 5000
                     WIND 270 15.0
                   END_SEGMENT
                 END_LEG
@@ -304,6 +312,8 @@ class FlightDSLParserTest {
                 // Este é um comentário de linha
                 # Este também é um comentário
                 FLIGHT TP1234
+                TYPE regular
+                ROUTE TP12
                 DEPARTURE OPO 2025-12-01 08:30
                 ARRIVAL LIS 2025-12-01 09:45
                 
@@ -316,7 +326,7 @@ class FlightDSLParserTest {
                   SEGMENT
                     START 41.2370 -8.6700
                     END 38.7813 -9.1359
-                    ALTITUDE 35000
+                    ALTITUDE 35000 WIDTH 5000
                     WIND 270 15.0
                   END_SEGMENT
                 END_LEG

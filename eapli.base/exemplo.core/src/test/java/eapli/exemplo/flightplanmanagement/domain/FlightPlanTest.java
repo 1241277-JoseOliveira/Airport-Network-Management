@@ -21,7 +21,7 @@ class FlightPlanTest {
         return new FlightSegment(
                 new Coordinates(41.2370, -8.6700),
                 new Coordinates(38.7813, -9.1359),
-                List.of(new AltitudeSlot(35000)),
+                List.of(new AltitudeSlot(35000, 5000)),
                 new WindCondition(270, 15.0));
     }
 
@@ -67,12 +67,12 @@ class FlightPlanTest {
 
     @Test
     void ensureAltitudeSlotRejectsZero() {
-        assertThrows(IllegalArgumentException.class, () -> new AltitudeSlot(0));
+        assertThrows(IllegalArgumentException.class, () -> new AltitudeSlot(0, 5000));
     }
 
     @Test
     void ensureAltitudeSlotAcceptsPositive() {
-        AltitudeSlot slot = new AltitudeSlot(35000);
+        AltitudeSlot slot = new AltitudeSlot(35000, 5000);
         assertEquals(35000, slot.levelFeet());
     }
 
@@ -119,7 +119,14 @@ class FlightPlanTest {
                 LocalDateTime.of(2025, 12, 1, 8, 30),
                 LocalDateTime.of(2025, 12, 1, 9, 45));
 
-        FlightPlan plan = new FlightPlan(new FlightDesignator("TP1234"), FlightType.COMMERCIAL, null, null, List.of(leg));
+        FlightPlan plan = new FlightPlan(
+                new FlightDesignator("TAP1234"),
+                FlightType.COMMERCIAL,
+                new RouteDesignator("TP12"),
+                null,
+                null,
+                List.of(leg)
+        );
         assertNotNull(plan);
         assertEquals(FlightPlanStatus.DRAFT, plan.status());
         assertEquals(1, plan.legs().size());
@@ -128,21 +135,29 @@ class FlightPlanTest {
     @Test
     void ensureFlightPlanRejectsEmptyLegs() {
         assertThrows(IllegalArgumentException.class, () ->
-                new FlightPlan(new FlightDesignator("TP1234"), FlightType.COMMERCIAL, null, null, List.of()));
+                new FlightPlan(new FlightDesignator("TP1234"), FlightType.COMMERCIAL, new RouteDesignator("TP12"), null, null, List.of()));
     }
 
     @Test
     void ensureFlightPlanRejectsDiscontinuousAirports() {
-        // Leg 1: OPO -> LIS, Leg 2: FAO -> LIS (FAO != LIS — violação!)
         FlightLeg leg1 = criarLeg(1, "OPO", "LIS",
-                LocalDateTime.of(2025, 12, 1, 8, 0),
-                LocalDateTime.of(2025, 12, 1, 9, 0));
-        FlightLeg leg2 = criarLeg(2, "FAO", "LIS",
-                LocalDateTime.of(2025, 12, 1, 10, 0),
-                LocalDateTime.of(2025, 12, 1, 11, 0));
+                LocalDateTime.of(2024, 12, 1, 10, 0),
+                LocalDateTime.of(2024, 12, 1, 11, 0));
+        
+        FlightLeg leg2 = criarLeg(2, "FAO", "OPO",
+                LocalDateTime.of(2024, 12, 1, 12, 0),
+                LocalDateTime.of(2024, 12, 1, 13, 0));
 
-        assertThrows(IllegalArgumentException.class, () ->
-                new FlightPlan(new FlightDesignator("TP1234"), FlightType.COMMERCIAL, null, null, List.of(leg1, leg2)));
+        assertThrows(IllegalArgumentException.class, () -> {
+            new FlightPlan(
+                    new FlightDesignator("TAP1234"),
+                    FlightType.COMMERCIAL,
+                    new RouteDesignator("TP12"),
+                    null,
+                    null,
+                    List.of(leg1, leg2)
+            );
+        });
     }
 
     @Test
@@ -155,7 +170,7 @@ class FlightPlanTest {
                 LocalDateTime.of(2025, 12, 1, 10, 0),
                 LocalDateTime.of(2025, 12, 1, 11, 0));
 
-        FlightPlan plan = new FlightPlan(new FlightDesignator("TP1234"), FlightType.COMMERCIAL, null, null, List.of(leg1, leg2));
+        FlightPlan plan = new FlightPlan(new FlightDesignator("TP1234"), FlightType.COMMERCIAL, new RouteDesignator("TP12"), null, null, List.of(leg1, leg2));
         assertEquals(2, plan.legs().size());
     }
 
@@ -170,6 +185,6 @@ class FlightPlanTest {
                 LocalDateTime.of(2025, 12, 1, 11, 0));
 
         assertThrows(IllegalArgumentException.class, () ->
-                new FlightPlan(new FlightDesignator("TP1234"), FlightType.COMMERCIAL, null, null, List.of(leg1, leg2)));
+                new FlightPlan(new FlightDesignator("TP1234"), FlightType.COMMERCIAL, new RouteDesignator("TP12"), null, null, List.of(leg1, leg2)));
     }
 }
