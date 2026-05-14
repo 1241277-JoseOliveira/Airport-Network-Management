@@ -1,18 +1,18 @@
 /*
  * simulador.c
  *
- *   - Simulador_v1.xlsx: define as constantes físicas (ISA, TSFC, Thrust, Wing area,
- *                        pesos, timestep) e as fórmulas usadas por coluna:
- *                        densidade do ar, TAS, Lift, Drag, dW/dt, distância, altitude.
+ * - Simulador_v1.xlsx: define as constantes físicas (ISA, TSFC, Thrust, Wing area,
+ * pesos, timestep) e as fórmulas usadas por coluna:
+ * densidade do ar, TAS, Lift, Drag, dW/dt, distância, altitude.
  *
- *  SCOMP:
- *   - Processo pai   : lê posições via pipes, detecção de violações, relatório.
- *   - Processo filho : simula a física de um voo, envia FlightStatus pelo pipe.
- *   - Sinais         : SIGINT → paragem ordenada; SIGUSR1 → violação de proximidade.
- *   - select()       : leitura não-bloqueante dos pipes (sincronização).
+ * SCOMP:
+ * - Processo pai   : lê posições via pipes, detecção de violações, relatório.
+ * - Processo filho : simula a física de um voo, envia FlightStatus pelo pipe.
+ * - Sinais         : SIGINT → paragem ordenada; SIGUSR1 → violação de proximidade.
+ * - select()       : leitura não-bloqueante dos pipes (sincronização).
  *
  * Integração EAPLI/LPROG:
- *   - Leitura de planos de voo a partir de ficheiro CSV gerado pelo Java.
+ * - Leitura de planos de voo a partir de ficheiro CSV gerado pelo Java.
  *
  * Compilação: gcc -Wall -Wextra -o simulador simulador.c -lm
  */
@@ -35,6 +35,11 @@
 
 #define MAX_FLIGHTS 100
 #define MAX_SEGMENTS 20
+
+// --- US102 ---
+#define MAX_VIOLATIONS 3
+volatile sig_atomic_t terminate_flag = 0;
+// -------------------------------
 
 typedef struct {
     char type[32];      /* "Climb", "Cruise", "Descend" */
@@ -110,6 +115,21 @@ volatile sig_atomic_t g_violation  = 0;  /* flag: SIGUSR1 recebido            */
 
 static void handle_sigint(int sig)  { (void)sig; g_running = 0; }
 static void handle_sigusr1(int sig) { (void)sig; g_violation = 1; }
+
+// --- US102 (Handlers específicos do filho) ---
+static void handle_violation_child(int sig) {
+    (void)sig;
+    const char msg[] = "\n[VOO ALERT] SIGUSR1 recebido: Violação de proximidade! (Outros sinais bloqueados)\n";
+    write(STDOUT_FILENO, msg, sizeof(msg) - 1);
+}
+
+static void handle_termination_child(int sig) {
+    (void)sig;
+    const char msg[] = "\n[VOO] SIGTERM recebido. A abortar voo e iniciar cleanup...\n";
+    write(STDOUT_FILENO, msg, sizeof(msg) - 1);
+    terminate_flag = 1;
+}
+// ---------------------------------------------------------------
 
 
  // PARSING DO FICHEIRO CSV
@@ -248,11 +268,24 @@ static void execute_flight(FlightPlan *plan, int write_fd) {
     memset(&sa_int,  0, sizeof(sa_int));
     memset(&sa_usr1, 0, sizeof(sa_usr1));
     sa_int.sa_handler  = handle_sigint;
-    sa_usr1.sa_handler = handle_sigusr1;
+
+    // --- US102 ---
+    sa_usr1.sa_handler = handle_violation_child; // Usa o handler com printf seguro (write)
     sa_int.sa_flags    = SA_RESTART;
     sa_usr1.sa_flags   = SA_RESTART;
+    sigfillset(&sa_usr1.sa_mask); // Bloqueia todos os outros sinais enquanto trata SIGUSR1
+
     sigaction(SIGINT,  &sa_int,  NULL);
     sigaction(SIGUSR1, &sa_usr1, NULL);
+
+    // Preparar handler para SIGTERM (Early Termination)
+    struct sigaction sa_term;
+    memset(&sa_term, 0, sizeof(sa_term));
+    sa_term.sa_handler = handle_termination_child;
+    sa_term.sa_flags = 0;
+    sigemptyset(&sa_term.sa_mask);
+    sigaction(SIGTERM, &sa_term, NULL);
+    // -----------------------------
 
     FlightStatus s;
     memset(&s, 0, sizeof(s));
@@ -279,7 +312,8 @@ static void execute_flight(FlightPlan *plan, int write_fd) {
     int current_seg_idx = 0;
 
     /* --- LOOP PRINCIPAL DE SIMULAÇÃO --- */
-    while (g_running && s.remaining_fuel_kg > 0.0 && current_seg_idx < plan->num_segments) {
+    // --- US102: Adicionado !terminate_flag ---
+    while (g_running && !terminate_flag && s.remaining_fuel_kg > 0.0 && current_seg_idx < plan->num_segments) {
         if (g_violation) {
             g_violation = 0;
             printf("[Voo %d] AVISO: violação de segurança detectada!\n", plan->flight_id);
@@ -365,7 +399,7 @@ static void execute_flight(FlightPlan *plan, int write_fd) {
                 double ar   = ASPECT_RATIO;
                 double cd   = CD0 + cl*cl / (M_PI * ar * OSWALD_E);
                 double drag = 0.5 * rho * s.tas_ms * s.tas_ms * WING_AREA * cd;
-                
+
                 double horiz_v = sqrt(fmax(0.0, s.tas_ms*s.tas_ms - dh_dt*dh_dt));
                 dist_step  = horiz_v * TIMESTEP;
                 fuel_step  = fuel_flow_kgs(drag * 0.05) * TIMESTEP; /* Idle thrust */
@@ -403,8 +437,9 @@ static void execute_flight(FlightPlan *plan, int write_fd) {
         sleep(1);
     }
 
-fim_voo:
-    s.phase = 3; /* Concluído */
+    // --- US102 ---
+    s.phase = terminate_flag ? -2 : 3; /* Se terminou prematuramente por SIGTERM envia fase -2 (Abortado), se não envia 3 (Concluído) */
+    // -----------------------------
     write(write_fd, &s, sizeof(FlightStatus));
     close(write_fd);
 }
@@ -425,9 +460,9 @@ static double haversine_m(double lat1, double lon1, double lat2, double lon2) {
 static void check_violations(FlightStatus *statuses, pid_t *pids, int n,
                               int *violation_count) {
     for (int i = 0; i < n; i++) {
-        if (statuses[i].phase >= 3) continue;
+        if (statuses[i].phase >= 3 || statuses[i].phase < 0) continue; // Ignora se concluído ou abortado
         for (int j = i+1; j < n; j++) {
-            if (statuses[j].phase >= 3) continue;
+            if (statuses[j].phase >= 3 || statuses[j].phase < 0) continue;
             double hdist = haversine_m(statuses[i].latitude, statuses[i].longitude,
                                        statuses[j].latitude, statuses[j].longitude);
             double vdist = fabs(statuses[i].altitude_m - statuses[j].altitude_m);
@@ -569,7 +604,7 @@ int main(int argc, char *argv[]) {
     int    violation_ct = 0;
     time_t t_start      = time(NULL);
 
-    /*  Loop de recolha e sincronização  */
+    /* Loop de recolha e sincronização  */
     while (g_running && finished < num_flights) {
         fd_set read_fds;
         FD_ZERO(&read_fds);
@@ -609,16 +644,24 @@ int main(int argc, char *argv[]) {
                        s.ias_knots, s.tas_ms, s.remaining_fuel_kg);
                 fflush(stdout);
 
-                if (s.phase == 3) {
-                    printf("[Voo %d] ✓ Chegou ao destino. Combustível restante: %.1f kg\n\n",
-                           s.flight_id, s.remaining_fuel_kg);
+                // --- US102 (Verifica se foi concluído ou abortado precocemente) ---
+                if (s.phase == 3 || s.phase == -2) {
+                    if (s.phase == 3) {
+                        printf("[Voo %d] ✓ Chegou ao destino. Combustível restante: %.1f kg\n\n",
+                               s.flight_id, s.remaining_fuel_kg);
+                    } else {
+                        printf("[Voo %d] ⚠ Voo abortado de emergência devido a risco de colisão.\n\n",
+                               s.flight_id);
+                    }
                     close(fd[i][0]);
                     fd[i][0] = -1;
                     finished++;
                 }
+                // ----------------------------------------------------------------------------------
+
             } else if (n == 0) {
                 /* EOF — filho terminou sem enviar fase=3 (abortado)         */
-                if (current[i].phase != 3) {
+                if (current[i].phase != 3 && current[i].phase != -2) {
                     printf("[Voo %d] Processo filho terminou inesperadamente.\n",
                            plans[i].flight_id);
                 }
@@ -630,9 +673,19 @@ int main(int argc, char *argv[]) {
 
         /* Detecção de violações após cada ronda de leituras                */
         check_violations(current, pids, num_flights, &violation_ct);
+
+        // --- US102 (Terminação Antecipada) ---
+        if (violation_ct >= MAX_VIOLATIONS) {
+            printf("\n[SISTEMA] LIMITE DE VIOLAÇÕES EXCEDIDO (%d)! A abortar simulação ativamente...\n", MAX_VIOLATIONS);
+            for (int k = 0; k < num_flights; k++) {
+                if (fd[k][0] >= 0) kill(pids[k], SIGTERM); // Notifica filhos ativamente a voar
+            }
+            break; // O Pai sai do loop e avança para a espera e relatório
+        }
+        // -------------------------------------------------------
     }
 
-    /*  Encerramento ordenado */
+    /* Encerramento ordenado */
     printf("\n[Simulador] A encerrar simulação...\n");
 
     /* Se interrompido (Ctrl+C), enviar SIGTERM aos filhos que ainda correm  */
