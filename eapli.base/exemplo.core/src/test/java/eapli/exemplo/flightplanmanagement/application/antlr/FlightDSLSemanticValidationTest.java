@@ -48,7 +48,7 @@ public class FlightDSLSemanticValidationTest {
         assertTrue(visitor.hasSemanticErrors(), "Visitor should have semantic errors");
         List<String> errors = visitor.getSemanticErrors();
         
-        assertEquals(3, errors.size(), "Should have collected exactly 3 semantic errors");
+        assertEquals(4, errors.size(), "Should have collected exactly 4 semantic errors");
 
         // Verify that the error messages contain the line reference
         for (String error : errors) {

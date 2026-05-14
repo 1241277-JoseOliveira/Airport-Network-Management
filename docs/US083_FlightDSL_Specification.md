@@ -6,7 +6,7 @@ The Core Flight Domain Specific Language (DSL) is designed to facilitate the imp
 ## 2. Informal Lexical Specification
 The language's lexical elements define the fundamental building blocks (tokens) used to construct a flight plan.
 
-- **Keywords:** The language uses specific reserved words that dictate the structure of the flight plan. These keywords are treated as case-insensitive during processing. The current keywords are: `FLIGHT`, `DEPARTURE`, `ARRIVAL`, `LEG`, `END_LEG`, `FROM`, `TO`, `DEPARTURE_TIME`, `ARRIVAL_TIME`, `FUEL`, `SEGMENT`, `END_SEGMENT`, `START`, `END`, `ALTITUDE`, and `WIND`.
+- **Keywords:** The language uses specific reserved words that dictate the structure of the flight plan. These keywords are treated as case-insensitive during processing. The current keywords are: `FLIGHT`, `TYPE`, `COMMERCIAL`, `CARGO`, `DEPARTURE`, `ARRIVAL`, `LEG`, `END_LEG`, `FROM`, `TO`, `DEPARTURE_TIME`, `ARRIVAL_TIME`, `FUEL`, `SEGMENT`, `END_SEGMENT`, `START`, `END`, `ALTITUDE`, and `WIND`.
 - **Identifiers & Codes:** Identifiers (`ID`) are used for flight designators (e.g., `TP1234`), airport IATA/ICAO codes (e.g., `OPO`, `LIS`), and aircraft models. An identifier must begin with an alphabetic character (letter) followed by any sequence of letters or digits.
 - **Literals:** The language supports several precise data types:
   - **Date (`DATE`):** Represented in ISO 8601 format: `YYYY-MM-DD`.
@@ -18,7 +18,7 @@ The language's lexical elements define the fundamental building blocks (tokens) 
 ## 3. Informal Syntax Specification
 The DSL follows a strict top-down hierarchical structure to declare the flight parameters and its route segments.
 
-- **Flight Block:** The root structure of the program (`prog`). A valid flight plan consists of a flight header declaring the flight identifier, followed by a global departure declaration, a global arrival declaration, and one or more `Leg` blocks.
+- **Flight Block:** The root structure of the program (`prog`). A valid flight plan consists of a flight header declaring the flight identifier and an optional flight type (`TYPE COMMERCIAL` or `TYPE CARGO`), followed by a global departure declaration, a global arrival declaration, and one or more `Leg` blocks.
 - **Leg Block (`leg`):** Represents a specific flight leg (or trip) within the flight plan. It includes the departure airport (`FROM`), destination airport (`TO`), departure and arrival times (only time, no date), the planned fuel load (`FUEL`), and one or more `Segment` blocks defining the route. It must be explicitly closed with `END_LEG`.
 - **Segment Block (`segment`):** Represents a single route step within a leg. It contains a starting coordinate (`START` with latitude and longitude), an ending coordinate (`END` with latitude and longitude), one or more allowed altitude slots (`ALTITUDE` in feet), and the expected wind condition (`WIND` specifying direction in degrees and speed in knots). It must be explicitly closed with `END_SEGMENT`.
 
@@ -32,7 +32,7 @@ Below is a complete and valid example of a flight plan according to the DSL gram
 // Usado nos testes de integração do pipeline ANTLR4
 // Formato: FLIGHT → DEPARTURE → ARRIVAL → LEG(s) com SEGMENT(s)
 
-FLIGHT TP1234
+FLIGHT TP1234 TYPE COMMERCIAL
 DEPARTURE OPO 2025-12-01 08:30
 ARRIVAL LIS 2025-12-01 09:45
 

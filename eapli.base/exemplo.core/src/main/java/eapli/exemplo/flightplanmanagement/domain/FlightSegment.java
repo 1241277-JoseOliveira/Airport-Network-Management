@@ -62,6 +62,7 @@ public class FlightSegment {
                          final WindCondition windCondition) {
         Preconditions.nonNull(startCoordinates, "As coordenadas iniciais do segmento são obrigatórias.");
         Preconditions.nonNull(endCoordinates, "As coordenadas finais do segmento são obrigatórias.");
+        Preconditions.ensure(!startCoordinates.equals(endCoordinates), "As coordenadas de início e fim do segmento têm de ser diferentes.");
         Preconditions.nonNull(altitudeSlots, "A lista de altitude slots é obrigatória.");
         Preconditions.ensure(!altitudeSlots.isEmpty(), "O segmento deve ter pelo menos um altitude slot.");
         Preconditions.nonNull(windCondition, "A condição de vento do segmento é obrigatória.");

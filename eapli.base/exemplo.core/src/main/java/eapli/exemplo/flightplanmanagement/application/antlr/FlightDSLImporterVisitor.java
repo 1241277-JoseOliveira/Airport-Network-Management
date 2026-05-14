@@ -66,13 +66,24 @@ public class FlightDSLImporterVisitor extends FlightDSLBaseVisitor<FlightPlanBui
         } catch (IllegalArgumentException e) {
             addError(ctx, "Erro semântico no designador de voo '" + designatorText + "': " + e.getMessage());
         }
+        
+        if (ctx.flightTypeDecl() != null) {
+            if (ctx.flightTypeDecl().COMMERCIAL() != null) {
+                builder.withFlightType(FlightType.COMMERCIAL);
+            } else if (ctx.flightTypeDecl().CARGO() != null) {
+                builder.withFlightType(FlightType.CARGO);
+            }
+        }
         return builder;
     }
 
     @Override
     public FlightPlanBuilder visitDepartureDecl(FlightDSLParser.DepartureDeclContext ctx) {
         // Análise Semântica dependente do contexto: verificar aeroporto na BD
-        validarAeroportoExiste(ctx.airport.getText(), ctx);
+        IataCode airport = validarAeroportoExiste(ctx.airport.getText(), ctx);
+        if (airport != null) {
+            builder.withGlobalDeparture(airport);
+        }
         // Análise Semântica independente do contexto: parsing data/hora
         this.globalDepartureDate = parseDateSemantic(ctx.date.getText(), ctx);
         parseTimeSemantic(ctx.time.getText(), ctx);
@@ -81,7 +92,10 @@ public class FlightDSLImporterVisitor extends FlightDSLBaseVisitor<FlightPlanBui
 
     @Override
     public FlightPlanBuilder visitArrivalDecl(FlightDSLParser.ArrivalDeclContext ctx) {
-        validarAeroportoExiste(ctx.airport.getText(), ctx);
+        IataCode airport = validarAeroportoExiste(ctx.airport.getText(), ctx);
+        if (airport != null) {
+            builder.withGlobalArrival(airport);
+        }
         parseDateSemantic(ctx.date.getText(), ctx);
         parseTimeSemantic(ctx.time.getText(), ctx);
         return builder;
@@ -100,7 +114,7 @@ public class FlightDSLImporterVisitor extends FlightDSLBaseVisitor<FlightPlanBui
         try {
             builder.endLeg();
         } catch (IllegalArgumentException e) {
-            // Ignorar erro em cascata: os elementos em falta já geraram erros semânticos
+            addError(ctx, "Erro semântico na validação do leg: " + e.getMessage());
         }
         return builder;
     }
@@ -200,7 +214,7 @@ public class FlightDSLImporterVisitor extends FlightDSLBaseVisitor<FlightPlanBui
         try {
             builder.endSegment();
         } catch (IllegalArgumentException e) {
-            // Ignorar erro em cascata
+            addError(ctx, "Erro semântico na validação do segmento: " + e.getMessage());
         }
         return builder;
     }

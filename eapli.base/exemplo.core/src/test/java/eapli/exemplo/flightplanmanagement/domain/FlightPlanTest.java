@@ -119,7 +119,7 @@ class FlightPlanTest {
                 LocalDateTime.of(2025, 12, 1, 8, 30),
                 LocalDateTime.of(2025, 12, 1, 9, 45));
 
-        FlightPlan plan = new FlightPlan(new FlightDesignator("TP1234"), List.of(leg));
+        FlightPlan plan = new FlightPlan(new FlightDesignator("TP1234"), FlightType.COMMERCIAL, null, null, List.of(leg));
         assertNotNull(plan);
         assertEquals(FlightPlanStatus.DRAFT, plan.status());
         assertEquals(1, plan.legs().size());
@@ -128,7 +128,7 @@ class FlightPlanTest {
     @Test
     void ensureFlightPlanRejectsEmptyLegs() {
         assertThrows(IllegalArgumentException.class, () ->
-                new FlightPlan(new FlightDesignator("TP1234"), List.of()));
+                new FlightPlan(new FlightDesignator("TP1234"), FlightType.COMMERCIAL, null, null, List.of()));
     }
 
     @Test
@@ -142,7 +142,7 @@ class FlightPlanTest {
                 LocalDateTime.of(2025, 12, 1, 11, 0));
 
         assertThrows(IllegalArgumentException.class, () ->
-                new FlightPlan(new FlightDesignator("TP1234"), List.of(leg1, leg2)));
+                new FlightPlan(new FlightDesignator("TP1234"), FlightType.COMMERCIAL, null, null, List.of(leg1, leg2)));
     }
 
     @Test
@@ -155,7 +155,7 @@ class FlightPlanTest {
                 LocalDateTime.of(2025, 12, 1, 10, 0),
                 LocalDateTime.of(2025, 12, 1, 11, 0));
 
-        FlightPlan plan = new FlightPlan(new FlightDesignator("TP1234"), List.of(leg1, leg2));
+        FlightPlan plan = new FlightPlan(new FlightDesignator("TP1234"), FlightType.COMMERCIAL, null, null, List.of(leg1, leg2));
         assertEquals(2, plan.legs().size());
     }
 
@@ -170,6 +170,6 @@ class FlightPlanTest {
                 LocalDateTime.of(2025, 12, 1, 11, 0));
 
         assertThrows(IllegalArgumentException.class, () ->
-                new FlightPlan(new FlightDesignator("TP1234"), List.of(leg1, leg2)));
+                new FlightPlan(new FlightDesignator("TP1234"), FlightType.COMMERCIAL, null, null, List.of(leg1, leg2)));
     }
 }

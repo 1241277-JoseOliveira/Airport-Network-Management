@@ -6,7 +6,10 @@ import eapli.framework.validations.Preconditions;
 import jakarta.persistence.*;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import eapli.exemplo.airportmanagement.domain.IataCode;
 
 /**
  * Aggregate Root que representa um Plano de Voo.
@@ -46,6 +49,10 @@ public class FlightPlan implements AggregateRoot<Long> {
     @Column(name = "status", nullable = false)
     private FlightPlanStatus status;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "flight_type", nullable = false)
+    private FlightType type;
+
     @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
     @JoinColumn(name = "flight_plan_id")
     @OrderColumn(name = "leg_order")
@@ -66,10 +73,38 @@ public class FlightPlan implements AggregateRoot<Long> {
      * @param legs             lista ordenada de flight legs
      */
     public FlightPlan(final FlightDesignator flightDesignator,
+                      final FlightType flightType,
+                      final IataCode globalDeparture,
+                      final IataCode globalArrival,
                       final List<FlightLeg> legs) {
         Preconditions.nonNull(flightDesignator, "O designador de voo é obrigatório.");
+        Preconditions.nonNull(flightType, "O tipo de voo é obrigatório.");
         Preconditions.nonNull(legs, "A lista de legs é obrigatória.");
         Preconditions.ensure(!legs.isEmpty(), "O plano de voo deve ter pelo menos um leg.");
+
+        // Validação da invariante de coerência global (Origem/Destino globais face aos legs)
+        if (globalDeparture != null) {
+            Preconditions.ensure(globalDeparture.equals(legs.get(0).departure().airport()),
+                    "Coerência de rota inválida: O aeroporto global de partida não coincide com a origem do 1º leg.");
+        }
+        if (globalArrival != null) {
+            Preconditions.ensure(globalArrival.equals(legs.get(legs.size() - 1).arrival().airport()),
+                    "Coerência de rota inválida: O aeroporto global de chegada não coincide com o destino do último leg.");
+        }
+
+        // Validação de prevenção de ciclos (Aeroporto visitado mais do que uma vez)
+        Set<IataCode> visitedAirports = new HashSet<>();
+        for (FlightLeg leg : legs) {
+            if (!visitedAirports.add(leg.departure().airport())) {
+                throw new IllegalArgumentException("Coerência de rota inválida: O aeroporto "
+                        + leg.departure().airport() + " é visitado mais de uma vez.");
+            }
+        }
+        IataCode finalAirport = legs.get(legs.size() - 1).arrival().airport();
+        if (!visitedAirports.add(finalAirport)) {
+            throw new IllegalArgumentException("Coerência de rota inválida: O aeroporto "
+                    + finalAirport + " é visitado mais de uma vez.");
+        }
 
         // Validação da invariante de continuidade multi-leg
         // "the arrival airport of leg N must match the departure airport of leg N+1,
@@ -94,8 +129,13 @@ public class FlightPlan implements AggregateRoot<Long> {
         }
 
         this.flightDesignator = flightDesignator;
+        this.type = flightType;
         this.status = FlightPlanStatus.DRAFT;
         this.legs = new ArrayList<>(legs);
+    }
+
+    public FlightType flightType() {
+        return type;
     }
 
     public FlightDesignator flightDesignator() {

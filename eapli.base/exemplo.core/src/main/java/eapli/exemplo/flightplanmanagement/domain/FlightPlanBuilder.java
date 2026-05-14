@@ -23,6 +23,10 @@ import java.util.List;
 public class FlightPlanBuilder {
 
     private FlightDesignator flightDesignator;
+    private FlightType flightType = FlightType.UNKNOWN;
+    
+    private IataCode globalDepartureAirport;
+    private IataCode globalArrivalAirport;
 
     // Estado temporário para construção dos legs
     private final List<FlightLeg> legs = new ArrayList<>();
@@ -46,6 +50,21 @@ public class FlightPlanBuilder {
 
     public FlightPlanBuilder withFlightDesignator(final FlightDesignator designator) {
         this.flightDesignator = designator;
+        return this;
+    }
+
+    public FlightPlanBuilder withFlightType(final FlightType type) {
+        this.flightType = type;
+        return this;
+    }
+
+    public FlightPlanBuilder withGlobalDeparture(final IataCode airport) {
+        this.globalDepartureAirport = airport;
+        return this;
+    }
+
+    public FlightPlanBuilder withGlobalArrival(final IataCode airport) {
+        this.globalArrivalAirport = airport;
         return this;
     }
 
@@ -152,6 +171,6 @@ public class FlightPlanBuilder {
      * @throws IllegalArgumentException se alguma invariante for violada
      */
     public FlightPlan build() {
-        return new FlightPlan(flightDesignator, legs);
+        return new FlightPlan(flightDesignator, flightType, globalDepartureAirport, globalArrivalAirport, legs);
     }
 }

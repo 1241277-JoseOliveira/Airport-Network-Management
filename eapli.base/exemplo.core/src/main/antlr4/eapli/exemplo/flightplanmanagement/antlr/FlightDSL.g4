@@ -35,7 +35,14 @@ prog
  * Exemplo: FLIGHT TAP1234
  */
 flightHeader
-    : FLIGHT designator=ID
+    : FLIGHT designator=ID flightTypeDecl?
+    ;
+
+/**
+ * Declaração opcional do tipo de voo.
+ */
+flightTypeDecl
+    : TYPE (COMMERCIAL | CARGO)
     ;
 
 /**
@@ -215,6 +222,9 @@ CRUISE          : 'CRUISE' ;
 DESCEND         : 'DESCEND' ;
 RATE            : 'RATE' ;
 SPEED           : 'SPEED' ;
+TYPE            : 'TYPE' ;
+COMMERCIAL      : 'COMMERCIAL' ;
+CARGO           : 'CARGO' ;
 
 // --- Unidades ---
 KG              : [kK][gG] ;

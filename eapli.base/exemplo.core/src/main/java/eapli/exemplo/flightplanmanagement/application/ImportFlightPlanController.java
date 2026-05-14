@@ -5,6 +5,7 @@ import eapli.exemplo.flightplanmanagement.antlr.FlightDSLLexer;
 import eapli.exemplo.flightplanmanagement.antlr.FlightDSLParser;
 import eapli.exemplo.flightplanmanagement.application.antlr.FlightDSLImporterVisitor;
 import eapli.exemplo.flightplanmanagement.application.antlr.ThrowingErrorListener;
+import eapli.exemplo.flightplanmanagement.application.antlr.FlightDSLMetricsListener;
 import eapli.exemplo.flightplanmanagement.domain.FlightPlan;
 import eapli.exemplo.flightplanmanagement.domain.FlightPlanBuilder;
 import eapli.exemplo.flightplanmanagement.repositories.FlightPlanRepository;
@@ -17,6 +18,7 @@ import org.antlr.v4.runtime.CharStream;
 import org.antlr.v4.runtime.CharStreams;
 import org.antlr.v4.runtime.CommonTokenStream;
 import org.antlr.v4.runtime.tree.ParseTree;
+import org.antlr.v4.runtime.tree.ParseTreeWalker;
 
 import java.io.IOException;
 
@@ -101,6 +103,21 @@ public class ImportFlightPlanController {
         // ====================================================================
         FlightDSLImporterVisitor visitor = new FlightDSLImporterVisitor(airportRepository);
         FlightPlanBuilder builder = visitor.visit(tree);
+
+        // ====================================================================
+        // PASSO 3.5: INTEGRAÇÃO DO LISTENER (Requisito LPROG)
+        // Percorrer a Parse Tree com um Listener para extrair métricas.
+        // ====================================================================
+        ParseTreeWalker walker = new ParseTreeWalker();
+        FlightDSLMetricsListener metricsListener = new FlightDSLMetricsListener();
+        walker.walk(metricsListener, tree);
+        metricsListener.printMetrics();
+
+        // Validação de Erros Semânticos: Se existirem, abortar a importação
+        if (visitor.hasSemanticErrors()) {
+            String errorMessage = String.join("\n", visitor.getSemanticErrors());
+            throw new IllegalArgumentException("A importação falhou devido a erros semânticos:\n" + errorMessage);
+        }
 
         // ====================================================================
         // PASSO 4: INTEGRAÇÃO NO DOMÍNIO
