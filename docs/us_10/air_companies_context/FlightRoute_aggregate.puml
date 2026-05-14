@@ -25,7 +25,6 @@ title Flight Route Aggregate
 
 class FlightRoute <<root>> {
     - id : FlightRouteId
-    - name : FlightRouteName
     - companyId : AirTransportCompanyId
     - activeUntil : LocalDate
 }
@@ -38,6 +37,9 @@ class DestinationIataCode <<value>> {
     - value : String
 }
 
+class ActivePeriod <<value>> {
+        - activeUntil : LocalDate
+}
 
 class FlightRouteName <<value>> {
     - value : String
@@ -46,5 +48,7 @@ class FlightRouteName <<value>> {
 FlightRoute *--> "1" OriginIataCode
 FlightRoute *--> "1" DestinationIataCode
 FlightRoute *--> "1" FlightRouteName
+FlightRoute *--> "1" ActivePeriod
+
 
 @enduml

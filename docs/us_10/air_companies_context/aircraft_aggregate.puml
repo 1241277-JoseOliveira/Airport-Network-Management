@@ -25,13 +25,8 @@ title Aircraft Aggregate
 
 class Aircraft <<root>> {
     - id : AircraftId
-    - registration : Registration
     - company : AirTransportCompany
     - modelVariant : AircraftModelVariant
-    - cabinConfiguration : CabinConfiguration
-    - crewSize : CrewSize
-    - status : AircraftStatus
-    - registrationCountry : CountryCode
 }
 
 class Registration <<value>> {
