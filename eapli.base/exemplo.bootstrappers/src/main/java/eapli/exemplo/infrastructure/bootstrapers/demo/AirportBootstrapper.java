@@ -6,6 +6,9 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import eapli.exemplo.aircontrolarea.domain.AirControlArea;
 import eapli.exemplo.aircontrolarea.domain.AreaCode;
+import eapli.exemplo.airportmanagement.domain.Coordinates;
+import eapli.exemplo.aircontrolarea.application.RegisterAirControlAreaController;
+import java.util.Arrays;
 import java.util.Iterator;
 
 public class AirportBootstrapper implements Action {
@@ -18,8 +21,15 @@ public class AirportBootstrapper implements Action {
         try {
             Iterator<AirControlArea> it = controller.airControlAreas().iterator();
             if (!it.hasNext()) {
-                LOGGER.warn("-> Nenhuma AirControlArea encontrada. Impossível registar aeroportos no bootstrapper.");
-                return false;
+                LOGGER.info("-> Nenhuma AirControlArea encontrada. A criar 'EUR01' por defeito.");
+                RegisterAirControlAreaController areaController = new RegisterAirControlAreaController();
+                areaController.registerAirControlArea("EUR01", Arrays.asList(
+                        new Coordinates(30.0, -20.0),
+                        new Coordinates(50.0, -20.0),
+                        new Coordinates(50.0, 10.0),
+                        new Coordinates(30.0, 10.0)
+                ), 1000.0);
+                it = controller.airControlAreas().iterator();
             }
             AirControlArea eur01 = null;
             while(it.hasNext()) {
