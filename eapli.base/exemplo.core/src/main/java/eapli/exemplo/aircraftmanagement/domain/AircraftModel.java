@@ -47,6 +47,19 @@ public class AircraftModel implements AggregateRoot<Long> {
         return new HashSet<>(this.certifiedEngines);
     }
 
+    /**
+     * Certifies an additional engine model for this aircraft model.
+     */
+    public void certifyEngine(final String engineModelName) {
+        if (engineModelName == null || engineModelName.trim().isEmpty()) {
+            throw new IllegalArgumentException("O nome do modelo de motor não pode ser nulo ou vazio.");
+        }
+        if (this.certifiedEngines.contains(engineModelName)) {
+            throw new IllegalArgumentException("O motor '" + engineModelName + "' já está certificado para este modelo.");
+        }
+        this.certifiedEngines.add(engineModelName);
+    }
+
     protected AircraftModel() {
         // Construtor vazio para o JPA
     }
@@ -92,6 +105,14 @@ public class AircraftModel implements AggregateRoot<Long> {
         if (!(other instanceof AircraftModel)) return false;
         AircraftModel that = (AircraftModel) other;
         return this.modelName.equals(that.modelName) && this.manufacturer.equals(that.manufacturer);
+    }
+
+    public String modelName() {
+        return this.modelName;
+    }
+
+    public String manufacturer() {
+        return this.manufacturer;
     }
 
     @Override
