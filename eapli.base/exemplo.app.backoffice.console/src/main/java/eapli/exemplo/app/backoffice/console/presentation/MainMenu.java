@@ -31,6 +31,7 @@ import eapli.exemplo.app.backoffice.console.presentation.aircraft.AddAircraftEng
 import eapli.exemplo.app.backoffice.console.presentation.airport.AddAirportAction;
 import eapli.exemplo.app.backoffice.console.presentation.aircontrolarea.RegisterAirControlAreaUI;
 import eapli.exemplo.app.backoffice.console.presentation.collaborator.AddCollaboratorUI;
+import eapli.exemplo.app.backoffice.console.presentation.collaborator.DeactivateCustomerCollaboratorAction;
 import eapli.exemplo.app.backoffice.console.presentation.collaborator.ListCustomerCollaboratorsAction;
 import eapli.exemplo.app.backoffice.console.presentation.company.RegisterAirTransportCompanyUI;
 import eapli.exemplo.app.backoffice.console.presentation.flightplan.ImportFlightPlanUI;
@@ -227,6 +228,7 @@ public class MainMenu extends AbstractUI {
         final var menu = new Menu("Collaborators >");
         menu.addItem(1, "Registar Colaborador de Cliente", new AddCollaboratorUI()::show);
         menu.addItem(2, "List Customer's Collaborators (US062)", new ListCustomerCollaboratorsAction());
+        menu.addItem(3, "Deactivate Customer's Collaborator (US063)", new DeactivateCustomerCollaboratorAction());
         menu.addItem(EXIT_OPTION, RETURN_LABEL, Actions.SUCCESS);
         return menu;
     }
