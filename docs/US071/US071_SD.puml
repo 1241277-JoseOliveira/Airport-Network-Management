@@ -1,0 +1,47 @@
+@startuml US071 - Retire aircraft from fleet
+autonumber
+actor "Air Transport Collaborator" as ATC
+participant "RetireAircraftUI" as UI
+participant "RetireAircraftController" as CTRL
+participant "AuthorizationService" as AUTHZ
+participant "AircraftRepository" as AC_REPO
+participant "FlightRepository" as FL_REPO
+participant "Aircraft" as AC
+
+ATC -> UI : Requests to retire aircraft
+activate UI
+
+UI -> CTRL : activeFleet()
+CTRL -> AUTHZ : ensureAuthenticatedUserHasAnyOf(ATC_COLLABORATOR, ADMIN)
+CTRL -> AC_REPO : findAll() / filter non-RETIRED
+CTRL --> UI : active aircraft list
+
+UI --> ATC : Select aircraft to retire
+ATC -> UI : selected registration
+
+UI -> CTRL : retireAircraft(registration)
+activate CTRL
+
+CTRL -> AUTHZ : ensureAuthenticatedUserHasAnyOf(ATC_COLLABORATOR, ADMIN)
+CTRL -> AC_REPO : ofIdentity(registration)
+AC_REPO --> CTRL : Aircraft
+
+CTRL -> FL_REPO : existsPendingFlightsForAircraft(aircraft)
+alt pending flights exist
+  FL_REPO --> CTRL : true
+  CTRL --> UI : IllegalStateException (AC2)
+  UI --> ATC : Error message
+else no pending flights
+  FL_REPO --> CTRL : false
+  CTRL -> AC : retire()
+  note right of AC
+    status := RETIRED
+  end note
+  CTRL -> AC_REPO : save(aircraft)
+  CTRL --> UI : Aircraft
+  UI --> ATC : Success message
+end
+
+deactivate CTRL
+deactivate UI
+@enduml

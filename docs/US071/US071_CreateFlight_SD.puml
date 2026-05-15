@@ -1,0 +1,36 @@
+@startuml US071 - Create flight (retired aircraft guard)
+autonumber
+actor "Air Transport Collaborator" as ATC
+participant "CreateFlightUI" as UI
+participant "CreateFlightController" as CTRL
+participant "AircraftRepository" as AC_REPO
+participant "FlightRepository" as FL_REPO
+participant "Aircraft" as AC
+participant "Flight" as FL
+
+ATC -> UI : Requests to create flight
+UI -> CTRL : createFlight(registration, scheduledDeparture)
+activate CTRL
+
+CTRL -> AC_REPO : ofIdentity(registration)
+AC_REPO --> CTRL : Aircraft
+
+CTRL -> FL : new Flight(aircraft, scheduledDeparture)
+activate FL
+FL -> AC : ensureOperationalForNewFlight()
+alt aircraft is RETIRED
+  AC --> FL : IllegalStateException (AC1)
+  FL --> CTRL : exception
+  CTRL --> UI : error
+  UI --> ATC : Cannot create flight for retired aircraft
+else aircraft is operational
+  AC --> FL : ok
+  FL --> CTRL : Flight (PENDING)
+  deactivate FL
+  CTRL -> FL_REPO : save(flight)
+  CTRL --> UI : Flight
+  UI --> ATC : Success
+end
+
+deactivate CTRL
+@enduml
