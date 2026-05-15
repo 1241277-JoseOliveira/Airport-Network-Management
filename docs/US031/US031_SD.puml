@@ -8,11 +8,11 @@ participant "UserManagementService" as UMS
 participant "SystemUserBuilder" as BUILDER
 database "UserRepository" as REPO
 
-ADMIN -> UI : Pede para registar utilizador
+ADMIN -> UI : Requests to register a user
 activate UI
 UI -> CTRL : create()
-UI --> ADMIN : Solicita dados (email, password, nome, telefone, role)
-ADMIN -> UI : Insere os dados solicitados
+UI --> ADMIN : Requests data (email, password, name, phone, role)
+ADMIN -> UI : Inputs requested data
 UI -> CTRL : addUser(email, password, firstName, lastName, email, phone, roles)
 activate CTRL
 
@@ -42,6 +42,6 @@ deactivate UMS
 CTRL --> UI : SystemUser
 deactivate CTRL
 
-UI --> ADMIN : Informa do sucesso da operação
+UI --> ADMIN : Informs operation success
 deactivate UI
 @enduml
