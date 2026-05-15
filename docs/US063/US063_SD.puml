@@ -1,0 +1,58 @@
+@startuml US063 - Deactivate customer collaborator
+autonumber
+actor "Backoffice Operator" as BO
+participant "DeactivateCustomerCollaboratorUI" as UI
+participant "DeactivateCustomerCollaboratorController" as CTRL
+participant "AuthorizationService" as AUTHZ
+participant "CollaboratorRepository" as COLLAB_REPO
+participant "UserRepository" as USER_REPO
+participant "Collaborator" as COLLAB
+participant "SystemUser" as USER
+
+BO -> UI : Requests to deactivate a customer's collaborator
+activate UI
+
+UI -> CTRL : customersWithActiveCollaborators()
+activate CTRL
+CTRL -> AUTHZ : ensureAuthenticatedUserHasAnyOf(BACKOFFICE_OPERATOR, ADMIN)
+CTRL -> COLLAB_REPO : findCustomersWithActiveCollaborators()
+COLLAB_REPO --> CTRL : Iterable<CustomerDTO>
+CTRL --> UI : customers
+deactivate CTRL
+
+UI --> BO : Select customer
+BO -> UI : customer selected
+
+UI -> CTRL : activeCollaboratorsOfCustomer(customer)
+activate CTRL
+CTRL -> COLLAB_REPO : activeCollaboratorsOfCustomer(customerId)
+COLLAB_REPO --> CTRL : Iterable<CollaboratorDTO>
+CTRL --> UI : active collaborators
+deactivate CTRL
+
+UI --> BO : Select collaborator
+BO -> UI : collaborator selected
+
+UI -> CTRL : deactivateCollaborator(customer, username)
+activate CTRL
+CTRL -> AUTHZ : ensureAuthenticatedUserHasAnyOf(BACKOFFICE_OPERATOR, ADMIN)
+CTRL -> COLLAB_REPO : findActiveByUsernameAndCustomer(username, customerId)
+COLLAB_REPO --> CTRL : Collaborator
+
+CTRL -> COLLAB : deactivate()
+activate COLLAB
+COLLAB --> CTRL : ok
+deactivate COLLAB
+
+CTRL -> COLLAB_REPO : save(Collaborator)
+CTRL -> USER_REPO : ofIdentity(username)
+USER_REPO --> CTRL : SystemUser
+CTRL -> USER : deactivate(now)
+CTRL -> USER_REPO : save(SystemUser)
+
+CTRL --> UI : Collaborator
+deactivate CTRL
+
+UI --> BO : Success message
+deactivate UI
+@enduml
