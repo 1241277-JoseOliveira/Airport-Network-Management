@@ -22,7 +22,7 @@ public class WeatherData implements AggregateRoot<Long> {
     @Embedded
     private AreaCode areaCode;
 
-    @Column(nullable = false)
+    @Column(name = "reference_date", nullable = false)
     private LocalDate referenceDate;
 
     @Column(nullable = false)
