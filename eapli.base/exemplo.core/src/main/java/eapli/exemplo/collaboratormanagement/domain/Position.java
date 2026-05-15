@@ -15,4 +15,8 @@ public class Position implements ValueObject {
         }
         this.title = title;
     }
+
+    public String title() {
+        return this.title;
+    }
 }

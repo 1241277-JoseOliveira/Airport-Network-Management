@@ -21,4 +21,12 @@ public class EmployerReference implements ValueObject {
         this.referenceId = referenceId;
         this.type = type;
     }
+
+    public String referenceId() {
+        return this.referenceId;
+    }
+
+    public CustomerType type() {
+        return this.type;
+    }
 }

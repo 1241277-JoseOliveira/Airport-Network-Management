@@ -43,6 +43,29 @@ public class Collaborator implements AggregateRoot<Long> {
         this.isActive = true; // Por defeito, um colaborador novo está ativo
     }
 
+    public void deactivate() {
+        if (!this.isActive) {
+            throw new IllegalStateException("O colaborador já se encontra inativo.");
+        }
+        this.isActive = false;
+    }
+
+    public boolean isActive() {
+        return this.isActive;
+    }
+
+    public String systemUsername() {
+        return this.systemUsername;
+    }
+
+    public String customerReferenceId() {
+        return this.employer.referenceId();
+    }
+
+    public String positionTitle() {
+        return this.position.title();
+    }
+
     @Override
     public boolean sameAs(Object other) {
         if (!(other instanceof Collaborator)) return false;

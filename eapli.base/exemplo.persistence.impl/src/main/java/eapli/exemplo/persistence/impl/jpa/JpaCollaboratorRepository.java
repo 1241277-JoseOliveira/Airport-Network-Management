@@ -7,7 +7,10 @@ import eapli.exemplo.collaboratormanagement.dto.CustomerDTO;
 import eapli.exemplo.collaboratormanagement.repositories.CollaboratorRepository;
 import eapli.framework.domain.repositories.TransactionalContext;
 import eapli.framework.infrastructure.repositories.impl.jpa.JpaAutoTxRepository;
+import jakarta.persistence.NoResultException;
 import jakarta.persistence.TypedQuery;
+
+import java.util.Optional;
 
 public class JpaCollaboratorRepository
         extends JpaAutoTxRepository<Collaborator, Long, Long>
@@ -44,5 +47,29 @@ public class JpaCollaboratorRepository
                 CollaboratorDTO.class);
         q.setParameter("customerId", customerId);
         return q.getResultList();
+    }
+
+    @Override
+    public Iterable<CustomerDTO> findCustomersWithActiveCollaborators() {
+        final TypedQuery<CustomerDTO> q = entityManager().createQuery(
+                "SELECT new eapli.exemplo.collaboratormanagement.dto.CustomerDTO(c.employer.referenceId) " +
+                "FROM Collaborator c WHERE c.isActive = true GROUP BY c.employer.referenceId",
+                CustomerDTO.class);
+        return q.getResultList();
+    }
+
+    @Override
+    public Optional<Collaborator> findActiveByUsernameAndCustomer(final String systemUsername, final String customerId) {
+        final TypedQuery<Collaborator> q = entityManager().createQuery(
+                "SELECT c FROM Collaborator c " +
+                "WHERE c.systemUsername = :username AND c.employer.referenceId = :customerId AND c.isActive = true",
+                Collaborator.class);
+        q.setParameter("username", systemUsername);
+        q.setParameter("customerId", customerId);
+        try {
+            return Optional.of(q.getSingleResult());
+        } catch (final NoResultException e) {
+            return Optional.empty();
+        }
     }
 }

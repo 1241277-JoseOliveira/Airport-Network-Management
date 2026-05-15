@@ -24,6 +24,21 @@ public class CollaboratorTest {
     void ensureValidCollaboratorIsCreated() {
         Collaborator collab = new Collaborator("user123", mockEmployer, mockPosition, mockClearance);
         assertNotNull(collab);
+        assertTrue(collab.isActive());
+    }
+
+    @Test
+    void ensureCanDeactivateActiveCollaborator() {
+        Collaborator collab = new Collaborator("user123", mockEmployer, mockPosition, mockClearance);
+        collab.deactivate();
+        assertFalse(collab.isActive());
+    }
+
+    @Test
+    void ensureCannotDeactivateTwice() {
+        Collaborator collab = new Collaborator("user123", mockEmployer, mockPosition, mockClearance);
+        collab.deactivate();
+        assertThrows(IllegalStateException.class, collab::deactivate);
     }
 
     @Test

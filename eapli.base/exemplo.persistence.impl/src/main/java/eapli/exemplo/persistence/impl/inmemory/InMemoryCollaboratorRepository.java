@@ -6,6 +6,12 @@ import eapli.exemplo.collaboratormanagement.dto.CustomerDTO;
 import eapli.exemplo.collaboratormanagement.repositories.CollaboratorRepository;
 import eapli.framework.infrastructure.repositories.impl.inmemory.InMemoryDomainRepository;
 
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+
 public class InMemoryCollaboratorRepository
         extends InMemoryDomainRepository<Collaborator, Long>
         implements CollaboratorRepository {
@@ -16,11 +22,53 @@ public class InMemoryCollaboratorRepository
 
     @Override
     public Iterable<CustomerDTO> findCustomersWithCollaborators() {
-        throw new UnsupportedOperationException("Not supported yet.");
+        final Set<String> customerIds = new HashSet<>();
+        for (final Collaborator collaborator : findAll()) {
+            customerIds.add(collaborator.customerReferenceId());
+        }
+        return toCustomerDtos(customerIds);
     }
 
     @Override
-    public Iterable<CollaboratorDTO> activeCollaboratorsOfCustomer(String customerId) {
-        throw new UnsupportedOperationException("Not supported yet.");
+    public Iterable<CollaboratorDTO> activeCollaboratorsOfCustomer(final String customerId) {
+        final List<CollaboratorDTO> result = new ArrayList<>();
+        for (final Collaborator collaborator : findAll()) {
+            if (collaborator.isActive() && collaborator.customerReferenceId().equals(customerId)) {
+                result.add(new CollaboratorDTO(collaborator.systemUsername(), collaborator.positionTitle()));
+            }
+        }
+        return result;
+    }
+
+    @Override
+    public Iterable<CustomerDTO> findCustomersWithActiveCollaborators() {
+        final Set<String> customerIds = new HashSet<>();
+        for (final Collaborator collaborator : findAll()) {
+            if (collaborator.isActive()) {
+                customerIds.add(collaborator.customerReferenceId());
+            }
+        }
+        return toCustomerDtos(customerIds);
+    }
+
+    @Override
+    public Optional<Collaborator> findActiveByUsernameAndCustomer(final String systemUsername,
+                                                                  final String customerId) {
+        for (final Collaborator collaborator : findAll()) {
+            if (collaborator.isActive()
+                    && collaborator.systemUsername().equals(systemUsername)
+                    && collaborator.customerReferenceId().equals(customerId)) {
+                return Optional.of(collaborator);
+            }
+        }
+        return Optional.empty();
+    }
+
+    private static List<CustomerDTO> toCustomerDtos(final Set<String> customerIds) {
+        final List<CustomerDTO> result = new ArrayList<>();
+        for (final String id : customerIds) {
+            result.add(new CustomerDTO(id));
+        }
+        return result;
     }
 }

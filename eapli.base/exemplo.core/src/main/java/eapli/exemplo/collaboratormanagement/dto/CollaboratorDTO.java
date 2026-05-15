@@ -19,4 +19,9 @@ public class CollaboratorDTO {
         this.systemUsername = systemUsername;
         this.positionTitle = positionTitle;
     }
+
+    @Override
+    public String toString() {
+        return systemUsername + " (" + positionTitle + ")";
+    }
 }
