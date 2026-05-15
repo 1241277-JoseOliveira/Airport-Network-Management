@@ -1,0 +1,44 @@
+@startuml US033 - List backoffice users
+autonumber
+actor "Administrator" as ADMIN
+participant "ListBackofficeUsersUI" as UI
+participant "ListBackofficeUsersController" as CTRL
+participant "AuthorizationService" as AUTHZ
+participant "UserManagementService" as UMS
+participant "BackofficeUserPrinter" as PRINTER
+
+ADMIN -> UI : Requests to list backoffice users
+activate UI
+
+UI -> CTRL : backofficeUsers()
+activate CTRL
+
+CTRL -> AUTHZ : ensureAuthenticatedUserHasAnyOf(ADMIN, POWER_USER)
+activate AUTHZ
+AUTHZ --> CTRL : ok
+deactivate AUTHZ
+
+CTRL -> UMS : allUsers()
+activate UMS
+UMS --> CTRL : Iterable<SystemUser>
+deactivate UMS
+
+CTRL -> CTRL : filter users with backoffice roles
+CTRL --> UI : Iterable<SystemUser>
+deactivate CTRL
+
+alt no backoffice users
+    UI --> ADMIN : "No backoffice users found."
+else users exist
+    loop for each SystemUser
+        UI -> PRINTER : visit(user)
+        activate PRINTER
+        PRINTER -> CTRL : statusOf(user)
+        PRINTER --> UI : prints username, name, email, status
+        deactivate PRINTER
+    end
+    UI --> ADMIN : displays table
+end
+
+deactivate UI
+@enduml
