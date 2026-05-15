@@ -60,6 +60,34 @@ public class AircraftModelTest {
     }
 
     @Test
+    void ensureCanCertifyAdditionalEngine() {
+        final AircraftModel model = new AircraftModel("737 MAX", "Boeing", AircraftType.PASSENGER, "Turbofan",
+                41000.0, 82000.0, 25000.0, 12000.0, 850.0, 127.0, 0.02, 0.5, validEngines);
+
+        model.certifyEngine("CFM LEAP-1B");
+
+        assertTrue(model.isEngineCertified("CFM LEAP-1B"));
+        assertEquals(3, model.certifiedEngines().size());
+    }
+
+    @Test
+    void ensureCannotCertifyDuplicateEngine() {
+        final AircraftModel model = new AircraftModel("737 MAX", "Boeing", AircraftType.PASSENGER, "Turbofan",
+                41000.0, 82000.0, 25000.0, 12000.0, 850.0, 127.0, 0.02, 0.5, validEngines);
+
+        assertThrows(IllegalArgumentException.class, () -> model.certifyEngine("GE90"));
+    }
+
+    @Test
+    void ensureCannotCertifyNullOrEmptyEngineName() {
+        final AircraftModel model = new AircraftModel("737 MAX", "Boeing", AircraftType.PASSENGER, "Turbofan",
+                41000.0, 82000.0, 25000.0, 12000.0, 850.0, 127.0, 0.02, 0.5, validEngines);
+
+        assertThrows(IllegalArgumentException.class, () -> model.certifyEngine(null));
+        assertThrows(IllegalArgumentException.class, () -> model.certifyEngine("   "));
+    }
+
+    @Test
     void ensureEngineIsCertifiedChecksCorrectly() {
         AircraftModel model = new AircraftModel("737 MAX", "Boeing", AircraftType.PASSENGER, "Turbofan",
                 41000.0, 82000.0, 25000.0, 12000.0, 850.0, 127.0, 0.02, 0.5, validEngines);
