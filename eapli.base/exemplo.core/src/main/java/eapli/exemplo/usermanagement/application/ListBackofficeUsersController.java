@@ -46,7 +46,7 @@ public class ListBackofficeUsersController {
         return user.hasAny(AlSafeRoles.ADMIN, AlSafeRoles.BACKOFFICE_OPERATOR, AlSafeRoles.POWER_USER);
     }
 
-    static String statusOf(final SystemUser user) {
+    public static String statusOf(final SystemUser user) {
         return user.isActive() ? "ACTIVE" : "INACTIVE";
     }
 

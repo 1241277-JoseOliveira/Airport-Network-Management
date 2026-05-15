@@ -37,7 +37,7 @@ import eapli.exemplo.app.backoffice.console.presentation.flightplan.ImportFlight
 import eapli.exemplo.app.backoffice.console.presentation.authz.AddUserUI;
 import eapli.exemplo.app.backoffice.console.presentation.authz.DeactivateUserAction;
 import eapli.exemplo.app.backoffice.console.presentation.authz.ActivateUserAction;
-import eapli.exemplo.app.backoffice.console.presentation.authz.ListUsersAction;
+import eapli.exemplo.app.backoffice.console.presentation.authz.ListBackofficeUsersAction;
 import eapli.exemplo.app.backoffice.console.presentation.utente.AcceptRefuseSignupRequestAction;
 import eapli.exemplo.app.common.console.presentation.authz.MyUserMenu;
 import eapli.exemplo.usermanagement.domain.AlSafeRoles;
@@ -181,7 +181,7 @@ public class MainMenu extends AbstractUI {
         final var menu = new Menu("Users >");
 
         menu.addItem(ADD_USER_OPTION, "Add User", new AddUserUI()::show);
-        menu.addItem(LIST_USERS_OPTION, "List all Users", new ListUsersAction());
+        menu.addItem(LIST_USERS_OPTION, "List Backoffice Users", new ListBackofficeUsersAction());
         menu.addItem(DEACTIVATE_USER_OPTION, "Deactivate User", new DeactivateUserAction());
         menu.addItem(ACTIVATE_USER_OPTION, "Activate User", new ActivateUserAction());
         menu.addItem(ACCEPT_REFUSE_SIGNUP_REQUEST_OPTION, "Accept/Refuse Signup Request",
