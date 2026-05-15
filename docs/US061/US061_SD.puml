@@ -8,7 +8,7 @@ participant "UserManagementService" as UMS
 participant "Collaborator" as COLLAB
 database "CollaboratorRepository" as REPO
 
-BO -> UI : Pede para adicionar colaborador de cliente
+BO -> UI : Requests to add a customer's collaborator
 activate UI
 UI -> CTRL : create()
 UI -> CTRL : getAvailableCustomers()
@@ -20,8 +20,8 @@ deactivate CL_REPO
 CTRL --> UI : List<Customer>
 deactivate CTRL
 
-UI --> BO : Mostra clientes e pede dados do colaborador (nome, email)
-BO -> UI : Seleciona cliente e insere dados
+UI --> BO : Shows customers and requests collaborator data (name, email)
+BO -> UI : Selects customer and inputs data
 UI -> CTRL : addCollaborator(customer, firstName, lastName, email)
 activate CTRL
 
@@ -44,6 +44,6 @@ deactivate REPO
 
 CTRL --> UI : Collaborator
 deactivate CTRL
-UI --> BO : Informa registo bem-sucedido
+UI --> BO : Informs successful registration
 deactivate UI
 @enduml
