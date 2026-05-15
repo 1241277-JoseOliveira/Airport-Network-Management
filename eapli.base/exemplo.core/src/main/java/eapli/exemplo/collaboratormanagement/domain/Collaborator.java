@@ -10,7 +10,6 @@ public class Collaborator implements AggregateRoot<Long> {
     @GeneratedValue(strategy = GenerationType.AUTO)
     private Long id;
 
-    // A ligação ao SystemUser da framework EAPLI
     @Column(nullable = false, unique = true)
     private String systemUsername;
 
@@ -23,16 +22,17 @@ public class Collaborator implements AggregateRoot<Long> {
     @Embedded
     private SecurityClearance clearance;
 
-    // Para o Active, podemos usar um booleano simples mapeado,
-    // ou um Enum se o teu professor preferir. Vamos manter simples e eficaz:
+    @Embedded
+    private CollaboratorContact contact;
+
     private boolean isActive;
 
     protected Collaborator() {
-        // Construtor vazio para o JPA
     }
 
-    public Collaborator(String systemUsername, EmployerReference employer,
-                        Position position, SecurityClearance clearance) {
+    public Collaborator(final String systemUsername, final EmployerReference employer,
+                        final Position position, final SecurityClearance clearance,
+                        final String email, final String phoneNumber) {
         if (systemUsername == null || employer == null || position == null || clearance == null) {
             throw new IllegalArgumentException("Todos os dados do Colaborador são obrigatórios.");
         }
@@ -40,39 +40,55 @@ public class Collaborator implements AggregateRoot<Long> {
         this.employer = employer;
         this.position = position;
         this.clearance = clearance;
-        this.isActive = true; // Por defeito, um colaborador novo está ativo
+        this.contact = new CollaboratorContact(email, phoneNumber);
+        this.isActive = true;
     }
 
-    public void deactivate() {
-        if (!this.isActive) {
-            throw new IllegalStateException("O colaborador já se encontra inativo.");
+    /**
+     * US063 - only email and phone may be changed.
+     */
+    public void updateContactDetails(final String email, final String phoneNumber) {
+        if (!isActive) {
+            throw new IllegalStateException("Não é possível editar um colaborador inativo.");
         }
-        this.isActive = false;
+        this.contact.update(email, phoneNumber);
     }
 
     public boolean isActive() {
-        return this.isActive;
+        return isActive;
     }
 
     public String systemUsername() {
-        return this.systemUsername;
+        return systemUsername;
     }
 
     public String customerReferenceId() {
-        return this.employer.referenceId();
+        return employer.referenceId();
     }
 
     public String positionTitle() {
-        return this.position.title();
+        return position.title();
+    }
+
+    public String email() {
+        return contact.email();
+    }
+
+    public String phoneNumber() {
+        return contact.phoneNumber();
     }
 
     @Override
-    public boolean sameAs(Object other) {
-        if (!(other instanceof Collaborator)) return false;
-        Collaborator that = (Collaborator) other;
+    public boolean sameAs(final Object other) {
+        if (!(other instanceof Collaborator)) {
+            return false;
+        }
+        final Collaborator that = (Collaborator) other;
         return this.systemUsername.equals(that.systemUsername);
     }
 
     @Override
-    public Long identity() { return this.id; }
+    public Long identity() {
+        return id;
+    }
 }

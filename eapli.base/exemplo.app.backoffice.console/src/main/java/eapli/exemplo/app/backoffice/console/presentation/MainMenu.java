@@ -31,7 +31,7 @@ import eapli.exemplo.app.backoffice.console.presentation.aircraft.AddAircraftEng
 import eapli.exemplo.app.backoffice.console.presentation.airport.AddAirportAction;
 import eapli.exemplo.app.backoffice.console.presentation.aircontrolarea.RegisterAirControlAreaUI;
 import eapli.exemplo.app.backoffice.console.presentation.collaborator.AddCollaboratorUI;
-import eapli.exemplo.app.backoffice.console.presentation.collaborator.DeactivateCustomerCollaboratorAction;
+import eapli.exemplo.app.backoffice.console.presentation.collaborator.EditCustomerCollaboratorAction;
 import eapli.exemplo.app.backoffice.console.presentation.collaborator.ListCustomerCollaboratorsAction;
 import eapli.exemplo.app.backoffice.console.presentation.company.RegisterAirTransportCompanyUI;
 import eapli.exemplo.app.backoffice.console.presentation.flightplan.ImportFlightPlanUI;
@@ -40,6 +40,7 @@ import eapli.exemplo.app.backoffice.console.presentation.authz.DeactivateUserAct
 import eapli.exemplo.app.backoffice.console.presentation.authz.ActivateUserAction;
 import eapli.exemplo.app.backoffice.console.presentation.authz.ListBackofficeUsersAction;
 import eapli.exemplo.app.backoffice.console.presentation.utente.AcceptRefuseSignupRequestAction;
+import eapli.exemplo.app.backoffice.console.presentation.weather.RegisterWeatherDataAction;
 import eapli.exemplo.app.common.console.presentation.authz.MyUserMenu;
 import eapli.exemplo.usermanagement.domain.AlSafeRoles;
 import eapli.framework.actions.Actions;
@@ -85,6 +86,7 @@ public class MainMenu extends AbstractUI {
     private static final int FLIGHT_PLAN_OPTION = 7;
     private static final int COLLABORATOR_OPTION = 8;
     private static final int AIR_CONTROL_AREA_OPTION = 9;
+    private static final int WEATHER_OPTION = 10;
 
     private static final String SEPARATOR_LABEL = "--------------";
 
@@ -152,6 +154,9 @@ public class MainMenu extends AbstractUI {
 
             final var airControlAreaMenu = buildAirControlAreaMenu();
             mainMenu.addSubMenu(AIR_CONTROL_AREA_OPTION, airControlAreaMenu);
+
+            final var weatherMenu = buildWeatherMenu();
+            mainMenu.addSubMenu(WEATHER_OPTION, weatherMenu);
         }
 
         if (authz.isAuthenticatedUserAuthorizedTo(AlSafeRoles.PILOT)) {
@@ -228,7 +233,7 @@ public class MainMenu extends AbstractUI {
         final var menu = new Menu("Collaborators >");
         menu.addItem(1, "Registar Colaborador de Cliente", new AddCollaboratorUI()::show);
         menu.addItem(2, "List Customer's Collaborators (US062)", new ListCustomerCollaboratorsAction());
-        menu.addItem(3, "Deactivate Customer's Collaborator (US063)", new DeactivateCustomerCollaboratorAction());
+        menu.addItem(3, "Edit Customer's Collaborator (US063)", new EditCustomerCollaboratorAction());
         menu.addItem(EXIT_OPTION, RETURN_LABEL, Actions.SUCCESS);
         return menu;
     }
@@ -236,6 +241,13 @@ public class MainMenu extends AbstractUI {
     private Menu buildAirControlAreaMenu() {
         final var menu = new Menu("Air Control Areas >");
         menu.addItem(1, "Registar Air Control Area (US050)", new RegisterAirControlAreaUI()::show);
+        menu.addItem(EXIT_OPTION, RETURN_LABEL, Actions.SUCCESS);
+        return menu;
+    }
+
+    private Menu buildWeatherMenu() {
+        final var menu = new Menu("Weather >");
+        menu.addItem(1, "Register Weather Data (US041)", new RegisterWeatherDataAction());
         menu.addItem(EXIT_OPTION, RETURN_LABEL, Actions.SUCCESS);
         return menu;
     }

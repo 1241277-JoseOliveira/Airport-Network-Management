@@ -39,7 +39,7 @@ public class AddCollaboratorControllerTest {
                 .ensureAuthenticatedUserHasAnyOf(AlSafeRoles.BACKOFFICE_OPERATOR, AlSafeRoles.ADMIN);
 
         assertThrows(IllegalStateException.class, () ->
-                controller.addCollaborator("user1", "Pass123!", "John", "Doe", "email@tap.pt",
+                controller.addCollaborator("user1", "Pass123!", "John", "Doe", "email@tap.pt", "910000000",
                         "TAP", CustomerType.AIR_TRANSPORT_COMPANY, "Manager", LocalDate.now())
         );
         verifyNoInteractions(userSvc);
@@ -53,7 +53,7 @@ public class AddCollaboratorControllerTest {
         when(mockSystemUser.username()).thenReturn(eapli.framework.infrastructure.authz.domain.model.Username.valueOf("user1"));
         when(repo.save(any(Collaborator.class))).thenAnswer(i -> i.getArguments()[0]);
 
-        Collaborator result = controller.addCollaborator("user1", "Pass123!", "John", "Doe", "email@tap.pt",
+        Collaborator result = controller.addCollaborator("user1", "Pass123!", "John", "Doe", "email@tap.pt", "910000000",
                 "TAP", CustomerType.AIR_TRANSPORT_COMPANY, "Manager", LocalDate.now());
 
         assertNotNull(result);

@@ -37,7 +37,7 @@ public class AddCollaboratorController {
     }
 
     public Collaborator addCollaborator(String username, String password, String firstName, String lastName,
-                                        String email, String employerId, CustomerType type,
+                                        String email, String phoneNumber, String employerId, CustomerType type,
                                         String positionTitle, LocalDate clearanceDate) {
         // ... (O resto do teu código do método addCollaborator fica exatamente igual!)
 
@@ -52,7 +52,8 @@ public class AddCollaboratorController {
         Position position = new Position(positionTitle);
         SecurityClearance clearance = new SecurityClearance(clearanceDate);
 
-        Collaborator collaborator = new Collaborator(sysUser.username().toString(), employer, position, clearance);
+        Collaborator collaborator = new Collaborator(
+                sysUser.username().toString(), employer, position, clearance, email, phoneNumber);
 
         return repo.save(collaborator);
     }

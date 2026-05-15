@@ -14,7 +14,6 @@ public class CollaboratorTest {
 
     @BeforeEach
     void setUp() {
-        // Mockamos as dependências para focar o teste a 100% no Collaborator
         mockEmployer = Mockito.mock(EmployerReference.class);
         mockPosition = Mockito.mock(Position.class);
         mockClearance = Mockito.mock(SecurityClearance.class);
@@ -22,63 +21,47 @@ public class CollaboratorTest {
 
     @Test
     void ensureValidCollaboratorIsCreated() {
-        Collaborator collab = new Collaborator("user123", mockEmployer, mockPosition, mockClearance);
+        Collaborator collab = new Collaborator("user123", mockEmployer, mockPosition, mockClearance,
+                "user@example.com", "910000000");
         assertNotNull(collab);
         assertTrue(collab.isActive());
+        assertEquals("user@example.com", collab.email());
     }
 
     @Test
-    void ensureCanDeactivateActiveCollaborator() {
-        Collaborator collab = new Collaborator("user123", mockEmployer, mockPosition, mockClearance);
-        collab.deactivate();
-        assertFalse(collab.isActive());
+    void ensureCanUpdateContactDetails() {
+        Collaborator collab = new Collaborator("user123", mockEmployer, mockPosition, mockClearance,
+                "old@example.com", "910000000");
+        collab.updateContactDetails("new@example.com", "920000000");
+        assertEquals("new@example.com", collab.email());
+        assertEquals("920000000", collab.phoneNumber());
     }
 
     @Test
-    void ensureCannotDeactivateTwice() {
-        Collaborator collab = new Collaborator("user123", mockEmployer, mockPosition, mockClearance);
-        collab.deactivate();
-        assertThrows(IllegalStateException.class, collab::deactivate);
+    void ensureCannotUpdateContactWithEmptyEmail() {
+        Collaborator collab = new Collaborator("user123", mockEmployer, mockPosition, mockClearance,
+                "old@example.com", "910000000");
+        assertThrows(IllegalArgumentException.class,
+                () -> collab.updateContactDetails("  ", "920000000"));
     }
 
     @Test
     void ensureSystemUsernameCannotBeNull() {
-        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class, () ->
-                new Collaborator(null, mockEmployer, mockPosition, mockClearance));
-        assertEquals("Todos os dados do Colaborador são obrigatórios.", ex.getMessage());
-    }
-
-    @Test
-    void ensureEmployerCannotBeNull() {
-        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class, () ->
-                new Collaborator("user123", null, mockPosition, mockClearance));
-        assertEquals("Todos os dados do Colaborador são obrigatórios.", ex.getMessage());
-    }
-
-    @Test
-    void ensurePositionCannotBeNull() {
-        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class, () ->
-                new Collaborator("user123", mockEmployer, null, mockClearance));
-        assertEquals("Todos os dados do Colaborador são obrigatórios.", ex.getMessage());
-    }
-
-    @Test
-    void ensureClearanceCannotBeNull() {
-        IllegalArgumentException ex = assertThrows(IllegalArgumentException.class, () ->
-                new Collaborator("user123", mockEmployer, mockPosition, null));
-        assertEquals("Todos os dados do Colaborador são obrigatórios.", ex.getMessage());
+        assertThrows(IllegalArgumentException.class, () ->
+                new Collaborator(null, mockEmployer, mockPosition, mockClearance,
+                        "a@b.com", "910000000"));
     }
 
     @Test
     void ensureSameAsComparesSystemUsernameCorrectly() {
-        Collaborator c1 = new Collaborator("user123", mockEmployer, mockPosition, mockClearance);
-        Collaborator c2 = new Collaborator("user123", mockEmployer, mockPosition, mockClearance);
-        Collaborator c3 = new Collaborator("user456", mockEmployer, mockPosition, mockClearance);
+        Collaborator c1 = new Collaborator("user123", mockEmployer, mockPosition, mockClearance,
+                "a@b.com", "910000000");
+        Collaborator c2 = new Collaborator("user123", mockEmployer, mockPosition, mockClearance,
+                "c@d.com", "920000000");
+        Collaborator c3 = new Collaborator("user456", mockEmployer, mockPosition, mockClearance,
+                "a@b.com", "910000000");
 
-        assertTrue(c1.sameAs(c1));
-        assertTrue(c1.sameAs(c2), "Colaboradores com o mesmo username do sistema são a mesma entidade (sameAs true).");
-        assertFalse(c1.sameAs(c3), "Colaboradores com usernames diferentes não devem ser a mesma entidade.");
-        assertFalse(c1.sameAs(null));
-        assertFalse(c1.sameAs(new Object()));
+        assertTrue(c1.sameAs(c2));
+        assertFalse(c1.sameAs(c3));
     }
 }

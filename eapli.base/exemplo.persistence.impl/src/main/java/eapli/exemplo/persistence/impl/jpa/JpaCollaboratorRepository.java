@@ -41,9 +41,9 @@ public class JpaCollaboratorRepository
         // e impedir exposição de lógicas de negócio (Aggregates) à interface.
         final TypedQuery<CollaboratorDTO> q = entityManager().createQuery(
                 "SELECT new eapli.exemplo.collaboratormanagement.dto.CollaboratorDTO(" +
-                "c.systemUsername, c.position.title) " +
+                "c.systemUsername, c.position.title, c.contact.email, c.contact.phoneNumber) " +
                 "FROM Collaborator c " +
-                "WHERE c.employer.referenceId = :customerId AND c.isActive = true", 
+                "WHERE c.employer.referenceId = :customerId AND c.isActive = true",
                 CollaboratorDTO.class);
         q.setParameter("customerId", customerId);
         return q.getResultList();

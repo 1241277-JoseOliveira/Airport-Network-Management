@@ -1,22 +1,20 @@
 package eapli.exemplo.app.backoffice.console.presentation.collaborator;
 
-import eapli.exemplo.collaboratormanagement.application.DeactivateCustomerCollaboratorController;
+import eapli.exemplo.collaboratormanagement.application.EditCustomerCollaboratorController;
 import eapli.exemplo.collaboratormanagement.dto.CollaboratorDTO;
 import eapli.exemplo.collaboratormanagement.dto.CustomerDTO;
-import eapli.framework.domain.repositories.ConcurrencyException;
-import eapli.framework.domain.repositories.IntegrityViolationException;
+import eapli.framework.io.util.Console;
 import eapli.framework.presentation.console.AbstractUI;
 import eapli.framework.presentation.console.SelectWidget;
 
 @SuppressWarnings("squid:S106")
-public class DeactivateCustomerCollaboratorUI extends AbstractUI {
+public class EditCustomerCollaboratorUI extends AbstractUI {
 
-    private final DeactivateCustomerCollaboratorController controller = new DeactivateCustomerCollaboratorController();
+    private final EditCustomerCollaboratorController controller = new EditCustomerCollaboratorController();
 
     @Override
     protected boolean doShow() {
         final Iterable<CustomerDTO> customers = controller.customersWithActiveCollaborators();
-
         if (!customers.iterator().hasNext()) {
             System.out.println("Não existem clientes com colaboradores ativos.");
             return false;
@@ -34,30 +32,34 @@ public class DeactivateCustomerCollaboratorUI extends AbstractUI {
 
         final Iterable<CollaboratorDTO> collaborators =
                 controller.activeCollaboratorsOfCustomer(selectedCustomer);
-
         if (!collaborators.iterator().hasNext()) {
             System.out.println("O cliente selecionado não tem colaboradores ativos.");
             return false;
         }
 
         final SelectWidget<CollaboratorDTO> collaboratorSelector =
-                new SelectWidget<>("Selecione o Colaborador a desativar:", collaborators);
+                new SelectWidget<>("Selecione o Colaborador:", collaborators);
         collaboratorSelector.show();
 
-        final CollaboratorDTO selectedCollaborator = collaboratorSelector.selectedElement();
-        if (selectedCollaborator == null) {
+        final CollaboratorDTO selected = collaboratorSelector.selectedElement();
+        if (selected == null) {
             System.out.println("Seleção cancelada.");
             return false;
         }
 
+        System.out.println("\nValores atuais — email: " + selected.email + " | telefone: " + selected.phoneNumber);
+        System.out.println("(Apenas email e telefone podem ser alterados.)\n");
+
+        final String email = Console.readLine("Novo email: ");
+        final String phone = Console.readLine("Novo telefone: ");
+
         try {
-            controller.deactivateCollaborator(selectedCustomer, selectedCollaborator.systemUsername);
-            System.out.println("Colaborador desativado com sucesso.");
+            controller.editCollaboratorContact(selectedCustomer, selected.systemUsername, email, phone);
+            System.out.println("Contacto do colaborador atualizado com sucesso.");
         } catch (final IllegalArgumentException | IllegalStateException e) {
             System.out.println("[ERROR] " + e.getMessage());
-        } catch (final IntegrityViolationException | ConcurrencyException e) {
-            System.out.println(
-                    "Ocorreu um erro inesperado ao desativar o colaborador. Tente novamente.");
+        } catch (final Exception e) {
+            System.out.println("Ocorreu um erro inesperado ao atualizar o colaborador.");
         }
 
         return true;
@@ -65,6 +67,6 @@ public class DeactivateCustomerCollaboratorUI extends AbstractUI {
 
     @Override
     public String headline() {
-        return "Deactivate Customer's Collaborator (US063)";
+        return "Edit Customer's Collaborator (US063)";
     }
 }

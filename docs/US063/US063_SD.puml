@@ -1,53 +1,40 @@
-@startuml US063 - Deactivate customer collaborator
+@startuml US063 - Edit customer collaborator contact
 autonumber
 actor "Backoffice Operator" as BO
-participant "DeactivateCustomerCollaboratorUI" as UI
-participant "DeactivateCustomerCollaboratorController" as CTRL
+participant "EditCustomerCollaboratorUI" as UI
+participant "EditCustomerCollaboratorController" as CTRL
 participant "AuthorizationService" as AUTHZ
 participant "CollaboratorRepository" as COLLAB_REPO
 participant "UserRepository" as USER_REPO
 participant "Collaborator" as COLLAB
-participant "SystemUser" as USER
+participant "SystemUserEmailUpdater" as EMAIL_UPD
 
-BO -> UI : Requests to deactivate a customer's collaborator
+BO -> UI : Requests to edit collaborator contact
 activate UI
 
 UI -> CTRL : customersWithActiveCollaborators()
-activate CTRL
 CTRL -> AUTHZ : ensureAuthenticatedUserHasAnyOf(BACKOFFICE_OPERATOR, ADMIN)
-CTRL -> COLLAB_REPO : findCustomersWithActiveCollaborators()
-COLLAB_REPO --> CTRL : Iterable<CustomerDTO>
 CTRL --> UI : customers
-deactivate CTRL
 
-UI --> BO : Select customer
-BO -> UI : customer selected
+UI --> BO : Select customer and collaborator, enter new email and phone
+BO -> UI : new email, new phone
 
-UI -> CTRL : activeCollaboratorsOfCustomer(customer)
+UI -> CTRL : editCollaboratorContact(customer, username, email, phone)
 activate CTRL
-CTRL -> COLLAB_REPO : activeCollaboratorsOfCustomer(customerId)
-COLLAB_REPO --> CTRL : Iterable<CollaboratorDTO>
-CTRL --> UI : active collaborators
-deactivate CTRL
 
-UI --> BO : Select collaborator
-BO -> UI : collaborator selected
-
-UI -> CTRL : deactivateCollaborator(customer, username)
-activate CTRL
 CTRL -> AUTHZ : ensureAuthenticatedUserHasAnyOf(BACKOFFICE_OPERATOR, ADMIN)
-CTRL -> COLLAB_REPO : findActiveByUsernameAndCustomer(username, customerId)
+CTRL -> COLLAB_REPO : findActiveByUsernameAndCustomer(...)
 COLLAB_REPO --> CTRL : Collaborator
 
-CTRL -> COLLAB : deactivate()
-activate COLLAB
-COLLAB --> CTRL : ok
-deactivate COLLAB
+CTRL -> COLLAB : updateContactDetails(email, phone)
+note right of COLLAB
+  Only email and phone change (AC2, AC3).
+end note
 
 CTRL -> COLLAB_REPO : save(Collaborator)
 CTRL -> USER_REPO : ofIdentity(username)
 USER_REPO --> CTRL : SystemUser
-CTRL -> USER : deactivate(now)
+CTRL -> EMAIL_UPD : updateEmail(user, email)
 CTRL -> USER_REPO : save(SystemUser)
 
 CTRL --> UI : Collaborator

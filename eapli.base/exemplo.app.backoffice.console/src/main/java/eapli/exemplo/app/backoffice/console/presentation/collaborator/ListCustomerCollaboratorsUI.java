@@ -42,12 +42,12 @@ public class ListCustomerCollaboratorsUI extends AbstractUI {
         }
 
         System.out.println("\n=======================================================");
-        System.out.printf("%-20s | %-30s%n", "USERNAME", "POSIÇÃO");
-        System.out.println("=======================================================");
+        System.out.printf("%-15s | %-25s | %-15s | %-30s%n", "USERNAME", "EMAIL", "TELEFONE", "POSIÇÃO");
+        System.out.println("======================================================================================");
         
-        // Iteramos diretamente os DTOs preenchidos pelo repositório e formatamos os dados na consola.
         for (CollaboratorDTO dto : collaborators) {
-            System.out.printf("%-20s | %-30s%n", dto.systemUsername, dto.positionTitle);
+            System.out.printf("%-15s | %-25s | %-15s | %-30s%n",
+                    dto.systemUsername, dto.email, dto.phoneNumber, dto.positionTitle);
         }
         
         System.out.println("=======================================================\n");

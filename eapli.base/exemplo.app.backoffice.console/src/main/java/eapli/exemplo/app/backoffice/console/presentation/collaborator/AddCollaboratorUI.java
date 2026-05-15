@@ -20,6 +20,7 @@ public class AddCollaboratorUI extends AbstractUI {
         final String firstName = Console.readLine("Primeiro Nome: ");
         final String lastName = Console.readLine("Último Nome: ");
         final String email = Console.readLine("Email: ");
+        final String phone = Console.readLine("Telefone: ");
 
         System.out.println("\n--- Dados do Colaborador ---");
         System.out.println("1 - Companhia de Transporte Aéreo");
@@ -37,7 +38,8 @@ public class AddCollaboratorUI extends AbstractUI {
         LocalDate clearanceDate = LocalDate.of(year, month, day);
 
         try {
-            controller.addCollaborator(username, password, firstName, lastName, email, employerId, type, position, clearanceDate);
+            controller.addCollaborator(username, password, firstName, lastName, email, phone,
+                    employerId, type, position, clearanceDate);
             System.out.println("\nColaborador e Utilizador criados com sucesso!");
         } catch (IllegalArgumentException e) {
             String msg = e.getMessage();
