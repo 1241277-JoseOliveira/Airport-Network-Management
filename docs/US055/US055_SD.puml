@@ -6,11 +6,11 @@ participant "CreateAircraftModelController" as CTRL
 participant "AircraftModel" as DOMAIN
 database "AircraftModelRepository" as REPO
 
-BO -> UI : Inicia o registo de um Modelo de Avião
+BO -> UI : Starts the registration of an Aircraft Model
 activate UI
 UI -> CTRL : create()
-UI --> BO : Solicita os dados técnicos (Nome, Fabricante, MTOW, etc.) e lista de Motores
-BO -> UI : Insere a informação técnica
+UI --> BO : Requests technical data (Name, Manufacturer, MTOW, etc.) and engines list
+BO -> UI : Inputs technical information
 UI -> CTRL : createAircraftModel(name, manufacturer, type, mtow, ..., engines)
 activate CTRL
 
@@ -19,9 +19,9 @@ CTRL -> CTRL : ensureAuthenticatedUserHasAnyOf(BACKOFFICE_OPERATOR)
 CTRL -> DOMAIN : create(name, manufacturer, type, mtow, ..., engines)
 activate DOMAIN
 note right of DOMAIN
-  Validação de invariantes:
-  - Nome/Fabricante não vazios
-  - Pelo menos 1 motor certificado
+  Invariant validation:
+  - Name/Manufacturer not empty
+  - At least 1 certified engine
 end note
 DOMAIN --> CTRL : AircraftModel
 deactivate DOMAIN
@@ -33,6 +33,6 @@ deactivate REPO
 
 CTRL --> UI : AircraftModel
 deactivate CTRL
-UI --> BO : Apresenta mensagem de sucesso
+UI --> BO : Shows success message
 deactivate UI
 @enduml
