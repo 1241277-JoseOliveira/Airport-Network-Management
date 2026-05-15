@@ -34,7 +34,11 @@ public class InMemoryCollaboratorRepository
         final List<CollaboratorDTO> result = new ArrayList<>();
         for (final Collaborator collaborator : findAll()) {
             if (collaborator.isActive() && collaborator.customerReferenceId().equals(customerId)) {
-                result.add(new CollaboratorDTO(collaborator.systemUsername(), collaborator.positionTitle()));
+                result.add(new CollaboratorDTO(
+                        collaborator.systemUsername(),
+                        collaborator.positionTitle(),
+                        collaborator.email(),
+                        collaborator.phoneNumber()));
             }
         }
         return result;

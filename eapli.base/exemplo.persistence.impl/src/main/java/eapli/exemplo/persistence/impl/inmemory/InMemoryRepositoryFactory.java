@@ -146,4 +146,9 @@ public class InMemoryRepositoryFactory implements RepositoryFactory {
     public AirControlAreaRepository airControlAreas() {
         return new InMemoryAirControlAreaRepository();
     }
+
+    @Override
+    public eapli.exemplo.weathermanagement.repositories.WeatherDataRepository weatherData() {
+        return new InMemoryWeatherDataRepository();
+    }
 }
