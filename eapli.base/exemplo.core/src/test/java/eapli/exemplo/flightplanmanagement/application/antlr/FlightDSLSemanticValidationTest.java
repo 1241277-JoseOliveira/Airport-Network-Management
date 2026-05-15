@@ -40,11 +40,17 @@ public class FlightDSLSemanticValidationTest {
 
 
         FlightDSLImporterVisitor visitor = new FlightDSLImporterVisitor(mockRepo);
+        FlightDSLMetricsListener listener = new FlightDSLMetricsListener();
 
         // Act
         assertDoesNotThrow(() -> {
+            // Traverse with Visitor
             visitor.visit(tree);
-        }, "The visitor should degrade gracefully and not throw exceptions.");
+            
+            // Traverse with Listener
+            org.antlr.v4.runtime.tree.ParseTreeWalker walker = new org.antlr.v4.runtime.tree.ParseTreeWalker();
+            walker.walk(listener, tree);
+        }, "The visitor and listener should degrade gracefully and not throw exceptions.");
 
         // Assert
         assertTrue(visitor.hasSemanticErrors(), "Visitor should have semantic errors");

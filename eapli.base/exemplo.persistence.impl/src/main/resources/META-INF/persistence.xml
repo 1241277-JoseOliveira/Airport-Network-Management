@@ -16,6 +16,8 @@
     <class>eapli.exemplo.companymanagement.domain.AirTransportCompany</class>
       <class>eapli.exemplo.usermanagement.domain.AlSafeUser</class>
       <class>eapli.exemplo.aircraftmanagement.domain.AircraftModel</class>
+      <class>eapli.exemplo.aircraftmanagement.domain.AircraftEngineModel</class>
+      <class>eapli.exemplo.aircraftmanagement.domain.Aircraft</class>
       <class>eapli.exemplo.flightplanmanagement.domain.FlightPlan</class>
       <class>eapli.exemplo.flightplanmanagement.domain.FlightLeg</class>
       <class>eapli.exemplo.flightplanmanagement.domain.FlightSegment</class>
