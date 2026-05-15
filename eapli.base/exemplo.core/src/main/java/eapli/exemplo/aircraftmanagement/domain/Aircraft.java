@@ -4,6 +4,7 @@ import eapli.exemplo.airportmanagement.domain.CountryCode;
 import eapli.exemplo.companymanagement.domain.AirTransportCompany;
 import eapli.framework.domain.model.AggregateRoot;
 import jakarta.persistence.*;
+import lombok.Getter;
 
 @Entity
 public class Aircraft implements AggregateRoot<AircraftRegistration> {
@@ -17,6 +18,7 @@ public class Aircraft implements AggregateRoot<AircraftRegistration> {
     @ManyToOne(optional = false)
     private AirTransportCompany company;
 
+    @Getter
     private String activeEngine;
 
     private int firstClassSeats;
