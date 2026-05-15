@@ -1,0 +1,48 @@
+@startuml US041 - Register weather data
+autonumber
+actor "Backoffice Operator" as BO
+participant "RegisterWeatherDataUI" as UI
+participant "RegisterWeatherDataController" as CTRL
+participant "AuthorizationService" as AUTHZ
+participant "AirControlAreaRepository" as AREA_REPO
+participant "WeatherDataRepository" as WEATHER_REPO
+participant "WeatherData" as DATA
+
+BO -> UI : Requests to register weather data
+activate UI
+
+UI -> CTRL : airControlAreas()
+activate CTRL
+CTRL -> AUTHZ : ensureAuthenticatedUserHasAnyOf(BACKOFFICE_OPERATOR, ADMIN)
+CTRL -> AREA_REPO : findAll()
+AREA_REPO --> CTRL : areas
+CTRL --> UI : areas
+deactivate CTRL
+
+UI --> BO : Select air control area and enter conditions
+BO -> UI : area, date, source, weather readings
+
+UI -> CTRL : registerWeatherData(...)
+activate CTRL
+
+CTRL -> AUTHZ : ensureAuthenticatedUserHasAnyOf(BACKOFFICE_OPERATOR, ADMIN)
+CTRL -> AREA_REPO : findAll() / validate area exists
+CTRL -> WEATHER_REPO : existsByAreaCodeAndReferenceDateAndSource(...)
+WEATHER_REPO --> CTRL : false
+
+CTRL -> DATA : new WeatherData(areaCode, date, source, conditions)
+activate DATA
+note right of DATA
+  Rejects empty conditions (AC6).
+end note
+DATA --> CTRL : WeatherData
+deactivate DATA
+
+CTRL -> WEATHER_REPO : save(WeatherData)
+WEATHER_REPO --> CTRL : WeatherData
+CTRL --> UI : WeatherData
+deactivate CTRL
+
+UI --> BO : Success message
+deactivate UI
+@enduml
