@@ -51,7 +51,9 @@ public class DemoBootstrapper implements Action {
 		final Action[] actions = {
 				new BackofficeUsersBootstrapper(),
 				new UtenteBootstrapper(),
-				new AirportBootstrapper() // Adiciona esta linha
+				new AirportBootstrapper(),
+				new WeatherDataBootstrapper()
+
 		};
 
 		authenticateForBootstrapping();
