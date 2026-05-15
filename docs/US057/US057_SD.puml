@@ -1,0 +1,58 @@
+@startuml US057 - Add engine model to aircraft model
+autonumber
+actor "Backoffice Operator" as BO
+participant "AddEngineModeltoAircraftUI" as UI
+participant "AddEngineModeltoAircraftController" as CTRL
+participant "AuthorizationService" as AUTHZ
+participant "AircraftModelRepository" as AM_REPO
+participant "AircraftEngineModelRepository" as EM_REPO
+participant "AircraftModel" as MODEL
+
+BO -> UI : Requests to certify engine on aircraft model
+activate UI
+
+UI -> CTRL : aircraftModels()
+activate CTRL
+CTRL -> AUTHZ : ensureAuthenticatedUserHasAnyOf(BACKOFFICE_OPERATOR, ADMIN)
+CTRL -> AM_REPO : findAll()
+AM_REPO --> CTRL : Iterable<AircraftModel>
+CTRL --> UI : list for display
+deactivate CTRL
+
+UI -> CTRL : engineModels()
+activate CTRL
+CTRL -> AUTHZ : ensureAuthenticatedUserHasAnyOf(BACKOFFICE_OPERATOR, ADMIN)
+CTRL -> EM_REPO : findAll()
+EM_REPO --> CTRL : Iterable<AircraftEngineModel>
+CTRL --> UI : list for display
+deactivate CTRL
+
+UI --> BO : Shows IDs and prompts for aircraftModelId, engineModelId
+BO -> UI : Inputs IDs
+
+UI -> CTRL : addEngineModelToAircraft(aircraftModelId, engineModelId)
+activate CTRL
+
+CTRL -> AUTHZ : ensureAuthenticatedUserHasAnyOf(BACKOFFICE_OPERATOR, ADMIN)
+CTRL -> AM_REPO : ofIdentity(aircraftModelId)
+AM_REPO --> CTRL : AircraftModel
+CTRL -> EM_REPO : ofIdentity(engineModelId)
+EM_REPO --> CTRL : AircraftEngineModel
+
+CTRL -> MODEL : certifyEngine(engineModelName)
+activate MODEL
+note right of MODEL
+  Rejects duplicate engine (AC3).
+  Motorization/type check (AC4) — planned.
+end note
+MODEL --> CTRL : ok
+deactivate MODEL
+
+CTRL -> AM_REPO : save(AircraftModel)
+AM_REPO --> CTRL : AircraftModel
+CTRL --> UI : AircraftModel
+deactivate CTRL
+
+UI --> BO : Success message
+deactivate UI
+@enduml
