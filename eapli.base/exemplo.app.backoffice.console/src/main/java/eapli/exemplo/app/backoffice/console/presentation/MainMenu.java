@@ -24,6 +24,7 @@
 package eapli.exemplo.app.backoffice.console.presentation;
 
 import eapli.exemplo.Application;
+import eapli.exemplo.app.backoffice.console.presentation.aircraft.AddEngineModeltoAircraftUI;
 import eapli.exemplo.app.backoffice.console.presentation.aircraft.CreateAircraftModelUI;
 import eapli.exemplo.app.backoffice.console.presentation.aircraft.AddAircraftUI;
 import eapli.exemplo.app.backoffice.console.presentation.aircraft.AddAircraftEngineModelUI;
@@ -210,6 +211,7 @@ public class MainMenu extends AbstractUI {
         menu.addItem(1, "Register Aircraft Model", new CreateAircraftModelUI()::show);
         menu.addItem(2, "Add Aircraft to Fleet", new AddAircraftUI()::show);
         menu.addItem(3, "Register Aircraft Engine Model", new AddAircraftEngineModelUI()::show);
+        menu.addItem(4, "Add an engine model to an Aircraft", new AddEngineModeltoAircraftUI()::show);
         menu.addItem(EXIT_OPTION, RETURN_LABEL, Actions.SUCCESS);
         return menu;
     }
