@@ -8,11 +8,11 @@ participant "CompanyRepository" as COMP_REPO
 participant "Aircraft" as DOMAIN
 database "AircraftRepository" as REPO
 
-ACT -> UI : Inicia a adição de uma Aeronave à frota
+ACT -> UI : Starts adding an Aircraft to the fleet
 activate UI
 UI -> CTRL : create()
-UI --> ACT : Pede ID do Modelo de Avião
-ACT -> UI : Insere o ID do modelo
+UI --> ACT : Requests Aircraft Model ID
+ACT -> UI : Inputs model ID
 UI -> CTRL : getCertifiedEnginesForModel(modelId)
 activate CTRL
 CTRL -> MODEL_REPO : ofIdentity(modelId)
@@ -22,8 +22,8 @@ deactivate MODEL_REPO
 CTRL --> UI : Set<String> certifiedEngines
 deactivate CTRL
 
-UI --> ACT : Lista os motores certificados e solicita restantes dados (matrícula, lugares, país, motor)
-ACT -> UI : Insere dados solicitados
+UI --> ACT : Lists certified engines and requests remaining data (registration, seats, country, engine)
+ACT -> UI : Inputs requested data
 UI -> CTRL : addAircraft(regNumber, modelId, companyIata, engine, seats..., country)
 activate CTRL
 
@@ -35,9 +35,9 @@ CTRL -> COMP_REPO : ofIdentity(companyIata)
 CTRL -> DOMAIN : create(regNumber, model, company, engine, seats..., country, status)
 activate DOMAIN
 note right of DOMAIN
-  Validação de invariantes:
-  - Motor consta na lista do Modelo
-  - Lugares totais <= Capacidade do Modelo
+  Invariant validation:
+  - Engine is in the Model's list
+  - Total seats <= Model capacity
 end note
 DOMAIN --> CTRL : Aircraft
 deactivate DOMAIN
@@ -49,6 +49,6 @@ deactivate REPO
 
 CTRL --> UI : Aircraft
 deactivate CTRL
-UI --> ACT : Confirma adição à frota com sucesso
+UI --> ACT : Confirms successful addition to the fleet
 deactivate UI
 @enduml
