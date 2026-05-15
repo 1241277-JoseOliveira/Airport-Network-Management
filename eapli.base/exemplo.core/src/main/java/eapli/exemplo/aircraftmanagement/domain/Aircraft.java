@@ -70,4 +70,33 @@ public class Aircraft implements AggregateRoot<AircraftRegistration> {
     public AircraftRegistration identity() {
         return this.registration;
     }
+
+    public AircraftRegistration registration() {
+        return registration;
+    }
+
+    public AirTransportCompany company() {
+        return company;
+    }
+
+    public OperationalStatus status() {
+        return status;
+    }
+
+    public boolean isRetired() {
+        return status == OperationalStatus.RETIRED;
+    }
+
+    public void ensureOperationalForNewFlight() {
+        if (isRetired()) {
+            throw new IllegalStateException("It is not possible to create flights for a retired aircraft.");
+        }
+    }
+
+    public void retire() {
+        if (isRetired()) {
+            throw new IllegalStateException("Aircraft is already retired.");
+        }
+        this.status = OperationalStatus.RETIRED;
+    }
 }

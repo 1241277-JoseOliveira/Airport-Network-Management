@@ -27,6 +27,7 @@ import eapli.exemplo.aircontrolarea.repositories.AirControlAreaRepository;
 import eapli.exemplo.airportmanagement.repositories.AirportRepository;
 import eapli.exemplo.collaboratormanagement.repositories.CollaboratorRepository;
 import eapli.exemplo.companymanagement.repositories.AirTransportCompanyRepository;
+import eapli.exemplo.flightmanagement.repositories.FlightRepository;
 import eapli.exemplo.flightplanmanagement.repositories.FlightPlanRepository;
 import eapli.exemplo.usermanagement.repositories.AlSafeUserRepository;
 import eapli.exemplo.utentemanagement.repositories.UtenteRepository;
@@ -129,4 +130,6 @@ public interface RepositoryFactory {
     AirControlAreaRepository airControlAreas();
 
     WeatherDataRepository weatherData();
+
+    FlightRepository flights();
 }

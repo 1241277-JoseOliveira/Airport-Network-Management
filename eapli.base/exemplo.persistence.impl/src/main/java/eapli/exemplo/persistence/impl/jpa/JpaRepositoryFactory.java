@@ -28,6 +28,7 @@ import eapli.exemplo.aircontrolarea.repositories.AirControlAreaRepository;
 import eapli.exemplo.airportmanagement.repositories.AirportRepository;
 import eapli.exemplo.collaboratormanagement.repositories.CollaboratorRepository;
 import eapli.exemplo.companymanagement.repositories.AirTransportCompanyRepository;
+import eapli.exemplo.flightmanagement.repositories.FlightRepository;
 import eapli.exemplo.flightplanmanagement.repositories.FlightPlanRepository;
 import eapli.exemplo.infrastructure.persistence.RepositoryFactory;
 import eapli.exemplo.usermanagement.repositories.AlSafeUserRepository;
@@ -137,5 +138,10 @@ public class JpaRepositoryFactory implements RepositoryFactory {
     @Override
     public WeatherDataRepository weatherData() {
         return new JpaWeatherDataRepository(Application.settings().getPersistenceUnitName());
+    }
+
+    @Override
+    public FlightRepository flights() {
+        return new JpaFlightRepository(Application.settings().getPersistenceUnitName());
     }
 }

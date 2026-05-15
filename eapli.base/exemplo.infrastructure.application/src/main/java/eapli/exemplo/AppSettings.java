@@ -91,7 +91,10 @@ public class AppSettings {
 	@SuppressWarnings({ "rawtypes", "unchecked" })
 	public Map getExtendedPersistenceProperties() {
 		final Map ret = new HashMap();
-		ret.put(SCHEMA_GENERATION_KEY, this.applicationProperties.getProperty(SCHEMA_GENERATION_KEY));
+		final String schemaGeneration = this.applicationProperties.getProperty(SCHEMA_GENERATION_KEY);
+		if (schemaGeneration != null && !schemaGeneration.isBlank()) {
+			ret.put(SCHEMA_GENERATION_KEY, schemaGeneration);
+		}
 		return ret;
 	}
 

@@ -80,6 +80,7 @@ public class MainMenu extends AbstractUI {
     private static final int SETTINGS_OPTION = 4;
     private static final int COMPANY_OPTION = 5;
     private static final int AIRCRAFT_OPTION = 6;
+    private static final int FLEET_OPTION = 11;
     private static final int FLIGHT_PLAN_OPTION = 7;
     private static final int COLLABORATOR_OPTION = 8;
     private static final int AIR_CONTROL_AREA_OPTION = 9;
@@ -156,6 +157,11 @@ public class MainMenu extends AbstractUI {
             mainMenu.addSubMenu(WEATHER_OPTION, weatherMenu);
         }
 
+        if (authz.isAuthenticatedUserAuthorizedTo(AlSafeRoles.AIR_TRANSPORT_COMPANY_COLLABORATOR)) {
+            final var fleetMenu = buildFleetMenu();
+            mainMenu.addSubMenu(FLEET_OPTION, fleetMenu);
+        }
+
         if (authz.isAuthenticatedUserAuthorizedTo(AlSafeRoles.PILOT)) {
             final var pilotMenu = buildPilotMenu();
             mainMenu.addSubMenu(FLIGHT_PLAN_OPTION, pilotMenu);
@@ -216,6 +222,16 @@ public class MainMenu extends AbstractUI {
         menu.addItem(3, "Register Aircraft Engine Model", new AddAircraftEngineModelUI()::show);
         menu.addItem(4, "Add an engine model to an Aircraft", new AddEngineModeltoAircraftUI()::show);
         menu.addItem(5, "Remove Engine Model from Aircraft Model", new RemoveEngineModelUI()::show);
+        menu.addItem(6, "Retire Aircraft from Fleet", new RetireAircraftUI()::show);
+        menu.addItem(EXIT_OPTION, RETURN_LABEL, Actions.SUCCESS);
+        return menu;
+    }
+
+    private Menu buildFleetMenu() {
+        final var menu = new Menu("Company Fleet >");
+        menu.addItem(1, "Add Aircraft to Fleet", new AddAircraftUI()::show);
+        menu.addItem(2, "Retire Aircraft from Fleet", new RetireAircraftUI()::show);
+        menu.addItem(3, "Create Flight", new CreateFlightUI()::show);
         menu.addItem(EXIT_OPTION, RETURN_LABEL, Actions.SUCCESS);
         return menu;
     }
