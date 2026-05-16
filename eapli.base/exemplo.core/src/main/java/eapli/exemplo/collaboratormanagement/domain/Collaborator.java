@@ -78,6 +78,8 @@ public class Collaborator implements AggregateRoot<Long> {
         return contact.phoneNumber();
     }
 
+    public void toggleActive(boolean active) {isActive = active;}
+
     @Override
     public boolean sameAs(final Object other) {
         if (!(other instanceof Collaborator)) {
