@@ -38,7 +38,7 @@ public class RemoveEngineModelController {
 
     public Map.Entry<String, Boolean> RemoveEngineModel(String engineModel, Long aircraftModel)
     {
-        authz.ensureAuthenticatedUserHasAnyOf(AlSafeRoles.BACKOFFICE_OPERATOR, AlSafeRoles.BACKOFFICE_OPERATOR);
+        authz.ensureAuthenticatedUserHasAnyOf(AlSafeRoles.BACKOFFICE_OPERATOR);
 
         AircraftModel model = modelRepo.ofIdentity(aircraftModel)
                 .orElseThrow(() -> new IllegalArgumentException("Aircraft Model not found with ID: " + aircraftModel));
