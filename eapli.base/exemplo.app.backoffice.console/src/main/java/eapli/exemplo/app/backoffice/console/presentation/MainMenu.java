@@ -30,6 +30,7 @@ import eapli.exemplo.app.backoffice.console.presentation.aircontrolarea.Register
 import eapli.exemplo.app.backoffice.console.presentation.collaborator.AddCollaboratorUI;
 import eapli.exemplo.app.backoffice.console.presentation.collaborator.EditCustomerCollaboratorAction;
 import eapli.exemplo.app.backoffice.console.presentation.collaborator.ListCustomerCollaboratorsAction;
+import eapli.exemplo.app.backoffice.console.presentation.company.ListCompanyFleetUI;
 import eapli.exemplo.app.backoffice.console.presentation.company.RegisterAirTransportCompanyUI;
 import eapli.exemplo.app.backoffice.console.presentation.flightplan.ImportFlightPlanUI;
 import eapli.exemplo.app.backoffice.console.presentation.authz.AddUserUI;
@@ -211,6 +212,7 @@ public class MainMenu extends AbstractUI {
     private Menu buildCompanyMenu() {
         final var menu = new Menu("Air Transport Companies >");
         menu.addItem(1, "Register Air Transport Company", new RegisterAirTransportCompanyUI()::show);
+        menu.addItem(2, "List Air Company Aircraft Fleet", new ListCompanyFleetUI()::show);
         menu.addItem(EXIT_OPTION, RETURN_LABEL, Actions.SUCCESS);
         return menu;
     }
