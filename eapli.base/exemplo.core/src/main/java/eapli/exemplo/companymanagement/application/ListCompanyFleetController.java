@@ -53,6 +53,6 @@ public class ListCompanyFleetController {
             if(aircraft.company().equals(company))
                 fleet.add(aircraft);
 
-        return new AbstractMap.SimpleEntry<>("Fleet listed successfully!", fleet);
+        return new AbstractMap.SimpleEntry<>("Listing fleet...", fleet);
     }
 }
