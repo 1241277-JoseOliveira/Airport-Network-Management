@@ -63,6 +63,17 @@ typedef struct {
     int    max_violations;
     int    max_history;
 } GlobalConfig;
+/* US109 — Registo de cada evento de violação para o relatório */
+#define MAX_VIOLATION_EVENTS 1000
+
+typedef struct {
+    int    timestep;
+    int    flight_id_a;
+    int    flight_id_b;
+    double lat_a, lon_a, alt_a, tas_a;
+    double lat_b, lon_b, alt_b, tas_b;
+    double dist3d_m;
+} ViolationEvent;
 
 typedef struct {
     double wing_area;
@@ -505,7 +516,7 @@ static double haversine_m(double lat1, double lon1,
 static void check_violations(FlightStatus *statuses, pid_t *pids, int n,
                               int *violation_count,
                               FlightStatus **history, int *history_counts,
-                              GlobalConfig *config) {
+                              GlobalConfig *config,ViolationEvent *events, int *event_count) {
     /* Matriz de pares já notificados */
     static int already_violated[MAX_FLIGHTS][MAX_FLIGHTS] = {0};
     static int already_warned_future[MAX_FLIGHTS][MAX_FLIGHTS] = {0};
@@ -568,6 +579,22 @@ static void check_violations(FlightStatus *statuses, pid_t *pids, int n,
                 fflush(stdout);
                 kill(pids[i], SIGUSR1);
                 kill(pids[j], SIGUSR1);
+                 if (*event_count < MAX_VIOLATION_EVENTS) {
+                                    ViolationEvent *ev = &events[*event_count];
+                                    ev->timestep    = statuses[i].timestep_n;
+                                    ev->flight_id_a = statuses[i].flight_id;
+                                    ev->flight_id_b = statuses[j].flight_id;
+                                    ev->lat_a = statuses[i].latitude;
+                                    ev->lon_a = statuses[i].longitude;
+                                    ev->alt_a = statuses[i].altitude_m;
+                                    ev->tas_a = statuses[i].tas_ms;
+                                    ev->lat_b = statuses[j].latitude;
+                                    ev->lon_b = statuses[j].longitude;
+                                    ev->alt_b = statuses[j].altitude_m;
+                                    ev->tas_b = statuses[j].tas_ms;
+                                    ev->dist3d_m = dist3d;
+                                    (*event_count)++;
+                                }
             }
         }
     }
@@ -576,7 +603,7 @@ static void check_violations(FlightStatus *statuses, pid_t *pids, int n,
 /* ────────────────────────────────────────────────────── RELATÓRIO */
 
 static void generate_report(FlightStatus *final_status, int n,
-                             int violation_count, double elapsed_sim_s) {
+                             int violation_count, double elapsed_sim_s, ViolationEvent *events, int event_count) {
     const char *fname = "simulation_report.txt";
     FILE *f = fopen(fname, "w");
     if (!f) { perror("Erro ao criar relatório"); return; }
@@ -606,6 +633,21 @@ static void generate_report(FlightStatus *final_status, int n,
                 final_status[i].distance_m / 1000.0);
     }
     fprintf(f, "----------------------------------------------------------\n");
+     /* US109 — detalhe de cada evento de violação */
+        if (event_count > 0) {
+            fprintf(f, "----------------------------------------------------------\n");
+            fprintf(f, " EVENTOS DE VIOLAÇÃO DE SEGURANÇA\n");
+            fprintf(f, "----------------------------------------------------------\n");
+            for (int i = 0; i < event_count; i++) {
+                ViolationEvent *ev = &events[i];
+                fprintf(f, " [%d] Passo %d | Voos %d e %d | Dist: %.0f m\n",
+                        i + 1, ev->timestep, ev->flight_id_a, ev->flight_id_b, ev->dist3d_m);
+                fprintf(f, "      Voo %d | Pos: (%.4f°, %.4f°) | Alt: %.0f m | Vel: %.1f m/s\n",
+                        ev->flight_id_a, ev->lat_a, ev->lon_a, ev->alt_a, ev->tas_a);
+                fprintf(f, "      Voo %d | Pos: (%.4f°, %.4f°) | Alt: %.0f m | Vel: %.1f m/s\n",
+                        ev->flight_id_b, ev->lat_b, ev->lon_b, ev->alt_b, ev->tas_b);
+            }
+        }
     fprintf(f, " Resultado: %s\n",
             (all_ok && violation_count == 0) ? "APROVADO"
           : (all_ok)                         ? "APROVADO COM AVISOS"
@@ -732,6 +774,8 @@ int main(int argc, char *argv[]) {
 
     int    finished     = 0;
     int    violation_ct = 0;
+    ViolationEvent violation_events[MAX_VIOLATION_EVENTS];
+    int    violation_event_count = 0;
     time_t t_start      = time(NULL);
 
     while (g_running && finished < num_flights) {
@@ -803,7 +847,7 @@ int main(int argc, char *argv[]) {
         }
 
         /* --- Fase 3: deteção de violações --- */
-        check_violations(current, pids, num_flights, &violation_ct, history, history_counts, &config);
+        check_violations(current, pids, num_flights, &violation_ct, history, history_counts, &config, violation_events, &violation_event_count);
 
         /* --- Fase 4: terminação antecipada (BUG-2 corrigido) --- */
         if (violation_ct >= config.max_violations) {
@@ -868,7 +912,7 @@ int main(int argc, char *argv[]) {
     free(history);
 
     double elapsed = difftime(time(NULL), t_start);
-    generate_report(final_status, num_flights, violation_ct, elapsed);
+    generate_report(final_status, num_flights, violation_ct, elapsed,violation_events, violation_event_count);
 
     printf("[Simulador] Simulação concluída. Violações detectadas: %d\n",
            violation_ct);
