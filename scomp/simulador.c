@@ -68,6 +68,7 @@ typedef struct {
 
 typedef struct {
     int    timestep;
+    double timestamp_s;
     int    flight_id_a;
     int    flight_id_b;
     double lat_a, lon_a, alt_a, tas_a;
@@ -582,6 +583,7 @@ static void check_violations(FlightStatus *statuses, pid_t *pids, int n,
                  if (*event_count < MAX_VIOLATION_EVENTS) {
                                     ViolationEvent *ev = &events[*event_count];
                                     ev->timestep    = statuses[i].timestep_n;
+                                    ev ->timestamp_s = statuses[i].timestep_n * config->timestep;
                                     ev->flight_id_a = statuses[i].flight_id;
                                     ev->flight_id_b = statuses[j].flight_id;
                                     ev->lat_a = statuses[i].latitude;
@@ -603,7 +605,7 @@ static void check_violations(FlightStatus *statuses, pid_t *pids, int n,
 /* ────────────────────────────────────────────────────── RELATÓRIO */
 
 static void generate_report(FlightStatus *final_status, int n,
-                             int violation_count, double elapsed_sim_s, ViolationEvent *events, int event_count) {
+                             int violation_count, ViolationEvent *events, int event_count, double timestep) {
     const char *fname = "simulation_report.txt";
     FILE *f = fopen(fname, "w");
     if (!f) { perror("Erro ao criar relatório"); return; }
@@ -612,8 +614,7 @@ static void generate_report(FlightStatus *final_status, int n,
     fprintf(f, " RELATÓRIO DE SIMULAÇÃO — AISafe Flight Simulator\n");
     fprintf(f, "==========================================================\n");
     fprintf(f, " Voos simulados: %d\n", n);
-    fprintf(f, " Tempo simulado: %.0f s (%.1f min)\n",
-            elapsed_sim_s, elapsed_sim_s / 60.0);
+    fprintf(f, " Timestep       : %.0f s\n", timestep);
     fprintf(f, " Violações     : %d\n", violation_count);
     fprintf(f, "----------------------------------------------------------\n");
 
@@ -625,6 +626,9 @@ static void generate_report(FlightStatus *final_status, int n,
         fprintf(f, " Voo %d | Estado: %-10s | Combustível restante: %.1f kg\n",
                 final_status[i].flight_id, estado,
                 final_status[i].remaining_fuel_kg);
+        fprintf(f, "        | Tempo simulado: %.0f s (%.1f min)\n",   /* LINHA NOVA */
+                final_status[i].timestep_n * timestep,
+                final_status[i].timestep_n * timestep / 60.0);
         fprintf(f, "        | Posição final: (%.4f°, %.4f°) | Alt: %.0f m\n",
                 final_status[i].latitude, final_status[i].longitude,
                 final_status[i].altitude_m);
@@ -640,8 +644,8 @@ static void generate_report(FlightStatus *final_status, int n,
             fprintf(f, "----------------------------------------------------------\n");
             for (int i = 0; i < event_count; i++) {
                 ViolationEvent *ev = &events[i];
-                fprintf(f, " [%d] Passo %d | Voos %d e %d | Dist: %.0f m\n",
-                        i + 1, ev->timestep, ev->flight_id_a, ev->flight_id_b, ev->dist3d_m);
+                fprintf(f, " [%d] T+%.0fs (passo %d) | Voos %d e %d | Dist: %.0f m\n",
+                        i + 1, ev->timestamp_s, ev->timestep, ev->flight_id_a, ev->flight_id_b, ev->dist3d_m);
                 fprintf(f, "      Voo %d | Pos: (%.4f°, %.4f°) | Alt: %.0f m | Vel: %.1f m/s\n",
                         ev->flight_id_a, ev->lat_a, ev->lon_a, ev->alt_a, ev->tas_a);
                 fprintf(f, "      Voo %d | Pos: (%.4f°, %.4f°) | Alt: %.0f m | Vel: %.1f m/s\n",
@@ -776,7 +780,7 @@ int main(int argc, char *argv[]) {
     int    violation_ct = 0;
     ViolationEvent violation_events[MAX_VIOLATION_EVENTS];
     int    violation_event_count = 0;
-    time_t t_start      = time(NULL);
+  
 
     while (g_running && finished < num_flights) {
 
@@ -817,7 +821,7 @@ int main(int argc, char *argv[]) {
                 if (s.phase == 3 || s.phase == -2) {
                     final_status[i] = s;
                     if (s.phase == 3)
-                        printf("[Voo %d] ✓ Chegou ao destino. "
+                        printf("[Voo %d]  Chegou ao destino. "
                                "Combustível restante: %.1f kg\n\n",
                                s.flight_id, s.remaining_fuel_kg);
                     else
@@ -911,8 +915,8 @@ int main(int argc, char *argv[]) {
     }
     free(history);
 
-    double elapsed = difftime(time(NULL), t_start);
-    generate_report(final_status, num_flights, violation_ct, elapsed,violation_events, violation_event_count);
+
+    generate_report(final_status, num_flights, violation_ct,violation_events, violation_event_count, config.timestep);
 
     printf("[Simulador] Simulação concluída. Violações detectadas: %d\n",
            violation_ct);
