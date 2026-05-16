@@ -1,0 +1,49 @@
+@startuml
+autonumber
+actor "Backoffice Operator" as OPERATOR
+participant "RegisterAirTransportCompanyUI" as UI
+participant "RegisterAirTransportCompanyController" as CTRL
+participant "AuthorizationService\n(AuthzRegistry)" as AUTHZ
+participant "IataCode" as IATA
+participant "IcaoCode" as ICAO
+participant "AirTransportCompany" as COMPANY
+database "AirTransportCompanyRepository" as REPO
+
+OPERATOR -> UI : Requests to register\nan air transport company
+activate UI
+UI --> OPERATOR : Requests data (designation,\nIATA code, ICAO code)
+OPERATOR -> UI : Inputs requested data
+UI -> CTRL : registerCompany(designation, iata, icao)
+activate CTRL
+
+CTRL -> AUTHZ : ensureAuthenticatedUserHasAnyOf(BACKOFFICE_OPERATOR)
+activate AUTHZ
+AUTHZ --> CTRL : ok
+deactivate AUTHZ
+
+CTRL -> IATA : new IataCode(iata)
+activate IATA
+IATA --> CTRL : IataCode
+deactivate IATA
+
+CTRL -> ICAO : new IcaoCode(icao)
+activate ICAO
+ICAO --> CTRL : IcaoCode
+deactivate ICAO
+
+CTRL -> COMPANY : new AirTransportCompany(iataCode,\nicaoCode, designation)
+activate COMPANY
+COMPANY --> CTRL : AirTransportCompany
+deactivate COMPANY
+
+CTRL -> REPO : save(AirTransportCompany)
+activate REPO
+REPO --> CTRL : AirTransportCompany
+deactivate REPO
+
+CTRL --> UI : AirTransportCompany
+deactivate CTRL
+
+UI --> OPERATOR : Informs operation success
+deactivate UI
+@enduml

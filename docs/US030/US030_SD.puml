@@ -1,0 +1,39 @@
+@startuml
+autonumber
+actor "User" as USER
+participant "LoginUI" as UI
+participant "AuthenticationCredentialHandler" as HANDLER
+participant "Authenticator\n(AuthzRegistry)" as AUTH
+database "UserRepository" as REPO
+participant "MainMenu" as MENU
+
+USER -> UI : Requests to login
+activate UI
+UI --> USER : Requests credentials (username, password)
+USER -> UI : Inputs username and password
+UI -> HANDLER : authenticated(username, password, onlyWithThis)
+activate HANDLER
+
+HANDLER -> AUTH : authenticate(username, password, onlyWithThis)
+activate AUTH
+
+AUTH -> REPO : find by username
+activate REPO
+REPO --> AUTH : SystemUser (or empty)
+deactivate REPO
+
+AUTH --> HANDLER : Optional<UserSession>
+deactivate AUTH
+
+HANDLER --> UI : true / false
+deactivate HANDLER
+
+alt Success
+    UI --> USER : Informs login success
+    deactivate UI
+    USER -> MENU : Accesses main menu
+else Failure
+    UI --> USER : Informs wrong credentials (retry)
+    deactivate UI
+end
+@enduml

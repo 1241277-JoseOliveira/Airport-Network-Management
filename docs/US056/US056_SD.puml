@@ -1,0 +1,46 @@
+@startuml
+autonumber
+actor "Backoffice Operator" as OPERATOR
+participant "AddAircraftEngineModelUI" as UI
+participant "AddAircraftEngineModelController" as CTRL
+participant "AuthorizationService\n(AuthzRegistry)" as AUTHZ
+participant "AircraftEngineModel" as MODEL
+database "AircraftEngineModelRepository" as REPO
+
+OPERATOR -> UI : Requests to register an engine model
+activate UI
+UI --> OPERATOR : Requests data (model name, manufacturer,\nengine type, power, fuel type, efficiency)
+OPERATOR -> UI : Inputs requested data
+UI -> CTRL : addAircraftEngineModel(modelName,\nmanufacturer, type, power, fuelType, efficiency)
+activate CTRL
+
+CTRL -> AUTHZ : ensureAuthenticatedUserHasAnyOf(BACKOFFICE_OPERATOR)
+activate AUTHZ
+AUTHZ --> CTRL : ok
+deactivate AUTHZ
+
+CTRL -> REPO : findByNameAndManufacturer(name, manufacturer)
+activate REPO
+REPO --> CTRL : Iterable<AircraftEngineModel> (empty)
+deactivate REPO
+
+CTRL -> MODEL : new EngineModelName(name)
+CTRL -> MODEL : new Manufacturer(manufacturer)
+CTRL -> MODEL : new Power(power)
+CTRL -> MODEL : new Efficiency(efficiency)
+CTRL -> MODEL : new AircraftEngineModel(modelName,\nmanufacturer, type, power, fuelType, efficiency)
+activate MODEL
+MODEL --> CTRL : AircraftEngineModel
+deactivate MODEL
+
+CTRL -> REPO : save(AircraftEngineModel)
+activate REPO
+REPO --> CTRL : AircraftEngineModel
+deactivate REPO
+
+CTRL --> UI : AircraftEngineModel
+deactivate CTRL
+
+UI --> OPERATOR : Informs operation success
+deactivate UI
+@enduml
