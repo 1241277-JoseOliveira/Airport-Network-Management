@@ -59,17 +59,7 @@ public class ListCustomerCollaboratorsController {
         authz.ensureAuthenticatedUserHasAnyOf(AlSafeRoles.BACKOFFICE_OPERATOR, AlSafeRoles.ADMIN);
         
         // Passamos o identificador extraído do DTO ao repositório
-        Iterable<CollaboratorDTO> baseList = repository.activeCollaboratorsOfCustomer(customer.referenceId);
-        
-        // Filtragem para garantir que não listamos colaboradores cujos utilizadores de sistema foram desativados!
-        List<CollaboratorDTO> filteredList = new ArrayList<>();
-        for (CollaboratorDTO dto : baseList) {
-            Optional<SystemUser> optUser = userRepository.ofIdentity(Username.valueOf(dto.systemUsername));
-            if (optUser.isPresent() && optUser.get().isActive()) {
-                filteredList.add(dto);
-            }
-        }
-        
-        return filteredList;
+        // A query no repositório já se encarrega de filtrar por utilizadores ativos
+        return repository.activeCollaboratorsOfCustomer(customer.referenceId);
     }
 }

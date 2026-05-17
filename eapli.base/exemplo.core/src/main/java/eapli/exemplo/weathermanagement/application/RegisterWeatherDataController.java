@@ -40,7 +40,7 @@ public class RegisterWeatherDataController {
     }
 
     public Iterable<AirControlArea> airControlAreas() {
-        authz.ensureAuthenticatedUserHasAnyOf(AlSafeRoles.BACKOFFICE_OPERATOR, AlSafeRoles.ADMIN);
+        authz.ensureAuthenticatedUserHasAnyOf(AlSafeRoles.BACKOFFICE_OPERATOR, AlSafeRoles.WEATHER_PERSON);
         return areaRepository.findAll();
     }
 
@@ -50,7 +50,7 @@ public class RegisterWeatherDataController {
                                            final PrecipitationType precipitationType,
                                            final double precipitationIntensity,
                                            final double temperatureCelsius) {
-        authz.ensureAuthenticatedUserHasAnyOf(AlSafeRoles.BACKOFFICE_OPERATOR, AlSafeRoles.ADMIN);
+        authz.ensureAuthenticatedUserHasAnyOf(AlSafeRoles.BACKOFFICE_OPERATOR, AlSafeRoles.WEATHER_PERSON);
 
         ensureAreaExists(areaCodeValue);
 
