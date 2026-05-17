@@ -43,7 +43,8 @@ public class JpaCollaboratorRepository
                 "SELECT new eapli.exemplo.collaboratormanagement.dto.CollaboratorDTO(" +
                 "c.systemUsername, c.position.title, c.contact.email, c.contact.phoneNumber) " +
                 "FROM Collaborator c " +
-                "WHERE c.employer.referenceId = :customerId AND c.isActive = true",
+                "WHERE c.employer.referenceId = :customerId AND c.isActive = true " +
+                "AND EXISTS (SELECT u FROM SystemUser u WHERE CAST(u.username AS string) = c.systemUsername AND u.active = true)",
                 CollaboratorDTO.class);
         q.setParameter("customerId", customerId);
         return q.getResultList();

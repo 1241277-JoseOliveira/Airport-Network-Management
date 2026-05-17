@@ -139,22 +139,26 @@ public class MainMenu extends AbstractUI {
             mainMenu.addSubMenu(SETTINGS_OPTION, settingsMenu);
         }
 
-        if (authz.isAuthenticatedUserAuthorizedTo(AlSafeRoles.ADMIN, AlSafeRoles.BACKOFFICE_OPERATOR)) {
+        if (authz.isAuthenticatedUserAuthorizedTo(AlSafeRoles.BACKOFFICE_OPERATOR)) {
             final var airportMenu = buildAirportMenu();
             mainMenu.addSubMenu(AIRPORT_OPTION, airportMenu);
 
             final var companyMenu = buildCompanyMenu();
             mainMenu.addSubMenu(COMPANY_OPTION, companyMenu);
 
-            final var aircraftMenu = buildAircraftMenu();
+            final var aircraftMenu = buildAircraftModelsMenu();
             mainMenu.addSubMenu(AIRCRAFT_OPTION, aircraftMenu);
 
             final var collaboratorMenu = buildCollaboratorMenu();
             mainMenu.addSubMenu(COLLABORATOR_OPTION, collaboratorMenu);
+        }
 
+        if (authz.isAuthenticatedUserAuthorizedTo(AlSafeRoles.BACKOFFICE_OPERATOR, AlSafeRoles.FLIGHT_CONTROL_OPERATOR)) {
             final var airControlAreaMenu = buildAirControlAreaMenu();
             mainMenu.addSubMenu(AIR_CONTROL_AREA_OPTION, airControlAreaMenu);
+        }
 
+        if (authz.isAuthenticatedUserAuthorizedTo(AlSafeRoles.BACKOFFICE_OPERATOR, AlSafeRoles.WEATHER_PERSON)) {
             final var weatherMenu = buildWeatherMenu();
             mainMenu.addSubMenu(WEATHER_OPTION, weatherMenu);
         }
@@ -218,14 +222,12 @@ public class MainMenu extends AbstractUI {
         return menu;
     }
 
-    private Menu buildAircraftMenu() {
-        final var menu = new Menu("Aircrafts >");
+    private Menu buildAircraftModelsMenu() {
+        final var menu = new Menu("Aircraft Models >");
         menu.addItem(1, "Register Aircraft Model", new CreateAircraftModelUI()::show);
-        menu.addItem(2, "Add Aircraft to Fleet", new AddAircraftUI()::show);
-        menu.addItem(3, "Register Aircraft Engine Model", new AddAircraftEngineModelUI()::show);
-        menu.addItem(4, "Add an engine model to an Aircraft", new AddEngineModeltoAircraftUI()::show);
-        menu.addItem(5, "Remove Engine Model from Aircraft Model", new RemoveEngineModelUI()::show);
-        menu.addItem(6, "Retire Aircraft from Fleet", new RetireAircraftUI()::show);
+        menu.addItem(2, "Register Aircraft Engine Model", new AddAircraftEngineModelUI()::show);
+        menu.addItem(3, "Add an engine model to an Aircraft", new AddEngineModeltoAircraftUI()::show);
+        menu.addItem(4, "Remove Engine Model from Aircraft Model", new RemoveEngineModelUI()::show);
         menu.addItem(EXIT_OPTION, RETURN_LABEL, Actions.SUCCESS);
         return menu;
     }
@@ -266,6 +268,8 @@ public class MainMenu extends AbstractUI {
     private Menu buildWeatherMenu() {
         final var menu = new Menu("Weather >");
         menu.addItem(1, "Register Weather Data (US041)", new RegisterWeatherDataAction());
+        menu.addItem(2, "Import Bulk Weather Data (US042)", new ShowMessageAction("Not implemented yet"));
+        menu.addItem(3, "Consult Weather Data (US043)", new ShowMessageAction("Not implemented yet"));
         menu.addItem(EXIT_OPTION, RETURN_LABEL, Actions.SUCCESS);
         return menu;
     }

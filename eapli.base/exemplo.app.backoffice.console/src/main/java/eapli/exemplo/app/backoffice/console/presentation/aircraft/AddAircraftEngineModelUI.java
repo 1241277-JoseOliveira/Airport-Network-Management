@@ -33,7 +33,7 @@ public class AddAircraftEngineModelUI extends AbstractUI {
             }
             EngineType selectedType = types.get(typeIdx);
 
-            double power = Console.readDouble("Power (e.g., kN, HP): ");
+            double power = Console.readDouble("Power (numeric value in kN or HP, e.g., 150.5): ");
 
             System.out.println("\nSelect Fuel Type:");
             List<EngineFuelType> fuelTypes = Arrays.asList(EngineFuelType.values());
@@ -47,7 +47,7 @@ public class AddAircraftEngineModelUI extends AbstractUI {
             }
             EngineFuelType selectedFuel = fuelTypes.get(fuelIdx);
 
-            double efficiency = Console.readDouble("Efficiency (Specific Fuel Consumption - SFC): ");
+            double efficiency = Console.readDouble("Efficiency (Specific Fuel Consumption - numeric value): ");
 
             controller.addAircraftEngineModel(modelName, manufacturer, selectedType, power, selectedFuel, efficiency);
 
