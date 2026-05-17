@@ -38,6 +38,11 @@ import eapli.framework.infrastructure.repositories.impl.jpa.JpaTransactionalRepo
 		super(persistenceUnitName, Application.settings().getExtendedPersistenceProperties(), identityFieldName);
 	}
 
+	BaseJpaRepositoryBase(final String persistenceUnitName, final java.util.Map<String, Object> properties,
+			final String identityFieldName) {
+		super(persistenceUnitName, properties, identityFieldName);
+	}
+
 	BaseJpaRepositoryBase(final String identityFieldName) {
 		super(Application.settings().getPersistenceUnitName(),
 				Application.settings().getExtendedPersistenceProperties(), identityFieldName);

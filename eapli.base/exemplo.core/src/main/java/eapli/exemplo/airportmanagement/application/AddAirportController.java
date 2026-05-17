@@ -13,9 +13,23 @@ import eapli.framework.infrastructure.authz.application.AuthzRegistry;
 @UseCaseController
 public class AddAirportController {
 
-    private final AuthorizationService authz = AuthzRegistry.authorizationService();
-    private final AirportRepository repository = PersistenceContext.repositories().airports();
-    private final AirControlAreaRepository airControlAreaRepository = PersistenceContext.repositories().airControlAreas();
+    private final AuthorizationService authz;
+    private final AirportRepository repository;
+    private final AirControlAreaRepository airControlAreaRepository;
+
+    public AddAirportController() {
+        this.authz = AuthzRegistry.authorizationService();
+        this.repository = PersistenceContext.repositories().airports();
+        this.airControlAreaRepository = PersistenceContext.repositories().airControlAreas();
+    }
+
+    public AddAirportController(final AuthorizationService authz,
+                              final AirportRepository repository,
+                              final AirControlAreaRepository airControlAreaRepository) {
+        this.authz = authz;
+        this.repository = repository;
+        this.airControlAreaRepository = airControlAreaRepository;
+    }
 
     public Iterable<AirControlArea> airControlAreas() {
         return airControlAreaRepository.findAll();
@@ -27,12 +41,18 @@ public class AddAirportController {
 
         authz.ensureAuthenticatedUserHasAnyOf(AlSafeRoles.BACKOFFICE_OPERATOR, AlSafeRoles.POWER_USER);
 
+        final Coordinates coordinates = new Coordinates(lat, lon);
+        if (!airControlArea.containsCoordinates(coordinates)) {
+            throw new IllegalArgumentException(
+                    "As coordenadas do aeroporto não pertencem à Área de Controlo Aéreo selecionada.");
+        }
+
         // Builder validation and creation
         final Airport newAirport = new AirportBuilder()
                 .withIataCode(iata)
                 .withIcaoCode(icao)
                 .withLocation(locationName, town, country)
-                .withCoordinates(lat, lon)
+                .withCoordinates(coordinates)
                 .withElevation(elevation)
                 .withAreaCode(airControlArea.areaCode())
                 .build();

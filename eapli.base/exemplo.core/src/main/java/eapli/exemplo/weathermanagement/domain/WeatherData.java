@@ -20,6 +20,7 @@ public class WeatherData implements AggregateRoot<Long> {
     private Long id;
 
     @Embedded
+    @AttributeOverride(name = "code", column = @Column(name = "area_code", nullable = false))
     private AreaCode areaCode;
 
     @Column(name = "reference_date", nullable = false)

@@ -36,6 +36,28 @@ public class AirControlAreaTest {
     }
 
     @Test
+    public void ensureContainsCoordinatesInsideBoundary() {
+        final List<Coordinates> rectangle = Arrays.asList(
+                new Coordinates(40.0, -9.0),
+                new Coordinates(42.0, -9.0),
+                new Coordinates(42.0, -7.0),
+                new Coordinates(40.0, -7.0));
+        final AirControlArea area = new AirControlArea(VALID_CODE, rectangle, VALID_FUEL);
+        assertTrue(area.containsCoordinates(new Coordinates(41.0, -8.0)));
+    }
+
+    @Test
+    public void ensureRejectsCoordinatesOutsideBoundary() {
+        final List<Coordinates> rectangle = Arrays.asList(
+                new Coordinates(40.0, -9.0),
+                new Coordinates(42.0, -9.0),
+                new Coordinates(42.0, -7.0),
+                new Coordinates(40.0, -7.0));
+        final AirControlArea area = new AirControlArea(VALID_CODE, rectangle, VALID_FUEL);
+        assertFalse(area.containsCoordinates(new Coordinates(0.0, 0.0)));
+    }
+
+    @Test
     public void ensureBoundaryVerticesAreDefensiveCopy() {
         final AirControlArea area = new AirControlArea(VALID_CODE, VALID_BOUNDARY, VALID_FUEL);
         // A lista devolvida deve ser não-modificável (imutável)

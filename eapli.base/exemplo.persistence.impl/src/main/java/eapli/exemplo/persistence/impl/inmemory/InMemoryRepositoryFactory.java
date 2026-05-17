@@ -129,7 +129,7 @@ public class InMemoryRepositoryFactory implements RepositoryFactory {
 
     @Override
     public CollaboratorRepository collaborators() {
-        return new InMemoryCollaboratorRepository();
+        return new InMemoryCollaboratorRepository(users());
     }
 
     @Override

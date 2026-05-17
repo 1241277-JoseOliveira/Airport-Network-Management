@@ -4,6 +4,9 @@ import eapli.exemplo.collaboratormanagement.domain.Collaborator;
 import eapli.exemplo.collaboratormanagement.dto.CollaboratorDTO;
 import eapli.exemplo.collaboratormanagement.dto.CustomerDTO;
 import eapli.exemplo.collaboratormanagement.repositories.CollaboratorRepository;
+import eapli.framework.infrastructure.authz.domain.model.SystemUser;
+import eapli.framework.infrastructure.authz.domain.model.Username;
+import eapli.framework.infrastructure.authz.domain.repositories.UserRepository;
 import eapli.framework.infrastructure.repositories.impl.inmemory.InMemoryDomainRepository;
 
 import java.util.ArrayList;
@@ -15,6 +18,16 @@ import java.util.Set;
 public class InMemoryCollaboratorRepository
         extends InMemoryDomainRepository<Collaborator, Long>
         implements CollaboratorRepository {
+
+    private final UserRepository userRepository;
+
+    public InMemoryCollaboratorRepository() {
+        this(null);
+    }
+
+    public InMemoryCollaboratorRepository(final UserRepository userRepository) {
+        this.userRepository = userRepository;
+    }
 
     static {
         InMemoryInitializer.init();
@@ -33,7 +46,9 @@ public class InMemoryCollaboratorRepository
     public Iterable<CollaboratorDTO> activeCollaboratorsOfCustomer(final String customerId) {
         final List<CollaboratorDTO> result = new ArrayList<>();
         for (final Collaborator collaborator : findAll()) {
-            if (collaborator.isActive() && collaborator.customerReferenceId().equals(customerId)) {
+            if (collaborator.isActive()
+                    && collaborator.customerReferenceId().equals(customerId)
+                    && isSystemUserActive(collaborator.systemUsername())) {
                 result.add(new CollaboratorDTO(
                         collaborator.systemUsername(),
                         collaborator.positionTitle(),
@@ -42,6 +57,14 @@ public class InMemoryCollaboratorRepository
             }
         }
         return result;
+    }
+
+    private boolean isSystemUserActive(final String systemUsername) {
+        if (userRepository == null) {
+            return true;
+        }
+        final Optional<SystemUser> user = userRepository.ofIdentity(Username.valueOf(systemUsername));
+        return user.isPresent() && user.get().isActive();
     }
 
     @Override

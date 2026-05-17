@@ -56,8 +56,10 @@ public class RegisterWeatherDataController {
 
         final String normalizedSource = source == null || source.trim().isEmpty() ? "MANUAL" : source.trim();
         if (weatherRepository.existsByAreaCodeAndReferenceDateAndSource(areaCodeValue, referenceDate, normalizedSource)) {
-            throw new IllegalArgumentException(
-                    "Já existem dados meteorológicos para esta área, data e fonte.");
+            throw new IllegalArgumentException(String.format(
+                    "Já existem dados meteorológicos para a área %s na data %s com a fonte '%s'. "
+                            + "Use outra data ou outra fonte (ex.: MANUAL).",
+                    areaCodeValue, referenceDate, normalizedSource));
         }
 
         final AreaCode areaCode = new AreaCode(areaCodeValue);

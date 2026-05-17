@@ -64,4 +64,28 @@ public class CollaboratorTest {
         assertTrue(c1.sameAs(c2));
         assertFalse(c1.sameAs(c3));
     }
+
+    @Test
+    void ensureCollaboratorCanBeDeactivated() {
+        Collaborator collab = new Collaborator("user123", mockEmployer, mockPosition, mockClearance,
+                "user@example.com", "910000000");
+        collab.toggleActive(false);
+        assertFalse(collab.isActive());
+    }
+
+    @Test
+    void ensureInactiveCollaboratorCannotUpdateContact() {
+        Collaborator collab = new Collaborator("user123", mockEmployer, mockPosition, mockClearance,
+                "old@example.com", "910000000");
+        collab.toggleActive(false);
+        assertThrows(IllegalStateException.class,
+                () -> collab.updateContactDetails("new@example.com", "920000000"));
+    }
+
+    @Test
+    void ensureEmployerCannotBeNull() {
+        assertThrows(IllegalArgumentException.class, () ->
+                new Collaborator("user123", null, mockPosition, mockClearance,
+                        "a@b.com", "910000000"));
+    }
 }

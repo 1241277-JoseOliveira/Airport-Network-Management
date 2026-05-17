@@ -25,6 +25,7 @@ public class AirControlArea implements AggregateRoot<Long> {
     private Long id;
 
     @Embedded
+    @AttributeOverride(name = "code", column = @Column(name = "area_code", unique = true, nullable = false))
     private AreaCode code;
 
     @ElementCollection
@@ -69,6 +70,17 @@ public class AirControlArea implements AggregateRoot<Long> {
 
     public List<Coordinates> boundaryVertices() {
         return Collections.unmodifiableList(boundaryVertices);
+    }
+
+    /**
+     * US052 AC6 — as coordenadas do aeroporto devem pertencer à fronteira desta área.
+     */
+    public boolean containsCoordinates(final Coordinates coordinates) {
+        return geographicBoundary().contains(coordinates);
+    }
+
+    public GeographicBoundary geographicBoundary() {
+        return new GeographicBoundary(boundaryVertices);
     }
 
     public FuelCapacity minimumFuelReserve() {

@@ -13,7 +13,7 @@ import java.util.Objects;
 @Embeddable
 public class AreaCode implements ValueObject, Comparable<AreaCode> {
 
-    @Column(name = "area_code", unique = true, nullable = false)
+    @Column(nullable = false)
     private String code;
 
     protected AreaCode() {

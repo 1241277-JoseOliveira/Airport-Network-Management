@@ -78,6 +78,20 @@ class RegisterWeatherDataControllerTest {
     }
 
     @Test
+    void ensureSameAreaAllowsDifferentDates() {
+        when(areaRepository.findAll()).thenReturn(List.of(area));
+        when(weatherRepository.existsByAreaCodeAndReferenceDateAndSource(any(), any(), any())).thenReturn(false);
+        when(weatherRepository.save(any(WeatherData.class))).thenAnswer(i -> i.getArgument(0));
+
+        controller.registerWeatherData("EUR01", LocalDate.of(2026, 5, 15), "MANUAL",
+                5, 180, 10, PrecipitationType.NONE, 0, 15);
+        controller.registerWeatherData("EUR01", LocalDate.of(2026, 5, 16), "MANUAL",
+                6, 200, 12, PrecipitationType.RAIN, 1, 14);
+
+        verify(weatherRepository, times(2)).save(any(WeatherData.class));
+    }
+
+    @Test
     void ensureRegisterSucceeds() {
         when(areaRepository.findAll()).thenReturn(List.of(area));
         when(weatherRepository.existsByAreaCodeAndReferenceDateAndSource(any(), any(), any())).thenReturn(false);
