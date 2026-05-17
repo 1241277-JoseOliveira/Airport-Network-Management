@@ -38,4 +38,30 @@ public class ExemploPasswordPolicyTest {
         assertFalse(policy.isSatisfiedBy(""));
         assertFalse(policy.isSatisfiedBy("   "));
     }
+
+    // ── Password Strength Tests ────────────────
+
+    @Test
+    public void ensurePasswordStrengthIsWeakForMinLength() {
+        assertEquals(ExemploPasswordPolicy.PasswordStrength.WEAK,
+                policy.strength("Pass1"));
+    }
+
+    @Test
+    public void ensurePasswordStrengthIsGoodForEightCharsWithoutSpecial() {
+        assertEquals(ExemploPasswordPolicy.PasswordStrength.GOOD,
+                policy.strength("Password1"));
+    }
+
+    @Test
+    public void ensurePasswordStrengthIsExcellentForTwelveChars() {
+        assertEquals(ExemploPasswordPolicy.PasswordStrength.EXCELENT,
+                policy.strength("Password12345"));
+    }
+
+    @Test
+    public void ensurePasswordStrengthIsExcellentForEightCharsWithSpecial() {
+        assertEquals(ExemploPasswordPolicy.PasswordStrength.EXCELENT,
+                policy.strength("Pass1#!?"));
+    }
 }

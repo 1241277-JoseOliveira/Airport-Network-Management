@@ -58,4 +58,22 @@ public class AddUserControllerTest {
         // Verifica se a segurança da framework foi chamada antes de criar o user
         verify(authzService, times(1)).ensureAuthenticatedUserHasAnyOf(AlSafeRoles.POWER_USER, AlSafeRoles.ADMIN);
     }
+
+    @Test
+    public void ensureAuthorizationFailurePreventsUserCreation() {
+        // Arrange
+        doThrow(new RuntimeException("Unauthorized"))
+                .when(authzService).ensureAuthenticatedUserHasAnyOf(AlSafeRoles.POWER_USER, AlSafeRoles.ADMIN);
+
+        Set<Role> roles = new HashSet<>();
+        roles.add(AlSafeRoles.BACKOFFICE_OPERATOR);
+
+        // Act & Assert
+        assertThrows(RuntimeException.class,
+                () -> controller.addUser("josesilva", "Password1", "Jose", "Silva", "jose@alsafe.com", roles));
+
+        // Verify the service was never called
+        verify(userManagementService, never()).registerNewUser(
+                anyString(), anyString(), anyString(), anyString(), anyString(), anySet());
+    }
 }

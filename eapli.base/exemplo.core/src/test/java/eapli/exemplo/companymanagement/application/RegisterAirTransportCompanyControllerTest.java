@@ -13,6 +13,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import eapli.framework.domain.repositories.IntegrityViolationException;
+
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
@@ -83,5 +85,39 @@ class RegisterAirTransportCompanyControllerTest {
     void ensureCannotRegisterCompanyWithInvalidData() {
         assertThrows(IllegalArgumentException.class, () -> controller.registerCompany("TAP Air Portugal", "INVALID_IATA", "TAP"));
         verifyNoInteractions(repo);
+    }
+
+    @Test
+    void ensureDuplicateIataCodeThrowsIntegrityViolation() {
+        when(repo.save(any(AirTransportCompany.class)))
+                .thenThrow(new IntegrityViolationException("Duplicate IATA code"));
+
+        assertThrows(IntegrityViolationException.class,
+                () -> controller.registerCompany("TAP Air Portugal", "TP", "TAP"));
+        assertTrue(authz.wasCalled());
+        verify(repo, times(1)).save(any(AirTransportCompany.class));
+    }
+
+    @Test
+    void ensureDuplicateIcaoCodeThrowsIntegrityViolation() {
+        when(repo.save(any(AirTransportCompany.class)))
+                .thenThrow(new IntegrityViolationException("Duplicate ICAO code"));
+
+        assertThrows(IntegrityViolationException.class,
+                () -> controller.registerCompany("British Airways", "BA", "BAW"));
+        assertTrue(authz.wasCalled());
+    }
+
+    @Test
+    void ensureInvalidIcaoCodeIsRejected() {
+        assertThrows(IllegalArgumentException.class,
+                () -> controller.registerCompany("Test", "TP", "INVALID_ICAO_TOO_LONG"));
+        verifyNoInteractions(repo);
+    }
+
+    @Test
+    void ensureEmptyDesignationIsRejected() {
+        assertThrows(IllegalArgumentException.class,
+                () -> controller.registerCompany("", "TP", "TAP"));
     }
 }
