@@ -33,6 +33,8 @@ public class AircraftModel implements AggregateRoot<Long> {
     private double dragCoefficient; // Cd
     private double liftCoefficient; // Cl
 
+    private int maxPassengerCapacity;
+
     // Lista de motores certificados (US055 exige pelo menos 1)[cite: 1]
     // No AircraftModel.java
     @ElementCollection(fetch = FetchType.EAGER) // Garante que os motores são carregados
@@ -67,7 +69,8 @@ public class AircraftModel implements AggregateRoot<Long> {
     public AircraftModel(String modelName, String manufacturer, AircraftType type, String motorization,
                          double emptyWeight, double maxTakeOffWeight, double maxFuelCapacity,
                          double serviceCeiling, double cruiseSpeed, double wingArea,
-                         double dragCoefficient, double liftCoefficient, Set<String> certifiedEngines) {
+                         double dragCoefficient, double liftCoefficient, Set<String> certifiedEngines,
+                         int maxPassengerCapacity) {
 
         // 1. Validar Nome
         if (modelName == null || modelName.trim().isEmpty()) {
@@ -98,6 +101,18 @@ public class AircraftModel implements AggregateRoot<Long> {
         this.dragCoefficient = dragCoefficient;
         this.liftCoefficient = liftCoefficient;
         this.certifiedEngines = new HashSet<>(certifiedEngines);
+        this.maxPassengerCapacity = maxPassengerCapacity;
+    }
+
+    /**
+     * Backward-compatible constructor (defaults maxPassengerCapacity to 0 = unlimited).
+     */
+    public AircraftModel(String modelName, String manufacturer, AircraftType type, String motorization,
+                         double emptyWeight, double maxTakeOffWeight, double maxFuelCapacity,
+                         double serviceCeiling, double cruiseSpeed, double wingArea,
+                         double dragCoefficient, double liftCoefficient, Set<String> certifiedEngines) {
+        this(modelName, manufacturer, type, motorization, emptyWeight, maxTakeOffWeight, maxFuelCapacity,
+             serviceCeiling, cruiseSpeed, wingArea, dragCoefficient, liftCoefficient, certifiedEngines, 0);
     }
 
     @Override
@@ -115,6 +130,15 @@ public class AircraftModel implements AggregateRoot<Long> {
         return this.manufacturer;
     }
 
+    public int maxPassengerCapacity() {
+        return this.maxPassengerCapacity;
+    }
+
     @Override
     public Long identity() { return this.id; }
+
+    @Override
+    public String toString() {
+        return modelName + " (" + manufacturer + ")" + (maxPassengerCapacity > 0 ? " [max " + maxPassengerCapacity + " pax]" : "");
+    }
 }

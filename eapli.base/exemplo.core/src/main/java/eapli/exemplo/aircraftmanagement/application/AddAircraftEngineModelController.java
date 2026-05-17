@@ -29,7 +29,7 @@ public class AddAircraftEngineModelController {
                                                       EngineFuelType fuelType, double efficiency) {
         
         // Ensure only Backoffice Operators can execute this task
-        authz.ensureAuthenticatedUserHasAnyOf(AlSafeRoles.BACKOFFICE_OPERATOR);
+        authz.ensureAuthenticatedUserHasAnyOf(AlSafeRoles.BACKOFFICE_OPERATOR, AlSafeRoles.POWER_USER);
 
         // Check if an engine model with the same name and manufacturer already exists
         Iterable<AircraftEngineModel> existing = repository.findByNameAndManufacturer(modelName, manufacturer);

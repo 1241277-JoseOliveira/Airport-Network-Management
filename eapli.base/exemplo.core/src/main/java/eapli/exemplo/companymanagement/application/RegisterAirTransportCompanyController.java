@@ -29,10 +29,21 @@ public class RegisterAirTransportCompanyController {
     }
 
     public AirTransportCompany registerCompany(final String designation, final String iata, final String icao) {
-        authz.ensureAuthenticatedUserHasAnyOf(AlSafeRoles.BACKOFFICE_OPERATOR);
+        authz.ensureAuthenticatedUserHasAnyOf(AlSafeRoles.BACKOFFICE_OPERATOR, AlSafeRoles.POWER_USER);
         
         final IataCode iataCode = new IataCode(iata);
         final IcaoCode icaoCode = new IcaoCode(icao);
+        
+        if (repo.containsOfIdentity(iataCode)) {
+            throw new IllegalArgumentException("An Air Transport Company with the IATA code '" + iata + "' already exists.");
+        }
+        
+        for (AirTransportCompany existing : repo.findAll()) {
+            if (existing.icaoCode().equals(icaoCode)) {
+                throw new IllegalArgumentException("An Air Transport Company with the ICAO code '" + icao + "' already exists.");
+            }
+        }
+        
         final AirTransportCompany newCompany = new AirTransportCompany(iataCode, icaoCode, designation);
         
         return repo.save(newCompany);

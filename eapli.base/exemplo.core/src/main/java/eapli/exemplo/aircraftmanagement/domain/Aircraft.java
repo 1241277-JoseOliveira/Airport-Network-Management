@@ -48,6 +48,15 @@ public class Aircraft implements AggregateRoot<AircraftRegistration> {
             throw new IllegalArgumentException("The engine '" + activeEngine + "' is not certified for this model.");
         }
 
+        // Valida capacidade de lugares
+        final int totalSeats = firstClassSeats + businessClassSeats + economyClassSeats;
+        if (firstClassSeats < 0 || businessClassSeats < 0 || economyClassSeats < 0) {
+            throw new IllegalArgumentException("Seat counts cannot be negative.");
+        }
+        if (model.maxPassengerCapacity() > 0 && totalSeats > model.maxPassengerCapacity()) {
+            throw new IllegalArgumentException("Total seats (" + totalSeats + ") exceed the model's maximum capacity (" + model.maxPassengerCapacity() + ").");
+        }
+
         // Se passar, atribui os valores
         this.registration = registration;
         this.model = model;

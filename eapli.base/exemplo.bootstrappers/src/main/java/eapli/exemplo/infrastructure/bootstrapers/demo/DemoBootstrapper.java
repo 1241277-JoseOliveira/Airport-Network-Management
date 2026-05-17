@@ -50,10 +50,14 @@ public class DemoBootstrapper implements Action {
 	public boolean execute() {
 		final Action[] actions = {
 				new BackofficeUsersBootstrapper(),
-				new UtenteBootstrapper(),
+				new AirControlAreaBootstrapper(),
 				new AirportBootstrapper(),
+				new EngineModelBootstrapper(),
+				new AircraftModelBootstrapper(),
+				new AirTransportCompanyBootstrapper(),
+				new CollaboratorBootstrapper(),
+				new UtenteBootstrapper(),
 				new WeatherDataBootstrapper()
-
 		};
 
 		authenticateForBootstrapping();

@@ -36,7 +36,7 @@ public class AddCollaboratorControllerTest {
     @Test
     void ensureRequiresAuthorization() {
         doThrow(new IllegalStateException("Acesso Negado")).when(authz)
-                .ensureAuthenticatedUserHasAnyOf(AlSafeRoles.BACKOFFICE_OPERATOR, AlSafeRoles.ADMIN);
+                .ensureAuthenticatedUserHasAnyOf(AlSafeRoles.BACKOFFICE_OPERATOR, AlSafeRoles.ADMIN, AlSafeRoles.POWER_USER);
 
         assertThrows(IllegalStateException.class, () ->
                 controller.addCollaborator("user1", "Pass123!", "John", "Doe", "email@tap.pt", "910000000",

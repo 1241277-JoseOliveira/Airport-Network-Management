@@ -12,9 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
 import org.mockito.MockitoAnnotations;
 
-import java.util.Collections;
 import java.util.HashSet;
-import java.util.Optional;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -39,61 +37,44 @@ public class AddAircraftControllerTest {
     }
 
     @Test
-    void ensureGetCertifiedEnginesForModelThrowsIfModelNotFound() {
-        when(modelRepo.ofIdentity(99L)).thenReturn(Optional.empty());
-        assertThrows(IllegalArgumentException.class, () -> controller.getCertifiedEnginesForModel(99L));
-    }
-
-    @Test
     void ensureGetCertifiedEnginesForModelReturnsEngines() {
         Set<String> engines = new HashSet<>();
         engines.add("GE90");
-        when(modelRepo.ofIdentity(1L)).thenReturn(Optional.of(mockModel));
         when(mockModel.certifiedEngines()).thenReturn(engines);
 
-        Set<String> result = controller.getCertifiedEnginesForModel(1L);
+        Set<String> result = controller.getCertifiedEnginesForModel(mockModel);
         assertTrue(result.contains("GE90"));
     }
 
     @Test
-    void ensureAddAircraftFailsIfModelNotFound() {
-        when(modelRepo.ofIdentity(99L)).thenReturn(Optional.empty());
-        assertThrows(IllegalArgumentException.class, () ->
-                controller.addAircraft("CS-AAA", 99L, "TAP", "GE90", 10, 20, 100, "PT"));
-        verifyNoInteractions(aircraftRepo);
-    }
-
-    @Test
     void ensureAddAircraftFailsIfEngineNotCertified() {
-        when(modelRepo.ofIdentity(1L)).thenReturn(Optional.of(mockModel));
         when(mockModel.isEngineCertified("FakeEngine")).thenReturn(false);
+        when(aircraftRepo.containsOfIdentity(any(AircraftRegistration.class))).thenReturn(false);
 
         IllegalArgumentException ex = assertThrows(IllegalArgumentException.class, () ->
-                controller.addAircraft("CS-AAA", 1L, "TAP", "FakeEngine", 10, 20, 100, "PT"));
+                controller.addAircraft("CS-AAA", mockModel, mockCompany, "FakeEngine", 10, 20, 100, "PT"));
         assertTrue(ex.getMessage().contains("not certified"));
-        verifyNoInteractions(aircraftRepo);
+        verify(aircraftRepo, never()).save(any());
     }
 
     @Test
-    void ensureAddAircraftFailsIfNoCompanyInDatabase() {
-        when(modelRepo.ofIdentity(1L)).thenReturn(Optional.of(mockModel));
-        when(mockModel.isEngineCertified("GE90")).thenReturn(true);
-        when(companyRepo.findAll()).thenReturn(Collections.emptyList());
+    void ensureAddAircraftFailsIfDuplicateRegistration() {
+        when(aircraftRepo.containsOfIdentity(any(AircraftRegistration.class))).thenReturn(true);
 
         IllegalArgumentException ex = assertThrows(IllegalArgumentException.class, () ->
-                controller.addAircraft("CS-AAA", 1L, "TAP", "GE90", 10, 20, 100, "PT"));
-        assertTrue(ex.getMessage().contains("No Air Transport Company found"));
-        verifyNoInteractions(aircraftRepo);
+                controller.addAircraft("CS-AAA", mockModel, mockCompany, "GE90", 10, 20, 100, "PT"));
+        assertTrue(ex.getMessage().contains("already exists"));
+        verify(aircraftRepo, never()).save(any());
     }
 
     @Test
     void ensureAddAircraftSucceeds() {
-        when(modelRepo.ofIdentity(1L)).thenReturn(Optional.of(mockModel));
         when(mockModel.isEngineCertified("GE90")).thenReturn(true);
-        when(companyRepo.findAll()).thenReturn(Collections.singletonList(mockCompany));
+        when(mockModel.maxPassengerCapacity()).thenReturn(0);
+        when(aircraftRepo.containsOfIdentity(any(AircraftRegistration.class))).thenReturn(false);
         when(aircraftRepo.save(any())).thenAnswer(i -> i.getArguments()[0]);
 
-        Aircraft result = controller.addAircraft("CS-AAA", 1L, "TAP", "GE90", 10, 20, 100, "PT");
+        Aircraft result = controller.addAircraft("CS-AAA", mockModel, mockCompany, "GE90", 10, 20, 100, "PT");
 
         assertNotNull(result);
         verify(authz).ensureAuthenticatedUserHasAnyOf(AlSafeRoles.ADMIN, AlSafeRoles.AIR_TRANSPORT_COMPANY_COLLABORATOR);

@@ -20,6 +20,7 @@ class AircraftRetireTest {
         mockModel = Mockito.mock(AircraftModel.class);
         mockCompany = Mockito.mock(AirTransportCompany.class);
         when(mockModel.isEngineCertified("Turbofan")).thenReturn(true);
+        when(mockModel.maxPassengerCapacity()).thenReturn(0);
         aircraft = new Aircraft(
                 new AircraftRegistration("CS-TQM"),
                 mockModel,

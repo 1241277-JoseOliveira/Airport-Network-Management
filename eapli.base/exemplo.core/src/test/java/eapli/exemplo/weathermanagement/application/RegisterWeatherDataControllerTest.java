@@ -54,7 +54,7 @@ class RegisterWeatherDataControllerTest {
         controller.registerWeatherData("EUR01", LocalDate.now(), "MANUAL",
                 5, 180, 10, PrecipitationType.NONE, 0, 15);
 
-        verify(authz).ensureAuthenticatedUserHasAnyOf(AlSafeRoles.BACKOFFICE_OPERATOR, AlSafeRoles.WEATHER_PERSON);
+        verify(authz).ensureAuthenticatedUserHasAnyOf(AlSafeRoles.BACKOFFICE_OPERATOR, AlSafeRoles.WEATHER_PERSON, AlSafeRoles.POWER_USER);
     }
 
     @Test

@@ -39,6 +39,7 @@ class CreateFlightControllerTest {
         MockitoAnnotations.openMocks(this);
         controller = new CreateFlightController(authz, aircraftRepository, flightRepository);
         when(model.isEngineCertified("Turbofan")).thenReturn(true);
+        when(model.maxPassengerCapacity()).thenReturn(0);
         activeAircraft = new Aircraft(registration, model, company, "Turbofan",
                 10, 20, 100, new CountryCode("PT"), OperationalStatus.ACTIVE);
         retiredAircraft = new Aircraft(new AircraftRegistration("CS-RET"),

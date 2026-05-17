@@ -34,8 +34,10 @@ public class CreateAircraftModelUI extends AbstractUI {
         Set<String> engines = new HashSet<>();
         engines.add(Console.readLine("Indique pelo menos 1 modelo de motor certificado: "));
 
+        final int maxCapacity = Console.readInteger("Capacidade Máxima de Passageiros (0 = sem limite): ");
+
         try {
-            controller.createAircraftModel(modelName, manufacturer, type, motorization, emptyWeight, mtow, maxFuel, ceiling, speed, wingArea, cd, cl, engines);
+            controller.createAircraftModel(modelName, manufacturer, type, motorization, emptyWeight, mtow, maxFuel, ceiling, speed, wingArea, cd, cl, engines, maxCapacity);
             System.out.println("\n>>> Modelo de Avião registado com sucesso! <<<");
         } catch (Exception e) {
             System.out.println("\n❌ ERRO: " + e.getMessage());

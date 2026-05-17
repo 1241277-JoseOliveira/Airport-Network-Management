@@ -216,7 +216,6 @@ public class MainMenu extends AbstractUI {
     private Menu buildCompanyMenu() {
         final var menu = new Menu("Air Transport Companies >");
         menu.addItem(1, "Register Air Transport Company", new RegisterAirTransportCompanyUI()::show);
-        menu.addItem(2, "List Air Company Aircraft Fleet", new ListCompanyFleetUI()::show);
         menu.addItem(EXIT_OPTION, RETURN_LABEL, Actions.SUCCESS);
         return menu;
     }
@@ -236,6 +235,7 @@ public class MainMenu extends AbstractUI {
         menu.addItem(1, "Add Aircraft to Fleet", new AddAircraftUI()::show);
         menu.addItem(2, "Retire Aircraft from Fleet", new RetireAircraftUI()::show);
         menu.addItem(3, "Create Flight", new CreateFlightUI()::show);
+        menu.addItem(4, "List Air Company Aircraft Fleet", new ListCompanyFleetUI()::show);
         menu.addItem(EXIT_OPTION, RETURN_LABEL, Actions.SUCCESS);
         return menu;
     }

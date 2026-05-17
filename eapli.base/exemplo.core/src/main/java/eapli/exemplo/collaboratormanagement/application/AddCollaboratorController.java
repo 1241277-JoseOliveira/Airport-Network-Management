@@ -41,7 +41,7 @@ public class AddCollaboratorController {
                                         String positionTitle, LocalDate clearanceDate) {
         // ... (O resto do teu código do método addCollaborator fica exatamente igual!)
 
-        authz.ensureAuthenticatedUserHasAnyOf(AlSafeRoles.BACKOFFICE_OPERATOR, AlSafeRoles.ADMIN);
+        authz.ensureAuthenticatedUserHasAnyOf(AlSafeRoles.BACKOFFICE_OPERATOR, AlSafeRoles.ADMIN, AlSafeRoles.POWER_USER);
 
         Set<Role> roles = new HashSet<>();
         roles.add(AlSafeRoles.CUSTOMER_COLLABORATOR);

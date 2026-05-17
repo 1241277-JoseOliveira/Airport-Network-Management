@@ -20,17 +20,6 @@ public class AirportBootstrapper implements Action {
 
         try {
             Iterator<AirControlArea> it = controller.airControlAreas().iterator();
-            if (!it.hasNext()) {
-                LOGGER.info("-> Nenhuma AirControlArea encontrada. A criar 'EUR01' por defeito.");
-                RegisterAirControlAreaController areaController = new RegisterAirControlAreaController();
-                areaController.registerAirControlArea("EUR01", Arrays.asList(
-                        new Coordinates(30.0, -20.0),
-                        new Coordinates(50.0, -20.0),
-                        new Coordinates(50.0, 10.0),
-                        new Coordinates(30.0, 10.0)
-                ), 1000.0);
-                it = controller.airControlAreas().iterator();
-            }
             AirControlArea eur01 = null;
             while(it.hasNext()) {
                 AirControlArea current = it.next();
@@ -39,7 +28,11 @@ public class AirportBootstrapper implements Action {
                     break;
                 }
             }
-            if (eur01 == null) eur01 = controller.airControlAreas().iterator().next();
+            
+            if (eur01 == null) {
+                LOGGER.error("-> AirControlArea 'EUR01' not found. Cannot bootstrap airports.");
+                return false;
+            }
 
             controller.addAirport("OPO", "LPPR", "Francisco Sá Carneiro", "Porto", "PT", 41.2481, -8.6813, 69.0, eur01);
             controller.addAirport("LIS", "LPPT", "Humberto Delgado", "Lisboa", "PT", 38.7742, -9.1342, 114.0, eur01);

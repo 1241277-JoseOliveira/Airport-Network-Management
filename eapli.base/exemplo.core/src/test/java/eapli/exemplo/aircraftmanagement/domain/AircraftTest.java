@@ -25,6 +25,7 @@ public class AircraftTest {
 
         when(mockModel.isEngineCertified("Turbofan")).thenReturn(true);
         when(mockModel.isEngineCertified("BadEngine")).thenReturn(false);
+        when(mockModel.maxPassengerCapacity()).thenReturn(0);
     }
 
     @Test

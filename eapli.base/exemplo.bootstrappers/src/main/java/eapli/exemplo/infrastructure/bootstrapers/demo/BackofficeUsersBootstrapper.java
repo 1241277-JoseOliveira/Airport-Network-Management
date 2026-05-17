@@ -42,9 +42,9 @@ public class BackofficeUsersBootstrapper extends AbstractUserBootstrapper implem
     public boolean execute() {
         registerBackofficeOperator("operator1", PASSWORD1, "Maria", "Silva", "maria.silva@alsafe.com");
         registerPilot("pilot1", PASSWORD1, "Carlos", "Ferreira", "carlos.ferreira@alsafe.com");
+        registerAirTransportCollaborator("atc1", PASSWORD1, "Sofia", "Martins", "sofia.martins@alsafe.com");
         registerFlightControlOperator("fco1", PASSWORD1, "Ana", "Costa", "ana.costa@alsafe.com");
         registerWeatherPerson("weather1", PASSWORD1, "Pedro", "Santos", "pedro.santos@alsafe.com");
-        registerAirTransportCollaborator("atc1", PASSWORD1, "Sofia", "Martins", "sofia.martins@alsafe.com");
         return true;
     }
 

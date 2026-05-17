@@ -48,8 +48,22 @@ public class UtenteBootstrapper implements Action {
     public boolean execute() {
         signupAndApprove(TestDataConstants.USER_TEST1, "Password1", "John", "Smith",
                 "john@smith.com", TestDataConstants.USER_TEST1);
+        // Allow the async event processing (SignupAcceptedWatchDog) to complete
+        // before the next signup, avoiding RejectedExecutionException on the
+        // InProcessPublisherDispatcher thread pool (size=2).
+        sleepQuietly(2000);
         signupAndApprove("isep959", "Password1", "Mary", "Smith", "mary@smith.com", "isep959");
+        sleepQuietly(2000);
         return true;
+    }
+
+    private void sleepQuietly(final long millis) {
+        try {
+            Thread.sleep(millis);
+        } catch (final InterruptedException e) {
+            Thread.currentThread().interrupt();
+            LOGGER.warn("Bootstrap sleep interrupted", e);
+        }
     }
 
     private SignupRequest signupAndApprove(final String username, final String password,
