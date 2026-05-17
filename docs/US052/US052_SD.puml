@@ -1,0 +1,50 @@
+@startuml
+autonumber
+actor "Backoffice Operator" as OPERATOR
+participant "AddAirportUI" as UI
+participant "AddAirportController" as CTRL
+participant "AuthorizationService\n(AuthzRegistry)" as AUTHZ
+participant "AirportBuilder" as BUILDER
+participant "Airport" as AP
+database "AirportRepository" as REPO
+
+OPERATOR -> UI : Requests to register an airport
+activate UI
+UI -> CTRL : airControlAreas()
+activate CTRL
+CTRL --> UI : Iterable<AirControlArea>
+deactivate CTRL
+UI --> OPERATOR : Select air control area
+OPERATOR -> UI : Selects area
+UI --> OPERATOR : Requests data (IATA, ICAO, name,\ntown, country, lat, lon, elevation)
+OPERATOR -> UI : Inputs requested data
+UI -> CTRL : addAirport(iata, icao, name, town,\ncountry, lat, lon, elevation, area)
+activate CTRL
+
+CTRL -> AUTHZ : ensureAuthenticatedUserHasAnyOf(\nBACKOFFICE_OPERATOR, POWER_USER)
+activate AUTHZ
+AUTHZ --> CTRL : ok
+deactivate AUTHZ
+
+CTRL -> BUILDER : withIataCode(iata)
+CTRL -> BUILDER : withIcaoCode(icao)
+CTRL -> BUILDER : withLocation(name, town, country)
+CTRL -> BUILDER : withCoordinates(lat, lon)
+CTRL -> BUILDER : withElevation(elevation)
+CTRL -> BUILDER : withAreaCode(area.areaCode())
+CTRL -> BUILDER : build()
+activate BUILDER
+BUILDER --> CTRL : Airport
+deactivate BUILDER
+
+CTRL -> REPO : save(Airport)
+activate REPO
+REPO --> CTRL : Airport
+deactivate REPO
+
+CTRL --> UI : Airport
+deactivate CTRL
+
+UI --> OPERATOR : Informs airport registered successfully
+deactivate UI
+@enduml

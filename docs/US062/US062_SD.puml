@@ -1,0 +1,43 @@
+@startuml
+autonumber
+actor "Backoffice Operator" as OPERATOR
+participant "ListCustomerCollaboratorsUI" as UI
+participant "ListCustomerCollaboratorsController" as CTRL
+participant "AuthorizationService\n(AuthzRegistry)" as AUTHZ
+database "CollaboratorRepository" as REPO
+
+OPERATOR -> UI : Requests to list customer's collaborators
+activate UI
+
+UI -> CTRL : customers()
+activate CTRL
+CTRL -> AUTHZ : ensureAuthenticatedUserHasAnyOf(\nBACKOFFICE_OPERATOR, ADMIN)
+activate AUTHZ
+AUTHZ --> CTRL : ok
+deactivate AUTHZ
+CTRL -> REPO : findCustomersWithCollaborators()
+activate REPO
+REPO --> CTRL : Iterable<CustomerDTO>
+deactivate REPO
+CTRL --> UI : Iterable<CustomerDTO>
+deactivate CTRL
+
+UI --> OPERATOR : Shows customer list for selection
+OPERATOR -> UI : Selects a customer
+
+UI -> CTRL : collaboratorsOfCustomer(customerDTO)
+activate CTRL
+CTRL -> AUTHZ : ensureAuthenticatedUserHasAnyOf(\nBACKOFFICE_OPERATOR, ADMIN)
+activate AUTHZ
+AUTHZ --> CTRL : ok
+deactivate AUTHZ
+CTRL -> REPO : activeCollaboratorsOfCustomer(customer.referenceId)
+activate REPO
+REPO --> CTRL : Iterable<CollaboratorDTO>
+deactivate REPO
+CTRL --> UI : Iterable<CollaboratorDTO>
+deactivate CTRL
+
+UI --> OPERATOR : Displays collaborator list\n(username, email, phone, position)
+deactivate UI
+@enduml

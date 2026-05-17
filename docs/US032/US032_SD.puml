@@ -1,0 +1,83 @@
+@startuml
+autonumber
+actor "Administrator" as ADMIN
+participant "DeactivateUserUI" as UI_D
+participant "ActivateUserUI" as UI_A
+participant "DeactivateUserController" as CTRL_D
+participant "ActivateUserController" as CTRL_A
+participant "AuthorizationService\n(AuthzRegistry)" as AUTHZ
+participant "SystemUser" as USER
+database "UserRepository" as REPO
+
+== Deactivate User ==
+ADMIN -> UI_D : Requests to deactivate a user
+activate UI_D
+UI_D -> CTRL_D : activeUsers()
+activate CTRL_D
+CTRL_D -> AUTHZ : ensureAuthenticatedUserHasAnyOf(POWER_USER, ADMIN)
+activate AUTHZ
+AUTHZ --> CTRL_D : ok
+deactivate AUTHZ
+CTRL_D -> REPO : findByActive(true)
+activate REPO
+REPO --> CTRL_D : Iterable<SystemUser>
+deactivate REPO
+CTRL_D --> UI_D : Iterable<SystemUser>
+deactivate CTRL_D
+UI_D --> ADMIN : Shows active users list
+ADMIN -> UI_D : Selects user to deactivate
+UI_D -> CTRL_D : deactivateUser(selectedUser)
+activate CTRL_D
+CTRL_D -> AUTHZ : ensureAuthenticatedUserHasAnyOf(POWER_USER, ADMIN)
+activate AUTHZ
+AUTHZ --> CTRL_D : ok
+deactivate AUTHZ
+CTRL_D -> USER : deactivate(now())
+activate USER
+USER --> CTRL_D : void
+deactivate USER
+CTRL_D -> REPO : save(SystemUser)
+activate REPO
+REPO --> CTRL_D : SystemUser
+deactivate REPO
+CTRL_D --> UI_D : SystemUser
+deactivate CTRL_D
+UI_D --> ADMIN : Informs user deactivated
+deactivate UI_D
+
+== Activate User ==
+ADMIN -> UI_A : Requests to activate a user
+activate UI_A
+UI_A -> CTRL_A : deactivatedUsers()
+activate CTRL_A
+CTRL_A -> AUTHZ : ensureAuthenticatedUserHasAnyOf(POWER_USER, ADMIN)
+activate AUTHZ
+AUTHZ --> CTRL_A : ok
+deactivate AUTHZ
+CTRL_A -> REPO : findByActive(false)
+activate REPO
+REPO --> CTRL_A : Iterable<SystemUser>
+deactivate REPO
+CTRL_A --> UI_A : Iterable<SystemUser>
+deactivate CTRL_A
+UI_A --> ADMIN : Shows deactivated users list
+ADMIN -> UI_A : Selects user to activate
+UI_A -> CTRL_A : activateUser(selectedUser)
+activate CTRL_A
+CTRL_A -> AUTHZ : ensureAuthenticatedUserHasAnyOf(POWER_USER, ADMIN)
+activate AUTHZ
+AUTHZ --> CTRL_A : ok
+deactivate AUTHZ
+CTRL_A -> USER : activate()
+activate USER
+USER --> CTRL_A : void
+deactivate USER
+CTRL_A -> REPO : save(SystemUser)
+activate REPO
+REPO --> CTRL_A : SystemUser
+deactivate REPO
+CTRL_A --> UI_A : SystemUser
+deactivate CTRL_A
+UI_A --> ADMIN : Informs user activated
+deactivate UI_A
+@enduml
