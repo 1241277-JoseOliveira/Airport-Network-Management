@@ -1,0 +1,652 @@
+@startuml domain-model-aggregates-US010
+!pragma layout smetana
+skinparam linetype ortho
+skinparam classAttributeIconSize 0
+skinparam padding 5
+
+skinparam class {
+    BackgroundColor #FAFAFA
+    BorderColor #AAAAAA
+    FontSize 11
+    HeaderBackgroundColor #F0F0F0
+}
+skinparam package {
+    BorderColor #888888
+    FontSize 13
+    FontStyle bold
+    BackgroundColor transparent
+}
+skinparam arrow {
+    Color #555555
+    FontSize 10
+}
+skinparam note {
+    BackgroundColor #FFFFF0
+    BorderColor #CCCC00
+    FontSize 10
+}
+
+title AISafe — Domain Model by Aggregates (US010)
+
+' ══════════════════════════════════════════════════════════════
+' AGGREGATE: AirControlArea
+' ══════════════════════════════════════════════════════════════
+package "Aggregate: AirControlArea" #E1F5EE {
+
+    class AirControlArea <<root>> {
+        - id : AirControlAreaId
+        - code : AreaCode
+        - boundary : GeographicBoundary
+        - minimumFuelReserve : FuelCapacity
+    }
+
+    class AreaCode <<value>> {
+        - value : String
+    }
+
+    class GeographicBoundary <<value>> {
+        - vertices : List<Coordinates>
+    }
+
+    class FuelCapacity <<value>> {
+        - valueLitres : double
+    }
+
+    class Coordinates <<value>> {
+        - latitude : double
+        - longitude : double
+        - altitudeMeters : double
+    }
+
+    class CountryCode <<value>> {
+        - value : String
+    }
+
+    AirControlArea *--> "1"   AreaCode
+    AirControlArea *--> "1"   GeographicBoundary
+    AirControlArea *--> "1"   FuelCapacity : minimumFuelReserve
+    GeographicBoundary *--> "4" Coordinates : rectangle vertices
+}
+
+' ══════════════════════════════════════════════════════════════
+' AGGREGATE: Airport
+' ══════════════════════════════════════════════════════════════
+package "Aggregate: Airport" #E1F5EE {
+
+    class Airport <<root>> {
+        - id : AirportId
+        - iataCode : IataCode
+        - icaoCode : IcaoCode
+        - location : AirportLocation
+        - coordinates : Coordinates
+        - elevationMeters : double
+        - areaCode : AreaCode
+    }
+
+    class IataCode <<value>> {
+        - value : String
+    }
+
+    class IcaoCode <<value>> {
+        - value : String
+    }
+
+    class AirportLocation <<value>> {
+        - name : String
+        - town : String
+        - countryCode : CountryCode
+    }
+
+    Airport *--> "1" IataCode
+    Airport *--> "1" IcaoCode
+    Airport *--> "1" AirportLocation
+    Airport *--> "1" Coordinates
+    AirportLocation *--> "1" CountryCode
+    Airport ..> AirControlArea : belongs to\n(ref by AreaCode) >
+}
+
+' ══════════════════════════════════════════════════════════════
+' AGGREGATE: EngineModel
+' ══════════════════════════════════════════════════════════════
+package "Aggregate: EngineModel" #E1F5EE {
+
+    class EngineModel <<root>> {
+        - id : EngineModelId
+        - identity : EngineModelIdentity
+        - type : EngineType
+        - thrustProfile : ThrustProfile
+        - tsfc : ThrustSpecificFuelConsumption
+    }
+
+    class EngineModelIdentity <<value>> {
+        - modelName : String
+        - manufacturer : Manufacturer
+    }
+
+    enum EngineType <<value>> {
+        TURBOPROP
+        TURBOFAN
+        TURBOJET
+        RAMJET
+        ELECTRIC_PROPELLER
+    }
+
+    class ThrustProfile <<value>> {
+        - thrustAtStaticN : double
+        - thrustAtCruiseN : double
+    }
+
+    class ThrustSpecificFuelConsumption <<value>> {
+        - valueNperNperS : double
+    }
+
+    class Manufacturer <<value>> {
+        - name : String
+        - countryCode : CountryCode
+    }
+
+    EngineModel *--> "1" EngineModelIdentity
+    EngineModel *--> "1" EngineType
+    EngineModel *--> "1" ThrustProfile
+    EngineModel *--> "1" ThrustSpecificFuelConsumption
+    EngineModelIdentity *--> "1" Manufacturer
+    Manufacturer *--> "1" CountryCode
+}
+
+' ══════════════════════════════════════════════════════════════
+' AGGREGATE: AircraftModel
+' ══════════════════════════════════════════════════════════════
+package "Aggregate: AircraftModel" #E1F5EE {
+
+    class AircraftModel <<root>> {
+        - id : AircraftModelId
+        - identity : AircraftModelIdentity
+        - type : AircraftType
+        - motorization : EngineType
+        - weights : WeightLimits
+        - fuelCapacity : FuelCapacity
+        - aerodynamics : AerodynamicProfile
+        - flightEnvelope : FlightEnvelope
+        - variants : List<AircraftModelVariant>
+    }
+
+    class AircraftModelVariant <<entity>> {
+        - id : AircraftModelVariantId
+        - engineModelId : EngineModelId
+    }
+
+    class AircraftModelIdentity <<value>> {
+        - modelName : String
+        - manufacturer : Manufacturer
+    }
+
+    enum AircraftType <<value>> {
+        PASSENGER
+        CARGO
+        MIXED
+    }
+
+    class WeightLimits <<value>> {
+        - emptyWeight : Weight
+        - maxZeroFuelWeight : Weight
+        - maxTakeOffWeight : Weight
+    }
+
+    class Weight <<value>> {
+        - valueKg : double
+    }
+
+    class AerodynamicProfile <<value>> {
+        - wingAreaM2 : double
+        - aspectRatio : double
+        - liftCoefficient : double
+        - dragCoefficientZero : double
+    }
+
+    class FlightEnvelope <<value>> {
+        - serviceCeilingM : double
+        - cruiseSpeedMs : double
+    }
+
+    AircraftModel *--> "1"    AircraftModelIdentity
+    AircraftModel *--> "1"    AircraftType
+    AircraftModel *--> "1"    EngineType : motorization
+    AircraftModel *--> "1"    WeightLimits
+    AircraftModel *--> "1"    FuelCapacity
+    AircraftModel *--> "1"    AerodynamicProfile
+    AircraftModel *--> "1"    FlightEnvelope
+    AircraftModel *--> "1..*" AircraftModelVariant
+    AircraftModelIdentity *--> "1" Manufacturer
+    WeightLimits *--> "3" Weight
+    AircraftModelVariant ..> EngineModel : ref by EngineModelId >
+}
+
+' ══════════════════════════════════════════════════════════════
+' AGGREGATE: AirTransportCompany
+' ══════════════════════════════════════════════════════════════
+package "Aggregate: AirTransportCompany" #EEEDFE {
+
+    class AirTransportCompany <<root>> {
+        - id : AirTransportCompanyId
+        - name : String
+        - iataDesignator : AirlineDesignator
+        - icaoCode : CompanyIcaoCode
+    }
+
+    class AirlineDesignator <<value>> {
+        - value : String
+    }
+
+    class CompanyIcaoCode <<value>> {
+        - value : String
+    }
+
+    AirTransportCompany *--> "1" AirlineDesignator
+    AirTransportCompany *--> "1" CompanyIcaoCode
+}
+
+' ══════════════════════════════════════════════════════════════
+' AGGREGATE: Collaborator
+' ══════════════════════════════════════════════════════════════
+package "Aggregate: Collaborator" #EEEDFE {
+
+    class Collaborator <<root>> {
+        - id : CollaboratorId
+        - userId : SystemUserId
+    }
+
+    class SecurityClearance <<value>> {
+        - expirationDate : LocalDate
+    }
+
+    class Active <<value>> {
+        - value : boolean
+    }
+
+    class Position <<value>> {
+        - value : String
+    }
+
+    class EmployerReference <<value>> {
+        - referenceId : String
+        - type : CustomerType
+    }
+
+    enum CustomerType <<value>> {
+        AIR_TRANSPORT_COMPANY
+        AIR_CONTROL_AREA
+    }
+
+    Collaborator *--> "1" EmployerReference
+    Collaborator *--> "1" Active
+    Collaborator *--> "1" Position
+    Collaborator *--> "1" SecurityClearance
+    EmployerReference *--> "1" CustomerType
+}
+
+' ══════════════════════════════════════════════════════════════
+' AGGREGATE: Pilot
+' ══════════════════════════════════════════════════════════════
+package "Aggregate: Pilot" #EEEDFE {
+
+    class Pilot <<root>> {
+        - id : PilotId
+        - collaboratorId : CollaboratorId
+        - companyId : AirTransportCompanyId
+        - certifiedModels : List<AircraftModelId>
+        - active : boolean
+    }
+
+    Pilot --> Collaborator : ref by CollaboratorId >
+    Pilot ..> AirTransportCompany : ref by CompanyId >
+}
+
+' ══════════════════════════════════════════════════════════════
+' AGGREGATE: Aircraft
+' ══════════════════════════════════════════════════════════════
+package "Aggregate: Aircraft" #EEEDFE {
+
+    class Aircraft <<root>> {
+        - id : AircraftId
+        - company : AirTransportCompany
+        - modelVariant : AircraftModelVariant
+    }
+
+    class Registration <<value>> {
+        - value : String
+    }
+
+    class RegistrationCountry <<value>> {
+        - countryCode : String
+    }
+
+    class CabinConfiguration <<value>> {
+        - seatsByClass : Map<CabinClass, Integer>
+    }
+
+    enum CabinClass <<value>> {
+        FIRST
+        BUSINESS
+        ECONOMY
+    }
+
+    class CrewSize <<value>> {
+        - flightCrewCount : int
+    }
+
+    enum AircraftStatus <<value>> {
+        OPERATIONAL
+        MAINTENANCE
+        DECOMMISSIONED
+    }
+
+    Aircraft *--> "1" Registration
+    Aircraft *--> "1" CabinConfiguration
+    Aircraft *--> "1" CrewSize
+    Aircraft *--> "1" AircraftStatus
+    Aircraft *--> "1" RegistrationCountry
+    CabinConfiguration *--> CabinClass
+    Aircraft ..> AircraftModel : ref by ModelVariantId >
+    Aircraft ..> AirTransportCompany : belongs to\n(ref by AirTransportCompanyId) >
+}
+
+' ══════════════════════════════════════════════════════════════
+' AGGREGATE: FlightRoute
+' ══════════════════════════════════════════════════════════════
+package "Aggregate: FlightRoute" #EEEDFE {
+
+    class FlightRoute <<root>> {
+        - id : FlightRouteId
+        - company : AirTransportCompany
+    }
+
+    class FlightRouteName <<value>> {
+        - value : String
+    }
+
+    class OriginIataCode <<value>> {
+        - value : String
+    }
+
+    class DestinationIataCode <<value>> {
+        - value : String
+    }
+
+    class ActivePeriod <<value>> {
+        - activeUntil : LocalDate
+    }
+
+    FlightRoute *--> "1" FlightRouteName
+    FlightRoute *--> "1" OriginIataCode
+    FlightRoute *--> "1" DestinationIataCode
+    FlightRoute *--> "1" ActivePeriod
+    FlightRoute ..> "1" AirTransportCompany : owned by\n(ref by CompanyId) >
+    FlightRoute ..> Airport : origin/destination\n(ref by IataCode) >
+}
+
+' ══════════════════════════════════════════════════════════════
+' AGGREGATE: WeatherData
+' ══════════════════════════════════════════════════════════════
+package "Aggregate: WeatherData" #FFF8E7 {
+
+    class WeatherData <<root>> {
+        - id : WeatherDataId
+        - areaCode : AreaCode
+        - referenceDate : LocalDate
+        - source : String
+        - conditions : List<AreaWeatherCondition>
+    }
+
+    class AreaWeatherCondition <<entity>> {
+        - id : AreaWeatherConditionId
+        - wind : WindCondition
+        - visibility : Visibility
+        - precipitation : Precipitation
+        - temperature : Temperature
+    }
+
+    class WindCondition <<value>> {
+        - speedMs : double
+        - directionDeg : double
+    }
+
+    class Visibility <<value>> {
+        - distanceKm : double
+    }
+
+    class Precipitation <<value>> {
+        - type : PrecipitationType
+        - intensityMmPerHour : double
+    }
+
+    enum PrecipitationType <<value>> {
+        NONE
+        RAIN
+        SNOW
+        HAIL
+    }
+
+    class Temperature <<value>> {
+        - valueCelsius : double
+    }
+
+    WeatherData ..> "1"    AreaCode
+    WeatherData *--> "1..*" AreaWeatherCondition
+    AreaWeatherCondition *--> "1" WindCondition
+    AreaWeatherCondition *--> "1" Visibility
+    AreaWeatherCondition *--> "1" Precipitation
+    AreaWeatherCondition *--> "1" Temperature
+    Precipitation *--> "1" PrecipitationType
+    WeatherData ..> AirControlArea : recorded for\n(ref by AreaCode) >
+}
+
+' ══════════════════════════════════════════════════════════════
+' AGGREGATE: WeatherReport
+' ══════════════════════════════════════════════════════════════
+package "Aggregate: WeatherReport" #FFF8E7 {
+
+    class WeatherReport <<root>> {
+        - id : WeatherReportId
+        - flightPlanId : FlightPlanId
+        - collectedAt : LocalDateTime
+        - conditions : List<SegmentWeatherCondition>
+    }
+
+    class SegmentWeatherCondition <<entity>> {
+        - id : SegmentWeatherConditionId
+        - segmentRef : SegmentRef
+        - wind : WindCondition
+        - visibility : Visibility
+        - precipitation : Precipitation
+        - temperature : Temperature
+    }
+
+    class SegmentRef <<value>> {
+        - originIata : String
+        - destinationIata : String
+    }
+
+    WeatherReport *--> "1..*" SegmentWeatherCondition
+    SegmentWeatherCondition *--> "1" SegmentRef
+    SegmentWeatherCondition *--> "1" WindCondition
+    SegmentWeatherCondition *--> "1" Visibility
+    SegmentWeatherCondition *--> "1" Precipitation
+    SegmentWeatherCondition *--> "1" Temperature
+}
+
+' ══════════════════════════════════════════════════════════════
+' AGGREGATE: FlightPlan
+' ══════════════════════════════════════════════════════════════
+package "Aggregate: FlightPlan" #FAECE7 {
+
+    class FlightPlan <<root>> {
+        - id : FlightPlanId
+        - designator : FlightDesignator
+        - legs : List<FlightLeg>
+        - status : FlightPlanStatus
+        - weatherReportId : WeatherReportId
+    }
+
+    class FlightLeg <<entity>> {
+        - id : FlightLegId
+        - sequence : int
+        - departure : DepartureInfo
+        - arrival : ArrivalInfo
+        - fuelLoad : FuelLoad
+        - segments : List<FlightSegment>
+    }
+
+    class FlightSegment <<value>> {
+        - startNode : Coordinates
+        - endNode : Coordinates
+        - allowedAltitudeSlots : List<AltitudeSlot>
+        - wind : WindCondition
+    }
+
+    class AltitudeSlot <<value>> {
+        - altitudeM : double
+        - widthM : double
+    }
+
+    class WindCondition <<value>> {
+        - directionDegrees : double
+        - speedMs : double
+    }
+
+    class DepartureInfo <<value>> {
+        - airportCode : String
+        - scheduledTime : LocalDateTime
+    }
+
+    class ArrivalInfo <<value>> {
+        - airportCode : String
+        - scheduledTime : LocalDateTime
+    }
+
+    class FuelLoad <<value>> {
+        - valueLitres : double
+    }
+
+    class FlightDesignator <<value>> {
+        - airlineCode : String
+        - flightNumber : String
+        - operationalSuffix : String
+    }
+
+    enum FlightPlanStatus <<value>> {
+        DRAFT
+        VALIDATED
+        APPROVED
+        REJECTED
+        CANCELLED
+    }
+
+    FlightPlan *--> "1"    FlightDesignator
+    FlightPlan *--> "1"    FlightPlanStatus
+    FlightPlan *--> "1..*" FlightLeg
+    FlightLeg  *--> "1"    DepartureInfo
+    FlightLeg  *--> "1"    ArrivalInfo
+    FlightLeg  *--> "1"    FuelLoad
+    FlightLeg  *--> "1..*" FlightSegment
+    FlightSegment *--> "2"    Coordinates
+    FlightSegment *--> "1..*" AltitudeSlot
+    FlightSegment *--> "0..1" WindCondition
+    FlightPlan ..> WeatherReport : has weather data\n(ref by WeatherReportId) >
+}
+
+' ══════════════════════════════════════════════════════════════
+' AGGREGATE: Flight
+' ══════════════════════════════════════════════════════════════
+package "Aggregate: Flight" #FAECE7 {
+
+    class Flight <<root>> {
+        - id : FlightId
+        - flightPlanid : FlightPlanId
+        - routeId : FlightRouteId
+        - type : FlightType
+        - schedule : FlightSchedule
+        - charterDate : CharterDate
+        - aircraftId : AircraftId
+        - pilotId : PilotId
+    }
+
+    class FlightSchedule <<value>> {
+        - entries : List<ScheduleEntry>
+    }
+
+    class ScheduleEntry <<value>> {
+        - date : Date
+        - departureTime : LocalTime
+    }
+
+    class CharterDate <<value>> {
+        - departureDateTime : LocalDateTime
+    }
+
+    enum FlightType <<value>> {
+        REGULAR
+        CHARTER
+    }
+
+    Flight *--> "1"    FlightType
+    Flight *--> "0..1" FlightSchedule : REGULAR only
+    Flight *--> "0..1" CharterDate : CHARTER only
+    FlightSchedule *--> "1..*" ScheduleEntry
+    Flight ..> FlightPlan : has 1..1 plans\n(ref by ID) >
+    Flight ..> FlightRoute : instance of\n(ref by RouteId) >
+    Flight ..> Aircraft : uses\n(ref by AircraftId) >
+    Flight ..> Pilot : assigned to\n(ref by PilotId) >
+}
+
+' ══════════════════════════════════════════════════════════════
+' AGGREGATE: Simulation
+' ══════════════════════════════════════════════════════════════
+package "Aggregate: Simulation" #FAECE7 {
+
+    class Simulation <<root>> {
+        - id : SimulationId
+        - areaCode : AreaCode
+        - timeRange : TimeRange
+        - flightPlanIds : List<FlightPlanId>
+        - safetyThreshold : double
+        - status : SimulationStatus
+        - report : SimulationReport
+    }
+
+    class SimulationReport <<value>> {
+        - totalFlights : int
+        - violations : List<SafetyViolation>
+        - passed : boolean
+    }
+
+    class SafetyViolation <<value>> {
+        - timestamp : LocalDateTime
+        - flight1Id : FlightPlanId
+        - flight2Id : FlightPlanId
+        - position : Coordinates
+        - velocityVector : double[]
+    }
+
+    class TimeRange <<value>> {
+        - start : LocalDateTime
+        - end : LocalDateTime
+    }
+
+    enum SimulationStatus <<value>> {
+        PENDING
+        RUNNING
+        COMPLETED
+        FAILED
+    }
+
+    Simulation *--> "1"    TimeRange
+    Simulation *--> "1"    SimulationStatus
+    Simulation ..> "1"    AreaCode
+    Simulation *--> "0..1" SimulationReport
+    SimulationReport *--> "0..*" SafetyViolation
+    SafetyViolation  *--> "1"   Coordinates
+    Simulation ..> FlightPlan : ref by ID >
+    Simulation ..> AirControlArea : simulates area\n(ref by AreaCode) >
+}
+
+@enduml
