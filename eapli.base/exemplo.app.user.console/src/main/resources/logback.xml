@@ -41,6 +41,9 @@
 	<Logger name="org.hibernate" level="WARN">
 		<appender-ref ref="STDOUT" />
 	</Logger>
+	<Logger name="org.hibernate.engine.jdbc.spi.SqlExceptionHelper" level="OFF">
+		<appender-ref ref="STDOUT" />
+	</Logger>
 	<Logger name="org.hibernate.SQL" level="error">
 		<appender-ref ref="STDOUT" />
 	</Logger>
