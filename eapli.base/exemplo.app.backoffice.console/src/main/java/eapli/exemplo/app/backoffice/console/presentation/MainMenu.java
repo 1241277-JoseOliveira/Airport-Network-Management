@@ -158,9 +158,8 @@ public class MainMenu extends AbstractUI {
             mainMenu.addSubMenu(AIR_CONTROL_AREA_OPTION, airControlAreaMenu);
         }
 
-        if (authz.isAuthenticatedUserAuthorizedTo(AlSafeRoles.BACKOFFICE_OPERATOR, AlSafeRoles.WEATHER_PERSON)) {
-            final var weatherMenu = buildWeatherMenu();
-            mainMenu.addSubMenu(WEATHER_OPTION, weatherMenu);
+        if (canAccessWeatherMenu()) {
+            mainMenu.addSubMenu(WEATHER_OPTION, buildWeatherMenu());
         }
 
         if (authz.isAuthenticatedUserAuthorizedTo(AlSafeRoles.AIR_TRANSPORT_COMPANY_COLLABORATOR)) {
@@ -263,6 +262,12 @@ public class MainMenu extends AbstractUI {
         menu.addItem(1, "Registar Air Control Area (US050)", new RegisterAirControlAreaUI()::show);
         menu.addItem(EXIT_OPTION, RETURN_LABEL, Actions.SUCCESS);
         return menu;
+    }
+
+    private boolean canAccessWeatherMenu() {
+        return authz.isAuthenticatedUserAuthorizedTo(AlSafeRoles.WEATHER_PERSON)
+                || authz.isAuthenticatedUserAuthorizedTo(AlSafeRoles.BACKOFFICE_OPERATOR)
+                || authz.isAuthenticatedUserAuthorizedTo(AlSafeRoles.ADMIN);
     }
 
     private Menu buildWeatherMenu() {
