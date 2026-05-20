@@ -52,7 +52,8 @@ public class AddAircraftControllerTest {
         when(aircraftRepo.containsOfIdentity(any(AircraftRegistration.class))).thenReturn(false);
 
         IllegalArgumentException ex = assertThrows(IllegalArgumentException.class, () ->
-                controller.addAircraft("CS-AAA", mockModel, mockCompany, "FakeEngine", 10, 20, 100, "PT"));
+                controller.addAircraft("CS-AAA", mockModel, mockCompany, "FakeEngine", 10, 20, 100, "PT",
+                        OperationalStatus.ACTIVE));
         assertTrue(ex.getMessage().contains("not certified"));
         verify(aircraftRepo, never()).save(any());
     }
@@ -62,7 +63,8 @@ public class AddAircraftControllerTest {
         when(aircraftRepo.containsOfIdentity(any(AircraftRegistration.class))).thenReturn(true);
 
         IllegalArgumentException ex = assertThrows(IllegalArgumentException.class, () ->
-                controller.addAircraft("CS-AAA", mockModel, mockCompany, "GE90", 10, 20, 100, "PT"));
+                controller.addAircraft("CS-AAA", mockModel, mockCompany, "GE90", 10, 20, 100, "PT",
+                        OperationalStatus.ACTIVE));
         assertTrue(ex.getMessage().contains("already exists"));
         verify(aircraftRepo, never()).save(any());
     }
@@ -74,7 +76,8 @@ public class AddAircraftControllerTest {
         when(aircraftRepo.containsOfIdentity(any(AircraftRegistration.class))).thenReturn(false);
         when(aircraftRepo.save(any())).thenAnswer(i -> i.getArguments()[0]);
 
-        Aircraft result = controller.addAircraft("CS-AAA", mockModel, mockCompany, "GE90", 10, 20, 100, "PT");
+        Aircraft result = controller.addAircraft("CS-AAA", mockModel, mockCompany, "GE90", 10, 20, 100, "PT",
+                OperationalStatus.ACTIVE);
 
         assertNotNull(result);
         verify(authz).ensureAuthenticatedUserHasAnyOf(AlSafeRoles.ADMIN, AlSafeRoles.AIR_TRANSPORT_COMPANY_COLLABORATOR);

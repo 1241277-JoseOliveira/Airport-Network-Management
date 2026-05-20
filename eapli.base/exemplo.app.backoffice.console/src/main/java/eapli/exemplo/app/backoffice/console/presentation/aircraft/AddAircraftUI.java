@@ -1,8 +1,16 @@
 package eapli.exemplo.app.backoffice.console.presentation.aircraft;
 
 import eapli.exemplo.aircraftmanagement.application.AddAircraftController;
+import eapli.exemplo.aircraftmanagement.domain.AircraftModel;
+import eapli.exemplo.aircraftmanagement.domain.OperationalStatus;
+import eapli.exemplo.companymanagement.domain.AirTransportCompany;
 import eapli.framework.io.util.Console;
 import eapli.framework.presentation.console.AbstractUI;
+import eapli.framework.presentation.console.SelectWidget;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.Set;
 
 public class AddAircraftUI extends AbstractUI {
@@ -14,49 +22,108 @@ public class AddAircraftUI extends AbstractUI {
         System.out.println("=== Register New Aircraft in Fleet ===\n");
 
         try {
-            Iterable<eapli.exemplo.aircraftmanagement.domain.AircraftModel> models = controller.getAircraftModels();
+            Iterable<AircraftModel> models = controller.getAircraftModels();
             if (!models.iterator().hasNext()) {
                 System.out.println("No Aircraft Models available. Please register an Aircraft Model first.");
                 return false;
             }
-            eapli.framework.presentation.console.SelectWidget<eapli.exemplo.aircraftmanagement.domain.AircraftModel> modelSelector = new eapli.framework.presentation.console.SelectWidget<>("Select Aircraft Model:", models);
-            modelSelector.show();
-            eapli.exemplo.aircraftmanagement.domain.AircraftModel selectedModel = modelSelector.selectedElement();
-            if (selectedModel == null) return false;
 
-            Set<String> engines = controller.getCertifiedEnginesForModel(selectedModel);
-            if (engines.isEmpty()) {
-                System.out.println("No certified engines for this model. Please certify an engine first (US057).");
+            SelectWidget<AircraftModel> modelSelector = new SelectWidget<>("Select Aircraft Model:", models);
+            modelSelector.show();
+            AircraftModel selectedModel = modelSelector.selectedElement();
+            if (selectedModel == null) {
                 return false;
             }
 
-            String registration = Console.readLine("\nAircraft Registration (e.g., CS-TQM): ");
+            Set<String> engines = controller.getCertifiedEnginesForModel(selectedModel);
+            if (engines.isEmpty()) {
+                System.out.println("No certified engines for this model. Please certify an engine for this model first (US057).");
+                return false;
+            }
 
-            Iterable<eapli.exemplo.companymanagement.domain.AirTransportCompany> companies = controller.getAirTransportCompanies();
+            List<String> engineList = new ArrayList<>(engines);
+            Collections.sort(engineList);
+
+            System.out.println("\n--- Certified engine models for this aircraft model ---");
+            int n = 1;
+            for (String eng : engineList) {
+                System.out.println("  " + n++ + " - " + eng);
+            }
+            System.out.println("(Choose the engine that will be fitted on this aircraft.)\n");
+
+            SelectWidget<String> engineSelector = new SelectWidget<>("Select engine (from certified list above):", engineList);
+            engineSelector.show();
+            String engine = engineSelector.selectedElement();
+            if (engine == null) {
+                return false;
+            }
+
+            Iterable<AirTransportCompany> companies = controller.airTransportCompaniesForFleetRegistration();
             if (!companies.iterator().hasNext()) {
                 System.out.println("No Air Transport Companies available. Please register a Company first.");
                 return false;
             }
-            eapli.framework.presentation.console.SelectWidget<eapli.exemplo.companymanagement.domain.AirTransportCompany> companySelector = new eapli.framework.presentation.console.SelectWidget<>("Select Air Transport Company:", companies);
+            SelectWidget<AirTransportCompany> companySelector =
+                    new SelectWidget<>("Select Air Transport Company:", companies);
             companySelector.show();
-            eapli.exemplo.companymanagement.domain.AirTransportCompany selectedCompany = companySelector.selectedElement();
-            if (selectedCompany == null) return false;
+            AirTransportCompany selectedCompany = companySelector.selectedElement();
+            if (selectedCompany == null) {
+                return false;
+            }
 
-            // Engine selection via numbered list
-            java.util.List<String> engineList = new java.util.ArrayList<>(engines);
-            eapli.framework.presentation.console.SelectWidget<String> engineSelector = new eapli.framework.presentation.console.SelectWidget<>("Select Engine:", engineList);
-            engineSelector.show();
-            String engine = engineSelector.selectedElement();
-            if (engine == null) return false;
+            String registration = Console.readLine("\nAircraft registration number (unique, e.g. CS-TQM): ");
+            if (registration == null || registration.trim().isEmpty()) {
+                System.out.println("[ERROR] Registration number is required.");
+                return false;
+            }
 
-            System.out.println("\n--- Seats Configuration ---");
-            int firstClass = Console.readInteger("First Class Seats: ");
-            int businessClass = Console.readInteger("Business Class Seats: ");
-            int economyClass = Console.readInteger("Economy Class Seats: ");
-            String country = Console.readLine("\nRegistration Country Code (e.g., PT): ");
+            final int maxPax = selectedModel.maxPassengerCapacity();
+            System.out.println("\n--- Seats configuration ---");
+            if (maxPax > 0) {
+                System.out.println("Model maximum passenger capacity: " + maxPax + " (total seats must not exceed this).");
+            } else {
+                System.out.println("Model has no configured passenger limit (capacity check is skipped).");
+            }
 
-            controller.addAircraft(registration, selectedModel, selectedCompany, engine,
-                    firstClass, businessClass, economyClass, country);
+            int firstClass;
+            int businessClass;
+            int economyClass;
+            while (true) {
+                firstClass = Console.readInteger("First class seats: ");
+                businessClass = Console.readInteger("Business class seats: ");
+                economyClass = Console.readInteger("Economy class seats: ");
+                final int total = firstClass + businessClass + economyClass;
+                if (firstClass < 0 || businessClass < 0 || economyClass < 0) {
+                    System.out.println("Seat counts cannot be negative. Please try again.\n");
+                    continue;
+                }
+                if (maxPax > 0 && total > maxPax) {
+                    System.out.println("Total seats (" + total + ") exceed the model capacity (" + maxPax + "). Please try again.\n");
+                    continue;
+                }
+                break;
+            }
+
+            String country = Console.readLine("\nRegistration country (ISO 3166-1 alpha-2, e.g. PT; may differ from company home country): ");
+            if (country == null || country.trim().isEmpty()) {
+                System.out.println("[ERROR] Country code is required.");
+                return false;
+            }
+
+            List<OperationalStatus> statusChoices = List.of(
+                    OperationalStatus.ACTIVE,
+                    OperationalStatus.IN_MAINTENANCE,
+                    OperationalStatus.RETIRED);
+            SelectWidget<OperationalStatus> statusSelector =
+                    new SelectWidget<>("Operational status:", statusChoices);
+            statusSelector.show();
+            OperationalStatus status = statusSelector.selectedElement();
+            if (status == null) {
+                return false;
+            }
+
+            controller.addAircraft(registration.trim(), selectedModel, selectedCompany, engine,
+                    firstClass, businessClass, economyClass, country.trim(), status);
 
             System.out.println("\n>>> Aircraft registered successfully! <<<");
 
