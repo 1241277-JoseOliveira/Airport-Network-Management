@@ -112,4 +112,10 @@ public class Aircraft implements AggregateRoot<AircraftRegistration> {
         }
         this.status = OperationalStatus.RETIRED;
     }
+
+    @Override
+    public String toString()
+    {
+        return "Registration: " + registration + " | Model: " + model + " | Company: " + company + " | Status: " + status;
+    }
 }

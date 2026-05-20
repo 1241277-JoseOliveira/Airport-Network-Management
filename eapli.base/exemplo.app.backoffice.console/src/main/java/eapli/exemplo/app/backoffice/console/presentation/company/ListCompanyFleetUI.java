@@ -25,8 +25,10 @@ public class ListCompanyFleetUI extends AbstractUI {
 
             System.out.println(result.getKey());
             System.out.println("== Company Aircraft Fleet ==");
-            for(Aircraft aircraft : result.getValue())
-                System.out.println(aircraft);
+            for(int i = 0; i < result.getValue().size(); i++)
+            {
+                System.out.println((i+1) + ". - " + result.getValue().get(i).toString());
+            }
         } catch (Exception e) {
             System.out.println("\n[ERROR] " + e.getMessage());
         }
