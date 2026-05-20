@@ -16,7 +16,8 @@ public class AirTransportCompanyBootstrapper implements Action {
         registerCompany(controller, "Lufthansa", "LH", "DLH");
         registerCompany(controller, "British Airways", "BA", "BAW");
         registerCompany(controller, "Air France", "AF", "AFR");
-
+        registerCompany(controller, "Air Europa", "UX", "AEA");
+        registerCompany(controller, "Ryanair", "FR", "RYR");
         return true;
     }
 
