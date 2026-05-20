@@ -72,7 +72,8 @@ public class AddAircraftControllerTest {
     @Test
     void ensureAddAircraftSucceeds() {
         when(mockModel.isEngineCertified("GE90")).thenReturn(true);
-        when(mockModel.maxPassengerCapacity()).thenReturn(0);
+        when(mockModel.carriesPassengers()).thenReturn(true);
+        when(mockModel.maxPassengerCapacity()).thenReturn(189);
         when(aircraftRepo.containsOfIdentity(any(AircraftRegistration.class))).thenReturn(false);
         when(aircraftRepo.save(any())).thenAnswer(i -> i.getArguments()[0]);
 

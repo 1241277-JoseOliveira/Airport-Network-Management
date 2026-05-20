@@ -25,7 +25,8 @@ public class AircraftTest {
 
         when(mockModel.isEngineCertified("Turbofan")).thenReturn(true);
         when(mockModel.isEngineCertified("BadEngine")).thenReturn(false);
-        when(mockModel.maxPassengerCapacity()).thenReturn(0);
+        when(mockModel.carriesPassengers()).thenReturn(true);
+        when(mockModel.maxPassengerCapacity()).thenReturn(189);
     }
 
     @Test
@@ -62,6 +63,12 @@ public class AircraftTest {
     void ensureCannotUseUncertifiedEngine() {
         assertThrows(IllegalArgumentException.class, () ->
                 new Aircraft(validReg, mockModel, mockCompany, "BadEngine", 10, 20, 100, validCountry, OperationalStatus.ACTIVE));
+    }
+
+    @Test
+    void ensureCannotExceedModelPassengerCapacity() {
+        assertThrows(IllegalArgumentException.class, () ->
+                new Aircraft(validReg, mockModel, mockCompany, "Turbofan", 50, 50, 100, validCountry, OperationalStatus.ACTIVE));
     }
 
     @Test

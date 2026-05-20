@@ -77,12 +77,19 @@ public class AddAircraftUI extends AbstractUI {
                 return false;
             }
 
+            if (selectedModel.carriesPassengers() && selectedModel.maxPassengerCapacity() <= 0) {
+                System.out.println("[ERROR] This aircraft model has no passenger capacity defined. "
+                        + "Update the model (US055) before adding aircraft to the fleet.");
+                return false;
+            }
+
             final int maxPax = selectedModel.maxPassengerCapacity();
             System.out.println("\n--- Seats configuration ---");
-            if (maxPax > 0) {
-                System.out.println("Model maximum passenger capacity: " + maxPax + " (total seats must not exceed this).");
+            if (selectedModel.carriesPassengers()) {
+                System.out.println("Model maximum passenger capacity: " + maxPax
+                        + " (total seats across all classes must not exceed this — US070 AC2).");
             } else {
-                System.out.println("Model has no configured passenger limit (capacity check is skipped).");
+                System.out.println("Cargo model: passenger seats must be zero.");
             }
 
             int firstClass;
@@ -97,8 +104,12 @@ public class AddAircraftUI extends AbstractUI {
                     System.out.println("Seat counts cannot be negative. Please try again.\n");
                     continue;
                 }
-                if (maxPax > 0 && total > maxPax) {
+                if (selectedModel.carriesPassengers() && total > maxPax) {
                     System.out.println("Total seats (" + total + ") exceed the model capacity (" + maxPax + "). Please try again.\n");
+                    continue;
+                }
+                if (!selectedModel.carriesPassengers() && total > 0) {
+                    System.out.println("Cargo aircraft cannot have passenger seats. Please try again.\n");
                     continue;
                 }
                 break;

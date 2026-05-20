@@ -87,6 +87,16 @@ public class AircraftModel implements AggregateRoot<Long> {
             throw new IllegalArgumentException("O modelo de avião tem de ter pelo menos um modelo de motor associado.");
         }
 
+        // 4. Capacidade de passageiros (US070 AC2 — definida no modelo, US055)
+        if (type == AircraftType.PASSENGER || type == AircraftType.MIXED) {
+            if (maxPassengerCapacity <= 0) {
+                throw new IllegalArgumentException(
+                        "Passenger/mixed aircraft models must have a maximum passenger capacity greater than zero.");
+            }
+        } else if (type == AircraftType.CARGO && maxPassengerCapacity < 0) {
+            throw new IllegalArgumentException("Maximum passenger capacity cannot be negative.");
+        }
+
         // Guardar as variáveis todas
         this.modelName = modelName;
         this.manufacturer = manufacturer;
@@ -104,15 +114,12 @@ public class AircraftModel implements AggregateRoot<Long> {
         this.maxPassengerCapacity = maxPassengerCapacity;
     }
 
-    /**
-     * Backward-compatible constructor (defaults maxPassengerCapacity to 0 = unlimited).
-     */
-    public AircraftModel(String modelName, String manufacturer, AircraftType type, String motorization,
-                         double emptyWeight, double maxTakeOffWeight, double maxFuelCapacity,
-                         double serviceCeiling, double cruiseSpeed, double wingArea,
-                         double dragCoefficient, double liftCoefficient, Set<String> certifiedEngines) {
-        this(modelName, manufacturer, type, motorization, emptyWeight, maxTakeOffWeight, maxFuelCapacity,
-             serviceCeiling, cruiseSpeed, wingArea, dragCoefficient, liftCoefficient, certifiedEngines, 0);
+    public AircraftType type() {
+        return this.type;
+    }
+
+    public boolean carriesPassengers() {
+        return type == AircraftType.PASSENGER || type == AircraftType.MIXED;
     }
 
     @Override
@@ -139,6 +146,7 @@ public class AircraftModel implements AggregateRoot<Long> {
 
     @Override
     public String toString() {
-        return modelName + " (" + manufacturer + ")" + (maxPassengerCapacity > 0 ? " [max " + maxPassengerCapacity + " pax]" : "");
+        return modelName + " (" + manufacturer + ")"
+                + (carriesPassengers() ? " [max " + maxPassengerCapacity + " pax]" : "");
     }
 }

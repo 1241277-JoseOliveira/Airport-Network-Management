@@ -26,21 +26,15 @@ public class CreateAircraftModelController {
         // Garante que só o Backoffice Operator (ou Admin) pode fazer isto[cite: 1]
         authz.ensureAuthenticatedUserHasAnyOf(ExemploRoles.BACKOFFICE_OPERATOR, ExemploRoles.ADMIN, AlSafeRoles.POWER_USER);
 
+        if ((type == AircraftType.PASSENGER || type == AircraftType.MIXED) && maxPassengerCapacity <= 0) {
+            throw new IllegalArgumentException(
+                    "Maximum passenger capacity is required for passenger and mixed aircraft models.");
+        }
+
         AircraftModel newModel = new AircraftModel(modelName, manufacturer, type, motorization,
                 emptyWeight, mtow, maxFuel, ceiling, speed,
                 wingArea, cd, cl, engines, maxPassengerCapacity);
 
         return repository.save(newModel);
-    }
-
-    /**
-     * Backward-compatible overload (defaults maxPassengerCapacity to 0 = unlimited).
-     */
-    public AircraftModel createAircraftModel(String modelName, String manufacturer, AircraftType type,
-                                             String motorization, double emptyWeight, double mtow,
-                                             double maxFuel, double ceiling, double speed, double wingArea,
-                                             double cd, double cl, Set<String> engines) {
-        return createAircraftModel(modelName, manufacturer, type, motorization, emptyWeight, mtow,
-                maxFuel, ceiling, speed, wingArea, cd, cl, engines, 0);
     }
 }

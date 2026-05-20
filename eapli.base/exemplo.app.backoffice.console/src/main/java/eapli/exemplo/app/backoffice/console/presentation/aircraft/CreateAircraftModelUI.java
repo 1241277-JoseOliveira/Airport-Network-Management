@@ -34,7 +34,17 @@ public class CreateAircraftModelUI extends AbstractUI {
         Set<String> engines = new HashSet<>();
         engines.add(Console.readLine("Indique pelo menos 1 modelo de motor certificado: "));
 
-        final int maxCapacity = Console.readInteger("Capacidade Máxima de Passageiros (0 = sem limite): ");
+        int maxCapacity;
+        if (type == AircraftType.CARGO) {
+            maxCapacity = Console.readInteger("Capacidade máxima de passageiros (0 para modelo apenas de carga): ");
+        } else {
+            do {
+                maxCapacity = Console.readInteger("Capacidade máxima de passageiros (obrigatória, > 0): ");
+                if (maxCapacity <= 0) {
+                    System.out.println("Modelos de passageiros ou mistos devem ter capacidade máxima superior a zero (US070 AC2).");
+                }
+            } while (maxCapacity <= 0);
+        }
 
         try {
             controller.createAircraftModel(modelName, manufacturer, type, motorization, emptyWeight, mtow, maxFuel, ceiling, speed, wingArea, cd, cl, engines, maxCapacity);
