@@ -38,6 +38,7 @@ import eapli.framework.domain.repositories.TransactionalContext;
 import eapli.framework.infrastructure.authz.domain.repositories.UserRepository;
 import eapli.framework.infrastructure.authz.repositories.impl.jpa.JpaAutoTxUserRepository;
 import eapli.framework.infrastructure.repositories.impl.jpa.JpaAutoTxRepository;
+import eapli.exemplo.pilotmanagement.repositories.PilotRepository;
 
 
 /**
@@ -143,5 +144,10 @@ public class JpaRepositoryFactory implements RepositoryFactory {
     @Override
     public FlightRepository flights() {
         return new JpaFlightRepository(Application.settings().getPersistenceUnitName());
+    }
+
+    @Override
+    public PilotRepository pilots() {
+        return new JpaPilotRepository(Application.settings().getPersistenceUnitName());
     }
 }

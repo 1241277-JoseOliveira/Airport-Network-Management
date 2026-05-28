@@ -35,6 +35,7 @@ import eapli.exemplo.utentemanagement.repositories.SignupRequestRepository;
 import eapli.exemplo.weathermanagement.repositories.WeatherDataRepository;
 import eapli.framework.domain.repositories.TransactionalContext;
 import eapli.framework.infrastructure.authz.domain.repositories.UserRepository;
+import eapli.exemplo.pilotmanagement.repositories.PilotRepository;
 
 /**
  * @author Paulo Gandra Sousa
@@ -132,4 +133,6 @@ public interface RepositoryFactory {
     WeatherDataRepository weatherData();
 
     FlightRepository flights();
+
+    PilotRepository pilots();
 }

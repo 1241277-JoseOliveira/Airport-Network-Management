@@ -36,6 +36,7 @@ import eapli.exemplo.utentemanagement.repositories.UtenteRepository;
 import eapli.framework.domain.repositories.TransactionalContext;
 import eapli.framework.infrastructure.authz.domain.repositories.UserRepository;
 import eapli.framework.infrastructure.authz.repositories.impl.inmemory.InMemoryUserRepository;
+import eapli.exemplo.pilotmanagement.repositories.PilotRepository;
 
 /**
  *
@@ -155,5 +156,10 @@ public class InMemoryRepositoryFactory implements RepositoryFactory {
     @Override
     public eapli.exemplo.flightmanagement.repositories.FlightRepository flights() {
         return new InMemoryFlightRepository();
+    }
+
+    @Override
+    public PilotRepository pilots() {
+        return new InMemoryPilotRepository();
     }
 }
