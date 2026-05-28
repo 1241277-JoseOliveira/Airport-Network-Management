@@ -236,6 +236,7 @@ public class MainMenu extends AbstractUI {
         menu.addItem(2, "Retire Aircraft from Fleet", new RetireAircraftUI()::show);
         menu.addItem(3, "Create Flight", new CreateFlightUI()::show);
         menu.addItem(4, "List Air Company Aircraft Fleet", new ListCompanyFleetUI()::show);
+        menu.addItem(5, "Add Pilot to Company (US075)", new AddPilotUI()::show);
         menu.addItem(EXIT_OPTION, RETURN_LABEL, Actions.SUCCESS);
         return menu;
     }
