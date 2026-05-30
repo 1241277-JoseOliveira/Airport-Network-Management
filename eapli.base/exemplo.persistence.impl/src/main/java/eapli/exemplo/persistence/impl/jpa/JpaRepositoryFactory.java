@@ -34,6 +34,7 @@ import eapli.exemplo.infrastructure.persistence.RepositoryFactory;
 import eapli.exemplo.usermanagement.repositories.AlSafeUserRepository;
 import eapli.exemplo.utentemanagement.repositories.SignupRequestRepository;
 import eapli.exemplo.weathermanagement.repositories.WeatherDataRepository;
+import eapli.exemplo.weathermanagement.repositories.WindRecordRepository;
 import eapli.framework.domain.repositories.TransactionalContext;
 import eapli.framework.infrastructure.authz.domain.repositories.UserRepository;
 import eapli.framework.infrastructure.authz.repositories.impl.jpa.JpaAutoTxUserRepository;
@@ -149,5 +150,10 @@ public class JpaRepositoryFactory implements RepositoryFactory {
     @Override
     public PilotRepository pilots() {
         return new JpaPilotRepository(Application.settings().getPersistenceUnitName());
+    }
+
+    @Override
+    public WindRecordRepository windRecords() {
+        return new JpaWindRecordRepository(Application.settings().getPersistenceUnitName());
     }
 }

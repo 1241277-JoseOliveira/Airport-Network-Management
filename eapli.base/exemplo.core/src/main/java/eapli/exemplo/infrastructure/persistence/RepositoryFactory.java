@@ -33,6 +33,7 @@ import eapli.exemplo.usermanagement.repositories.AlSafeUserRepository;
 import eapli.exemplo.utentemanagement.repositories.UtenteRepository;
 import eapli.exemplo.utentemanagement.repositories.SignupRequestRepository;
 import eapli.exemplo.weathermanagement.repositories.WeatherDataRepository;
+import eapli.exemplo.weathermanagement.repositories.WindRecordRepository;
 import eapli.framework.domain.repositories.TransactionalContext;
 import eapli.framework.infrastructure.authz.domain.repositories.UserRepository;
 import eapli.exemplo.pilotmanagement.repositories.PilotRepository;
@@ -135,4 +136,6 @@ public interface RepositoryFactory {
     FlightRepository flights();
 
     PilotRepository pilots();
+
+    WindRecordRepository windRecords();
 }

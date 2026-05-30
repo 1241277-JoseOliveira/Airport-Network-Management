@@ -37,6 +37,7 @@ import eapli.framework.domain.repositories.TransactionalContext;
 import eapli.framework.infrastructure.authz.domain.repositories.UserRepository;
 import eapli.framework.infrastructure.authz.repositories.impl.inmemory.InMemoryUserRepository;
 import eapli.exemplo.pilotmanagement.repositories.PilotRepository;
+import eapli.exemplo.weathermanagement.repositories.WindRecordRepository;
 
 /**
  *
@@ -161,5 +162,10 @@ public class InMemoryRepositoryFactory implements RepositoryFactory {
     @Override
     public PilotRepository pilots() {
         return new InMemoryPilotRepository();
+    }
+
+    @Override
+    public WindRecordRepository windRecords() {
+        return new InMemoryWindRecordRepository();
     }
 }

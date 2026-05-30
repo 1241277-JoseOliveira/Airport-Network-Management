@@ -24,6 +24,7 @@
       <class>eapli.exemplo.aircontrolarea.domain.AirControlArea</class>
       <class>eapli.exemplo.collaboratormanagement.domain.Collaborator</class>
       <class>eapli.exemplo.weathermanagement.domain.WeatherData</class>
+      <class>eapli.exemplo.weathermanagement.domain.WindRecord</class>
       <class>eapli.exemplo.flightmanagement.domain.Flight</class>
       <class>eapli.exemplo.pilotmanagement.domain.Pilot</class>
 

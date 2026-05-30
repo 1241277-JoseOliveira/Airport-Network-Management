@@ -1,9 +1,12 @@
 package eapli.exemplo.weathermanagement.application;
 
 import eapli.exemplo.usermanagement.domain.AlSafeRoles;
-import eapli.exemplo.weathermanagement.application.importer.WeatherDataImporter;
-import eapli.exemplo.weathermanagement.domain.WeatherData;
-import eapli.exemplo.weathermanagement.domain.WeatherDataRegistrationService;
+import eapli.exemplo.weathermanagement.application.importer.CsvWindDataImporter;
+import eapli.exemplo.weathermanagement.domain.AltitudeSlot;
+import eapli.exemplo.weathermanagement.domain.GeographicSegment;
+import eapli.exemplo.weathermanagement.domain.TimeWindow;
+import eapli.exemplo.weathermanagement.domain.WindRecord;
+import eapli.exemplo.weathermanagement.domain.WindVector;
 import eapli.framework.infrastructure.authz.application.AuthorizationService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -11,19 +14,14 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.util.List;
+import java.time.LocalDate;
+import java.time.LocalTime;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 /**
  * Unit tests for {@link ImportBulkWeatherDataController}.
@@ -37,110 +35,145 @@ class ImportBulkWeatherDataControllerTest {
     private AuthorizationService authz;
 
     @Mock
-    private WeatherDataRegistrationService registrationService;
-
-    /** Stub importer that reports format "CSV" and returns a configurable list. */
-    private WeatherDataImporter csvImporter;
+    private WindDataRegistrationService registrationService;
 
     private ImportBulkWeatherDataController controller;
 
     @BeforeEach
     void setUp() {
-        csvImporter = mock(WeatherDataImporter.class);
-        when(csvImporter.supportedFormat()).thenReturn("CSV");
-
-        controller = new ImportBulkWeatherDataController(
-                authz,
-                registrationService,
-                List.of(csvImporter));
+        controller = new ImportBulkWeatherDataController(authz, registrationService);
     }
 
     // -------------------------------------------------------------------------
+    // Authorization
+    // -------------------------------------------------------------------------
 
     @Test
-    void ensureImportChecksAuthorization() throws IOException {
+    void ensureAuthorizationIsEnforced() {
         // Arrange
-        when(csvImporter.importFrom(any(InputStream.class))).thenReturn(List.of());
         final String tmpFile = createTempCsvFile();
 
         // Act
-        controller.importFromFile(tmpFile, "CSV");
+        controller.importFromFile(tmpFile);
 
-        // Assert — authz is called with the three permitted roles
+        // Assert
         verify(authz).ensureAuthenticatedUserHasAnyOf(
                 AlSafeRoles.WEATHER_PERSON,
                 AlSafeRoles.BACKOFFICE_OPERATOR,
                 AlSafeRoles.POWER_USER);
     }
 
-    @Test
-    void ensureUnsupportedFormatThrowsIllegalArgumentException() {
-        // Arrange — "JSON" is not registered
-        final String tmpFile = createTempCsvFile();
-
-        // Act + Assert
-        assertThrows(IllegalArgumentException.class,
-                () -> controller.importFromFile(tmpFile, "JSON"));
-    }
+    // -------------------------------------------------------------------------
+    // Source file name extraction
+    // -------------------------------------------------------------------------
 
     @Test
-    void ensureNullFormatThrowsIllegalArgumentException() {
+    void ensureSourceFileNameIsExtractedFromPath() {
         // Arrange
-        final String tmpFile = createTempCsvFile();
+        final String filePath = "/data/CW_WeatherData_v0.csv";
 
-        // Act + Assert
-        assertThrows(IllegalArgumentException.class,
-                () -> controller.importFromFile(tmpFile, null));
+        // Act
+        final String extracted = ImportBulkWeatherDataController.extractSourceFileName(filePath);
+
+        // Assert
+        assertEquals("CW_WeatherData_v0", extracted);
     }
 
     @Test
-    void ensureEachParsedRecordIsDelegatedToRegistrationService() throws IOException {
-        // Arrange — importer returns two records
-        final WeatherData record1 = mock(WeatherData.class);
-        final WeatherData record2 = mock(WeatherData.class);
-        when(csvImporter.importFrom(any(InputStream.class))).thenReturn(List.of(record1, record2));
-        final String tmpFile = createTempCsvFile();
+    void ensureSourceFileNameWithoutExtension() {
+        // Arrange — file has no dot
+        final String filePath = "/data/myfile";
 
         // Act
-        controller.importFromFile(tmpFile, "CSV");
+        final String extracted = ImportBulkWeatherDataController.extractSourceFileName(filePath);
 
-        // Assert — each record is handed off to the domain service
-        verify(registrationService).registerWeatherData(eq(record1), any(BulkImportResult.class));
-        verify(registrationService).registerWeatherData(eq(record2), any(BulkImportResult.class));
+        // Assert
+        assertEquals("myfile", extracted);
     }
 
+    // -------------------------------------------------------------------------
+    // IOException handling
+    // -------------------------------------------------------------------------
+
     @Test
-    void ensureEmptyFileReturnsResultWithAllZeros() throws IOException {
-        // Arrange — importer returns no records (file has only a header)
-        when(csvImporter.importFrom(any(InputStream.class))).thenReturn(List.of());
+    void ensureIOExceptionAddsErrorToResult() {
+        // Arrange — path points to a file that does not exist
+        final String nonExistentPath = "/this/file/does/not/exist/data.csv";
+
+        // Act
+        final BulkImportResult result = controller.importFromFile(nonExistentPath);
+
+        // Assert — no exception thrown; error recorded in result
+        assertEquals(0, result.success());
+        assertEquals(0, result.skipped());
+        assertEquals(1, result.errors());
+        assertFalse(result.errorMessages().isEmpty());
+    }
+
+    // -------------------------------------------------------------------------
+    // Empty file returns all-zero result
+    // -------------------------------------------------------------------------
+
+    @Test
+    void ensureEmptyFileReturnsAllZeroResult() {
+        // Arrange — CSV with only a header line
         final String tmpFile = createTempCsvFile();
 
         // Act
-        final BulkImportResult result = controller.importFromFile(tmpFile, "CSV");
+        final BulkImportResult result = controller.importFromFile(tmpFile);
 
         // Assert
         assertEquals(0, result.success());
         assertEquals(0, result.skipped());
         assertEquals(0, result.errors());
-        verify(registrationService, never()).registerWeatherData(any(), any());
+        verify(registrationService, never()).register(any(), any());
     }
 
     // -------------------------------------------------------------------------
-    // helpers
+    // Each parsed record is delegated to the service
     // -------------------------------------------------------------------------
 
-    /**
-     * Writes a minimal CSV file to the system temp directory and returns its path.
-     * The content is just the header — the actual parsing is mocked on the importer.
-     */
+    @Test
+    void ensureEachParsedRecordIsDelegatedToService() {
+        // Arrange — file with two valid data rows
+        final String tmpFile = createTempCsvFileWithRows(2);
+
+        // Act
+        controller.importFromFile(tmpFile);
+
+        // Assert
+        verify(registrationService, times(2)).register(any(WindRecord.class), any(BulkImportResult.class));
+    }
+
+    // -------------------------------------------------------------------------
+    // Helpers
+    // -------------------------------------------------------------------------
+
     private static String createTempCsvFile() {
         try {
-            final java.io.File tmp = java.io.File.createTempFile("weather_test_", ".csv");
+            final java.io.File tmp = java.io.File.createTempFile("wind_test_", ".csv");
             tmp.deleteOnExit();
             try (final java.io.FileWriter fw = new java.io.FileWriter(tmp)) {
-                fw.write("area_code,reference_date,source,wind_speed_ms,wind_direction_deg,"
-                        + "visibility_km,precipitation_type,precipitation_intensity_mm_h,"
-                        + "temperature_celsius\n");
+                fw.write("ACA,Lat.,Long.,Lat.,Long.,Alt_inf (ft),Alt_Sup (ft),"
+                        + "Direction (degree),Value (knot),Day,Star,End\n");
+            }
+            return tmp.getAbsolutePath();
+        } catch (final IOException e) {
+            throw new RuntimeException("Could not create temp CSV file for test", e);
+        }
+    }
+
+    private static String createTempCsvFileWithRows(final int rows) {
+        try {
+            final java.io.File tmp = java.io.File.createTempFile("wind_test_rows_", ".csv");
+            tmp.deleteOnExit();
+            try (final java.io.FileWriter fw = new java.io.FileWriter(tmp)) {
+                fw.write("ACA,Lat.,Long.,Lat.,Long.,Alt_inf (ft),Alt_Sup (ft),"
+                        + "Direction (degree),Value (knot),Day,Star,End\n");
+                for (int i = 0; i < rows; i++) {
+                    fw.write("121,\"43,840454\",\"-9,795711\",\"40,225\",\"-7,9501\","
+                            + "0,1000,90,25,6/22/2026,5:00,7:30\n");
+                }
             }
             return tmp.getAbsolutePath();
         } catch (final IOException e) {

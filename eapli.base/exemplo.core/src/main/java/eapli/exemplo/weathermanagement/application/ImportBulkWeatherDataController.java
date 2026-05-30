@@ -1,31 +1,28 @@
 package eapli.exemplo.weathermanagement.application;
 
-import eapli.exemplo.aircontrolarea.repositories.AirControlAreaRepository;
 import eapli.exemplo.infrastructure.persistence.PersistenceContext;
 import eapli.exemplo.usermanagement.domain.AlSafeRoles;
-import eapli.exemplo.weathermanagement.application.importer.CsvWeatherDataImporter;
-import eapli.exemplo.weathermanagement.application.importer.WeatherDataImporter;
-import eapli.exemplo.weathermanagement.domain.WeatherData;
-import eapli.exemplo.weathermanagement.domain.WeatherDataRegistrationService;
-import eapli.exemplo.weathermanagement.repositories.WeatherDataRepository;
+import eapli.exemplo.weathermanagement.application.importer.CsvWindDataImporter;
+import eapli.exemplo.weathermanagement.domain.WindRecord;
+import eapli.exemplo.weathermanagement.repositories.WindRecordRepository;
 import eapli.framework.application.UseCaseController;
 import eapli.framework.infrastructure.authz.application.AuthorizationService;
 import eapli.framework.infrastructure.authz.application.AuthzRegistry;
 
+import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
-import java.io.InputStream;
 import java.util.List;
-import java.util.Map;
 
 /**
- * Application-layer controller for US042 — Import Bulk Weather Data.
+ * Application-layer controller for US042 — Import Bulk Wind Weather Data.
  *
  * <p>Orchestrates the import pipeline:
  * <ol>
  *   <li>Enforces authorisation.</li>
- *   <li>Selects the correct {@link WeatherDataImporter} based on the requested format.</li>
- *   <li>Delegates domain-rule enforcement to {@link WeatherDataRegistrationService}.</li>
+ *   <li>Extracts the source file name from the supplied path.</li>
+ *   <li>Delegates CSV parsing to {@link CsvWindDataImporter}.</li>
+ *   <li>Delegates domain-rule enforcement to {@link WindDataRegistrationService}.</li>
  *   <li>Collects and returns a {@link BulkImportResult} summary.</li>
  * </ol>
  */
@@ -33,90 +30,77 @@ import java.util.Map;
 public class ImportBulkWeatherDataController {
 
     private final AuthorizationService authz;
-    private final WeatherDataRegistrationService registrationService;
-    private final Map<String, WeatherDataImporter> importers;
+    private final WindDataRegistrationService registrationService;
 
     // -------------------------------------------------------------------------
-    // production constructor — wires everything from PersistenceContext
+    // Production constructor — wires dependencies from PersistenceContext
     // -------------------------------------------------------------------------
 
     public ImportBulkWeatherDataController() {
         this.authz = AuthzRegistry.authorizationService();
-        final WeatherDataRepository weatherRepo = PersistenceContext.repositories().weatherData();
-        final AirControlAreaRepository areaRepo = PersistenceContext.repositories().airControlAreas();
-        this.registrationService = new WeatherDataRegistrationService(weatherRepo, areaRepo);
-        this.importers = buildImporterRegistry();
+        final WindRecordRepository repo = PersistenceContext.repositories().windRecords();
+        this.registrationService = new WindDataRegistrationService(repo);
     }
 
     // -------------------------------------------------------------------------
-    // test / DI constructor — accepts all dependencies explicitly
+    // DI / test constructor — all dependencies injected explicitly
     // -------------------------------------------------------------------------
 
     public ImportBulkWeatherDataController(final AuthorizationService authz,
-                                           final WeatherDataRegistrationService registrationService,
-                                           final List<WeatherDataImporter> importerList) {
+                                           final WindDataRegistrationService registrationService) {
         this.authz = authz;
         this.registrationService = registrationService;
-        this.importers = buildImporterRegistry(importerList);
     }
 
     // -------------------------------------------------------------------------
-    // main use-case method
+    // Main use-case method
     // -------------------------------------------------------------------------
 
     /**
-     * Imports weather data records from the file at {@code filePath} using the
-     * importer for the given {@code format} (e.g., {@code "CSV"}).
+     * Imports wind records from the CSV file at the given path.
      *
-     * @param filePath the absolute or relative path of the data file to import
-     * @param format   the case-insensitive format identifier (e.g., {@code "CSV"})
-     * @return a {@link BulkImportResult} summarising how many records were
-     *         imported, skipped, or rejected
-     * @throws IllegalArgumentException if {@code format} is not supported
-     * @throws IOException              if the file cannot be opened or read
+     * <p>The source identifier embedded in each {@link WindRecord} is the file
+     * name without extension (e.g. {@code "CW_WeatherData_v0"}).
+     *
+     * @param filePath absolute or relative path to the CSV file
+     * @return a {@link BulkImportResult} summarising successes, skips, and errors
      */
-    public BulkImportResult importFromFile(final String filePath, final String format)
-            throws IOException {
-
+    public BulkImportResult importFromFile(final String filePath) {
         authz.ensureAuthenticatedUserHasAnyOf(
                 AlSafeRoles.WEATHER_PERSON,
                 AlSafeRoles.BACKOFFICE_OPERATOR,
                 AlSafeRoles.POWER_USER);
 
-        final String normalizedFormat = format == null ? "" : format.trim().toUpperCase();
-        final WeatherDataImporter importer = importers.get(normalizedFormat);
-        if (importer == null) {
-            throw new IllegalArgumentException(
-                    "Unsupported import format: '" + format + "'. Supported formats: "
-                    + importers.keySet());
-        }
-
         final BulkImportResult result = new BulkImportResult();
 
-        try (final InputStream stream = new FileInputStream(filePath)) {
-            final List<WeatherData> records = importer.importFrom(stream);
-            for (final WeatherData data : records) {
-                registrationService.registerWeatherData(data, result);
+        // Extract source file name without extension
+        final String sourceFileName = extractSourceFileName(filePath);
+        final CsvWindDataImporter importer = new CsvWindDataImporter(sourceFileName);
+
+        try (final FileInputStream stream = new FileInputStream(filePath)) {
+            final List<WindRecord> records = importer.importFrom(stream);
+            for (final WindRecord record : records) {
+                registrationService.register(record, result);
             }
+        } catch (final IOException e) {
+            result.addError("I/O error reading '" + filePath + "': " + e.getMessage());
         }
 
         return result;
     }
 
     // -------------------------------------------------------------------------
-    // private helpers
+    // Private helpers
     // -------------------------------------------------------------------------
 
-    private static Map<String, WeatherDataImporter> buildImporterRegistry() {
-        return buildImporterRegistry(List.of(new CsvWeatherDataImporter()));
-    }
-
-    private static Map<String, WeatherDataImporter> buildImporterRegistry(
-            final List<WeatherDataImporter> importerList) {
-        final java.util.LinkedHashMap<String, WeatherDataImporter> map = new java.util.LinkedHashMap<>();
-        for (final WeatherDataImporter imp : importerList) {
-            map.put(imp.supportedFormat().toUpperCase(), imp);
-        }
-        return map;
+    /**
+     * Extracts the file name without its extension from a full path.
+     *
+     * <p>Example: {@code "/data/CW_WeatherData_v0.csv"} → {@code "CW_WeatherData_v0"}
+     */
+    static String extractSourceFileName(final String filePath) {
+        final String name = new File(filePath).getName();
+        final int dotIdx = name.lastIndexOf('.');
+        return dotIdx > 0 ? name.substring(0, dotIdx) : name;
     }
 }

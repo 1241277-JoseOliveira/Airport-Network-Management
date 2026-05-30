@@ -39,6 +39,7 @@ import eapli.exemplo.app.backoffice.console.presentation.authz.DeactivateUserAct
 import eapli.exemplo.app.backoffice.console.presentation.authz.ActivateUserAction;
 import eapli.exemplo.app.backoffice.console.presentation.authz.ListBackofficeUsersAction;
 import eapli.exemplo.app.backoffice.console.presentation.utente.AcceptRefuseSignupRequestAction;
+import eapli.exemplo.app.backoffice.console.presentation.weather.ImportBulkWeatherDataAction;
 import eapli.exemplo.app.backoffice.console.presentation.weather.RegisterWeatherDataAction;
 import eapli.exemplo.app.common.console.presentation.authz.MyUserMenu;
 import eapli.exemplo.usermanagement.domain.AlSafeRoles;
@@ -268,7 +269,7 @@ public class MainMenu extends AbstractUI {
     private Menu buildWeatherMenu() {
         final var menu = new Menu("Weather >");
         menu.addItem(1, "Register Weather Data (US041)", new RegisterWeatherDataAction());
-        menu.addItem(2, "Import Bulk Weather Data (US042)", new ShowMessageAction("Not implemented yet"));
+        menu.addItem(2, "Import bulk weather data (US042)", new ImportBulkWeatherDataAction());
         menu.addItem(3, "Consult Weather Data (US043)", new ShowMessageAction("Not implemented yet"));
         menu.addItem(EXIT_OPTION, RETURN_LABEL, Actions.SUCCESS);
         return menu;
