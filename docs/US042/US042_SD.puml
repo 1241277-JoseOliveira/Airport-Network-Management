@@ -1,0 +1,87 @@
+@startuml US042 - Import bulk wind weather data
+autonumber
+
+actor "Backoffice Operator" as BO
+participant "ImportBulkWeatherDataUI" as UI
+participant "ImportBulkWeatherDataController" as CTRL
+participant "AuthorizationService" as AUTHZ
+participant "CsvWindDataImporter" as IMPORTER
+participant "WindDataRegistrationService" as SVC
+participant "WindRecord" as DOMAIN
+database "WindRecordRepository" as REPO
+
+BO -> UI : Requests bulk wind data import
+activate UI
+
+UI --> BO : Requests full path to CSV file
+BO -> UI : Writes out filepath
+
+UI -> CTRL : importFromFile(filePath)
+activate CTRL
+
+CTRL -> AUTHZ : ensureAuthenticatedUserHasAnyOf(\n  WEATHER_PERSON, BACKOFFICE_OPERATOR, POWER_USER)
+
+CTRL -> CTRL : extractSourceFileName(filePath)"
+
+CTRL -> IMPORTER : new CsvWindDataImporter(sourceFileName)
+activate IMPORTER
+
+CTRL -> IMPORTER : importFrom(FileInputStream)
+
+loop for each data line in CSV
+    IMPORTER -> IMPORTER : parseLine(line)
+    note right of IMPORTER
+      Quote-aware CSV split.
+      Strips quotes, replaces "," with "."
+      for decimal parsing (PT locale).
+      Date: M/d/yyyy  Time: H:mm
+    end note
+
+    alt line is valid
+        IMPORTER -> DOMAIN : new WindRecord(\n  acaCode, source,\n  GeographicSegment,\n  AltitudeSlot,\n  WindVector,\n  TimeWindow)
+        activate DOMAIN
+        note right of DOMAIN
+          Validates:
+          - lat ∈ [-90, 90]
+          - lon ∈ [-180, 180]
+          - start ≠ end
+          - minFeet ≥ 0, maxFeet > minFeet
+          - direction ∈ [0, 360]
+          - speedKnots ≥ 0
+          - end.isAfter(start)
+        end note
+        DOMAIN --> IMPORTER : WindRecord
+        deactivate DOMAIN
+    else line is invalid (parse error / out-of-range)
+        IMPORTER -> IMPORTER : log WARN, skip line
+    end
+end
+
+IMPORTER --> CTRL : List<WindRecord>
+deactivate IMPORTER
+
+loop for each WindRecord
+    CTRL -> SVC : register(windRecord, bulkImportResult)
+    activate SVC
+
+    SVC -> REPO : existsByKey(acaCode, source,\n  startLat, startLon, endLat, endLon,\n  minFeet, maxFeet,\n  date, startTime, endTime)
+    REPO --> SVC : isDuplicate
+
+    alt isDuplicate == true
+        SVC -> SVC : result.incrementSkipped()
+    else isDuplicate == false
+        SVC -> REPO : save(WindRecord)
+        REPO --> SVC : WindRecord
+        SVC -> SVC : result.incrementSuccess()
+    end
+
+    deactivate SVC
+end
+
+CTRL --> UI : BulkImportResult
+deactivate CTRL
+
+UI --> BO : Shows summary\n(success / skipped / errors)
+deactivate UI
+
+@enduml
