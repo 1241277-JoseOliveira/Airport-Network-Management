@@ -10,51 +10,157 @@ import eapli.framework.infrastructure.authz.application.AuthzRegistry;
 import eapli.framework.infrastructure.authz.application.UserManagementService;
 import eapli.framework.infrastructure.authz.domain.model.Role;
 import eapli.framework.infrastructure.authz.domain.model.SystemUser;
-
+import eapli.framework.infrastructure.authz.domain.model.Username;
+ 
 import java.time.LocalDate;
 import java.util.HashSet;
 import java.util.Set;
-
+import java.util.TreeSet;
+ 
 @UseCaseController
 public class AddCollaboratorController {
-
+ 
     private final AuthorizationService authz;
     private final UserManagementService userSvc;
     private final CollaboratorRepository repo;
-
+ 
     // Construtor vazio usado pela UI (vai buscar os serviços reais)
     public AddCollaboratorController() {
         this.authz = AuthzRegistry.authorizationService();
         this.userSvc = AuthzRegistry.userService();
         this.repo = PersistenceContext.repositories().collaborators();
     }
-
+ 
     // Construtor com parâmetros usado pelos Testes (permite injetar os Mocks)
     public AddCollaboratorController(AuthorizationService authz, UserManagementService userSvc, CollaboratorRepository repo) {
         this.authz = authz;
         this.userSvc = userSvc;
         this.repo = repo;
     }
-
+ 
     public Collaborator addCollaborator(String username, String password, String firstName, String lastName,
                                         String email, String phoneNumber, String employerId, CustomerType type,
                                         String positionTitle, LocalDate clearanceDate) {
-        // ... (O resto do teu código do método addCollaborator fica exatamente igual!)
-
+ 
         authz.ensureAuthenticatedUserHasAnyOf(AlSafeRoles.BACKOFFICE_OPERATOR, AlSafeRoles.ADMIN, AlSafeRoles.POWER_USER);
-
+ 
+        if (username == null || username.trim().isEmpty()) {
+            throw new IllegalArgumentException("Username is required.");
+        }
+        if (email == null || email.trim().isEmpty()) {
+            throw new IllegalArgumentException("Email is required.");
+        }
+        if (phoneNumber == null || phoneNumber.trim().isEmpty()) {
+            throw new IllegalArgumentException("Phone number is required.");
+        }
+ 
+        final String cleanUsername = username.trim();
+        final String cleanEmail = email.trim();
+        final String cleanPhone = phoneNumber.trim();
+ 
+        if (isUsernameExists(cleanUsername)) {
+            throw new IllegalArgumentException("Username already exists.");
+        }
+        if (!isValidEmail(cleanEmail)) {
+            throw new IllegalArgumentException("Invalid email format.");
+        }
+        if (isEmailExists(cleanEmail)) {
+            throw new IllegalArgumentException("Email already exists.");
+        }
+        if (!isValidPhone(cleanPhone)) {
+            throw new IllegalArgumentException("Invalid phone format.");
+        }
+        if (isPhoneExists(cleanPhone)) {
+            throw new IllegalArgumentException("Phone number already exists.");
+        }
+        if (clearanceDate == null || clearanceDate.isBefore(LocalDate.now())) {
+            throw new IllegalArgumentException("Security clearance must have a valid future date.");
+        }
+ 
         Set<Role> roles = new HashSet<>();
         roles.add(AlSafeRoles.CUSTOMER_COLLABORATOR);
-
-        SystemUser sysUser = userSvc.registerNewUser(username, password, firstName, lastName, email, roles);
-
+ 
+        SystemUser sysUser = userSvc.registerNewUser(cleanUsername, password, firstName, lastName, cleanEmail, roles);
+ 
         EmployerReference employer = new EmployerReference(employerId, type);
         Position position = new Position(positionTitle);
         SecurityClearance clearance = new SecurityClearance(clearanceDate);
-
+ 
         Collaborator collaborator = new Collaborator(
-                sysUser.username().toString(), employer, position, clearance, email, phoneNumber);
-
+                sysUser.username().toString(), employer, position, clearance, cleanEmail, cleanPhone);
+ 
         return repo.save(collaborator);
+    }
+ 
+    public boolean isUsernameExists(final String username) {
+        if (username == null || username.trim().isEmpty()) {
+            return false;
+        }
+        final String cleanUsername = username.trim();
+        if (userSvc.userOfIdentity(Username.valueOf(cleanUsername)).isPresent()) {
+            return true;
+        }
+        for (Collaborator c : repo.findAll()) {
+            if (c.systemUsername() != null && c.systemUsername().equalsIgnoreCase(cleanUsername)) {
+                return true;
+            }
+        }
+        return false;
+    }
+ 
+    public boolean isValidEmail(final String email) {
+        if (email == null) return false;
+        return email.trim().matches("^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$");
+    }
+ 
+    public boolean isEmailExists(final String email) {
+        if (email == null || email.trim().isEmpty()) {
+            return false;
+        }
+        final String cleanEmail = email.trim();
+        for (SystemUser su : userSvc.allUsers()) {
+            if (su.email().toString().equalsIgnoreCase(cleanEmail)) {
+                return true;
+            }
+        }
+        for (Collaborator c : repo.findAll()) {
+            if (c.email() != null && c.email().equalsIgnoreCase(cleanEmail)) {
+                return true;
+            }
+        }
+        return false;
+    }
+ 
+    public boolean isValidPhone(final String phone) {
+        if (phone == null) return false;
+        return phone.trim().matches("^\\+?[0-9]{9,15}$");
+    }
+ 
+    public boolean isPhoneExists(final String phone) {
+        if (phone == null || phone.trim().isEmpty()) {
+            return false;
+        }
+        final String cleanPhone = phone.trim();
+        for (Collaborator c : repo.findAll()) {
+            if (c.phoneNumber() != null && c.phoneNumber().equalsIgnoreCase(cleanPhone)) {
+                return true;
+            }
+        }
+        return false;
+    }
+ 
+    public Set<String> getExistingPositions() {
+        Set<String> positions = new TreeSet<>();
+        positions.add("Pilot");
+        positions.add("Senior Pilot");
+        positions.add("Operations Manager");
+        positions.add("Flight Control Operator");
+        positions.add("Weather Specialist");
+        for (Collaborator c : repo.findAll()) {
+            if (c.positionTitle() != null) {
+                positions.add(c.positionTitle());
+            }
+        }
+        return positions;
     }
 }

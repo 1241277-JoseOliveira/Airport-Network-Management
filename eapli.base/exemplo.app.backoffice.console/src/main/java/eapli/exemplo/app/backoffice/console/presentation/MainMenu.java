@@ -251,7 +251,7 @@ public class MainMenu extends AbstractUI {
 
     private Menu buildCollaboratorMenu() {
         final var menu = new Menu("Collaborators >");
-        menu.addItem(1, "Registar Colaborador de Cliente", new AddCollaboratorUI()::show);
+        menu.addItem(1, "Register Customer's Collaborator", new AddCollaboratorUI()::show);
         menu.addItem(2, "List Customer's Collaborators (US062)", new ListCustomerCollaboratorsAction());
         menu.addItem(3, "Edit Customer's Collaborator (US063)", new EditCustomerCollaboratorAction());
         menu.addItem(4, "Disable Customer's Collaborator", new DisableCustomerCollaboratorUI()::show);
