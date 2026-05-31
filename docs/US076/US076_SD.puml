@@ -1,0 +1,109 @@
+@startuml
+autonumber
+actor "Air Transport Collab." as ACT
+participant "ListPilotRosterUI" as UI
+participant "ListPilotRosterController" as CTRL
+participant "AuthzRegistry" as AUTHZ_REG
+participant "AuthorizationService" as AUTHZ
+participant "UserSession" as SESSION
+participant "SystemUser" as SYSUSER
+participant "PersistenceContext" as PC
+participant "RepositoryFactory" as FACTORY
+participant "CollaboratorRepository" as COLLAB_REPO
+participant "PilotRepository" as PILOT_REPO
+participant "IataCode" as IATA
+participant "PilotDTOAssembler" as ASSEMBLER
+participant "PilotDTO" as DTO
+
+ACT -> UI : Asks to list the company's pilot roster
+activate UI
+UI -> CTRL : create()
+activate CTRL
+
+CTRL -> AUTHZ_REG : authorizationService()
+activate AUTHZ_REG
+AUTHZ_REG --> CTRL : authz
+deactivate AUTHZ_REG
+
+CTRL -> PC : repositories()
+activate PC
+PC --> CTRL : factory
+deactivate PC
+
+CTRL -> FACTORY : pilots()
+activate FACTORY
+FACTORY --> CTRL : pilotRepository
+deactivate FACTORY
+
+CTRL -> FACTORY : collaborators()
+activate FACTORY
+FACTORY --> CTRL : collaboratorRepository
+deactivate FACTORY
+
+CTRL -> ASSEMBLER : create()
+activate ASSEMBLER
+ASSEMBLER --> CTRL : assembler
+deactivate ASSEMBLER
+
+deactivate CTRL
+
+UI -> CTRL : listPilotRoster()
+activate CTRL
+
+CTRL -> AUTHZ : ensureAuthenticatedUserHasAnyOf(AIR_TRANSPORT_COMPANY_COLLABORATOR)
+activate AUTHZ
+AUTHZ --> CTRL : true
+deactivate AUTHZ
+
+CTRL -> AUTHZ : session()
+activate AUTHZ
+AUTHZ --> CTRL : Optional<UserSession>
+deactivate AUTHZ
+
+CTRL -> SESSION : authenticatedUser()
+activate SESSION
+SESSION --> CTRL : SystemUser
+deactivate SESSION
+
+CTRL -> SYSUSER : username()
+activate SYSUSER
+SYSUSER --> CTRL : Username
+deactivate SYSUSER
+
+CTRL -> CTRL : findCollaboratorByUsername(username)
+activate CTRL
+CTRL -> COLLAB_REPO : findAll()
+activate COLLAB_REPO
+COLLAB_REPO --> CTRL : Iterable<Collaborator>
+deactivate COLLAB_REPO
+CTRL --> CTRL : Collaborator
+deactivate CTRL
+
+CTRL -> IATA : valueOf(collaborator.customerReferenceId())
+activate IATA
+IATA --> CTRL : companyIataCode
+deactivate IATA
+
+CTRL -> PILOT_REPO : findByCompanyIataCode(companyIataCode)
+activate PILOT_REPO
+PILOT_REPO --> CTRL : Iterable<Pilot>
+deactivate PILOT_REPO
+
+CTRL -> ASSEMBLER : toDTOList(Iterable<Pilot>)
+activate ASSEMBLER
+loop for each Pilot
+    ASSEMBLER -> DTO : create(pilot)
+    activate DTO
+    DTO --> ASSEMBLER : PilotDTO
+    deactivate DTO
+end loop
+ASSEMBLER --> CTRL : Iterable<PilotDTO>
+deactivate ASSEMBLER
+
+CTRL --> UI : Iterable<PilotDTO>
+deactivate CTRL
+
+UI --> ACT : Shows pilot roster list
+deactivate UI
+
+@enduml
