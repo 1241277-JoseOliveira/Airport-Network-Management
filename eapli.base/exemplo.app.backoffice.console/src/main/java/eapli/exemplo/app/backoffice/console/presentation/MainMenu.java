@@ -238,6 +238,7 @@ public class MainMenu extends AbstractUI {
         menu.addItem(3, "Create Flight", new CreateFlightUI()::show);
         menu.addItem(4, "List Air Company Aircraft Fleet", new ListCompanyFleetUI()::show);
         menu.addItem(5, "Add Pilot to Company (US075)", new AddPilotUI()::show);
+        menu.addItem(6, "List Company Pilot Roster (US076)", new eapli.exemplo.app.backoffice.console.presentation.aircraft.ListPilotRosterUI()::show);
         menu.addItem(EXIT_OPTION, RETURN_LABEL, Actions.SUCCESS);
         return menu;
     }
