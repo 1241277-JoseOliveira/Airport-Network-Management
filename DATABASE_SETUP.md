@@ -14,7 +14,7 @@ Apenas precisam de:
 ## 2. Aceder à Consola H2 (Ver as tabelas e dados)
 Se quiserem abrir a base de dados no browser para executar queries SQL ou confirmar se os dados estão lá, devem seguir estes passos:
 
-1. Acedam ao link do H2 Web Frontend do servidor (pedir o link gerado ao responsável que criou o servidor na plataforma do DEI).
+1. Acedam ao link do H2 Web Frontend do servidor (https://vs-gate.dei.isep.ipp.pt:10477).
 2. Na página de login da Consola, preencham com os seguintes dados:
    - **Driver Class**: `org.h2.Driver`
    - **JDBC URL**: `jdbc:h2:tcp://vsgate-s2.dei.isep.ipp.pt:10477/eapliexemplo`
