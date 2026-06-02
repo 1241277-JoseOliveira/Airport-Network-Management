@@ -14,47 +14,84 @@ public class AircraftModel implements AggregateRoot<Long> {
     @GeneratedValue(strategy = GenerationType.AUTO)
     private Long id;
 
-    @Column(nullable = false)
-    private String modelName;
+    @Embedded
+    @AttributeOverride(name = "name", column = @Column(name = "modelName", nullable = false))
+    private AircraftModelName modelName;
 
-    @Column(nullable = false)
-    private String manufacturer;
+    @Embedded
+    @AttributeOverride(name = "manufacturerName", column = @Column(name = "manufacturer", nullable = false))
+    private Manufacturer manufacturer;
 
-    @Enumerated(EnumType.STRING)
-    private AircraftType type;
+    @Column(nullable = false, length = 255)
+    private String type;
 
+    @Column(nullable = false, length = 255)
     private String motorization;
-    private double emptyWeight;
-    private double maxTakeOffWeight;
-    private double maxFuelCapacity;
-    private double serviceCeiling;
-    private double cruiseSpeed;
-    private double wingArea;
-    private double dragCoefficient; // Cd
-    private double liftCoefficient; // Cl
 
-    private int maxPassengerCapacity;
+    @Embedded
+    private EmptyWeight emptyWeight;
 
-    // Lista de motores certificados (US055 exige pelo menos 1)[cite: 1]
-    // No AircraftModel.java
-    @ElementCollection(fetch = FetchType.EAGER) // Garante que os motores são carregados
-    private Set<String> certifiedEngines = new HashSet<>();
+    @Embedded
+    private MaxTakeOffWeight maxTakeOffWeight;
+
+    @Embedded
+    private MaxFuelCapacity maxFuelCapacity;
+
+    @Embedded
+    private ServiceCeiling serviceCeiling;
+
+    @Embedded
+    private CruiseSpeed cruiseSpeed;
+
+    @Embedded
+    private WingArea wingArea;
+
+    @Embedded
+    private DragCoefficient dragCoefficient; // Cd
+
+    @Embedded
+    private LiftCoefficient liftCoefficient; // Cl
+
+    @Embedded
+    private MaxPassengerCapacity maxPassengerCapacity;
+
+    // Lista de motores certificados (US055 exige pelo menos 1)
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "AIRCRAFT_MODEL_CERTIFIED_ENGINES", joinColumns = @JoinColumn(name = "AIRCRAFT_MODEL_ID"))
+    private Set<EngineModelName> certifiedEngines = new HashSet<>();
 
     // Adiciona este método para a UI/Controlador usar
-    public boolean isEngineCertified(String engineModel) {
+    public boolean isEngineCertified(final EngineModelName engineModel) {
         return this.certifiedEngines.contains(engineModel);
     }
 
-    public Set<String> certifiedEngines() {
+    public boolean isEngineCertified(final String engineModel) {
+        return isEngineCertified(new EngineModelName(engineModel));
+    }
+
+    public Set<EngineModelName> certifiedEngines() {
         return new HashSet<>(this.certifiedEngines);
     }
 
     /**
-     * Certifies an additional engine model for this aircraft model.
+     * Certifies an additional engine model for this aircraft model, enforcing type matches.
      */
-    public void certifyEngine(final String engineModelName) {
-        if (engineModelName == null || engineModelName.trim().isEmpty()) {
-            throw new IllegalArgumentException("O nome do modelo de motor não pode ser nulo ou vazio.");
+    public void certifyEngine(final AircraftEngineModel engineModel) {
+        if (engineModel == null) {
+            throw new IllegalArgumentException("O modelo de motor não pode ser nulo.");
+        }
+        if (engineModel.type() != motorization()) {
+            throw new IllegalArgumentException("O tipo de motor (" + engineModel.type() + ") não coincide com a motorização do modelo de avião (" + motorization() + ").");
+        }
+        certifyEngine(engineModel.modelName());
+    }
+
+    /**
+     * Certifies an additional engine model name.
+     */
+    public void certifyEngine(final EngineModelName engineModelName) {
+        if (engineModelName == null) {
+            throw new IllegalArgumentException("O nome do modelo de motor não pode ser nulo.");
         }
         if (this.certifiedEngines.contains(engineModelName)) {
             throw new IllegalArgumentException("O motor '" + engineModelName + "' já está certificado para este modelo.");
@@ -62,24 +99,47 @@ public class AircraftModel implements AggregateRoot<Long> {
         this.certifiedEngines.add(engineModelName);
     }
 
+    /**
+     * Convenience method to certify engine name as String.
+     */
+    public void certifyEngine(final String engineModelName) {
+        certifyEngine(new EngineModelName(engineModelName));
+    }
+
+    /**
+     * Decertifies an engine model for this aircraft model.
+     */
+    public void decertifyEngine(final EngineModelName engineModelName) {
+        if (engineModelName == null) {
+            throw new IllegalArgumentException("O nome do modelo de motor não pode ser nulo.");
+        }
+        if (this.certifiedEngines.size() <= 1) {
+            throw new IllegalArgumentException("O modelo de avião tem de ter pelo menos um modelo de motor associado.");
+        }
+        if (!this.certifiedEngines.contains(engineModelName)) {
+            throw new IllegalArgumentException("O motor '" + engineModelName + "' não está certificado para este modelo.");
+        }
+        this.certifiedEngines.remove(engineModelName);
+    }
+
     protected AircraftModel() {
         // Construtor vazio para o JPA
     }
 
-    public AircraftModel(String modelName, String manufacturer, AircraftType type, String motorization,
-                         double emptyWeight, double maxTakeOffWeight, double maxFuelCapacity,
-                         double serviceCeiling, double cruiseSpeed, double wingArea,
-                         double dragCoefficient, double liftCoefficient, Set<String> certifiedEngines,
-                         int maxPassengerCapacity) {
+    public AircraftModel(final AircraftModelName modelName, final Manufacturer manufacturer, final AircraftType type,
+                         final EngineType motorization, final EmptyWeight emptyWeight, final MaxTakeOffWeight maxTakeOffWeight,
+                         final MaxFuelCapacity maxFuelCapacity, final ServiceCeiling serviceCeiling, final CruiseSpeed cruiseSpeed,
+                         final WingArea wingArea, final DragCoefficient dragCoefficient, final LiftCoefficient liftCoefficient,
+                         final Set<EngineModelName> certifiedEngines, final MaxPassengerCapacity maxPassengerCapacity) {
 
         // 1. Validar Nome
-        if (modelName == null || modelName.trim().isEmpty()) {
-            throw new IllegalArgumentException("O nome do modelo não pode ser nulo ou vazio.");
+        if (modelName == null) {
+            throw new IllegalArgumentException("O nome do modelo não pode ser nulo.");
         }
 
         // 2. Validar Fabricante
-        if (manufacturer == null || manufacturer.trim().isEmpty()) {
-            throw new IllegalArgumentException("O fabricante não pode ser nulo ou vazio.");
+        if (manufacturer == null) {
+            throw new IllegalArgumentException("O fabricante não pode ser nulo.");
         }
 
         // 3. Validar Motores (A regra principal da US055!)
@@ -87,21 +147,31 @@ public class AircraftModel implements AggregateRoot<Long> {
             throw new IllegalArgumentException("O modelo de avião tem de ter pelo menos um modelo de motor associado.");
         }
 
-        // 4. Capacidade de passageiros (US070 AC2 — definida no modelo, US055)
+        // 4. Validar Atributos Físicos
+        if (emptyWeight == null) throw new IllegalArgumentException("O peso vazio não pode ser nulo.");
+        if (maxTakeOffWeight == null) throw new IllegalArgumentException("O peso máximo de descolagem não pode ser nulo.");
+        if (maxFuelCapacity == null) throw new IllegalArgumentException("A capacidade máxima de combustível não pode ser nula.");
+        if (serviceCeiling == null) throw new IllegalArgumentException("O teto de serviço não pode ser nulo.");
+        if (cruiseSpeed == null) throw new IllegalArgumentException("A velocidade de cruzeiro não pode ser nula.");
+        if (wingArea == null) throw new IllegalArgumentException("A área da asa não pode ser nula.");
+        if (dragCoefficient == null) throw new IllegalArgumentException("O coeficiente de arrasto não pode ser nulo.");
+        if (liftCoefficient == null) throw new IllegalArgumentException("O coeficiente de sustentação não pode ser nulo.");
+        if (maxPassengerCapacity == null) throw new IllegalArgumentException("A capacidade máxima de passageiros não pode ser nula.");
+
+        // 5. Capacidade de passageiros (US070 AC2 — definida no modelo, US055)
         if (type == AircraftType.PASSENGER || type == AircraftType.MIXED) {
-            if (maxPassengerCapacity <= 0) {
+            if (maxPassengerCapacity.value() <= 0) {
                 throw new IllegalArgumentException(
                         "Passenger/mixed aircraft models must have a maximum passenger capacity greater than zero.");
             }
-        } else if (type == AircraftType.CARGO && maxPassengerCapacity < 0) {
+        } else if (type == AircraftType.CARGO && maxPassengerCapacity.value() < 0) {
             throw new IllegalArgumentException("Maximum passenger capacity cannot be negative.");
         }
 
-        // Guardar as variáveis todas
         this.modelName = modelName;
         this.manufacturer = manufacturer;
-        this.type = type;
-        this.motorization = motorization;
+        this.type = type != null ? type.name() : null;
+        this.motorization = motorization != null ? motorization.name() : null;
         this.emptyWeight = emptyWeight;
         this.maxTakeOffWeight = maxTakeOffWeight;
         this.maxFuelCapacity = maxFuelCapacity;
@@ -115,11 +185,15 @@ public class AircraftModel implements AggregateRoot<Long> {
     }
 
     public AircraftType type() {
-        return this.type;
+        return this.type == null ? null : AircraftType.valueOf(this.type);
+    }
+
+    public EngineType motorization() {
+        return this.motorization == null ? null : EngineType.valueOf(this.motorization);
     }
 
     public boolean carriesPassengers() {
-        return type == AircraftType.PASSENGER || type == AircraftType.MIXED;
+        return type() == AircraftType.PASSENGER || type() == AircraftType.MIXED;
     }
 
     @Override
@@ -129,15 +203,47 @@ public class AircraftModel implements AggregateRoot<Long> {
         return this.modelName.equals(that.modelName) && this.manufacturer.equals(that.manufacturer);
     }
 
-    public String modelName() {
+    public AircraftModelName modelName() {
         return this.modelName;
     }
 
-    public String manufacturer() {
+    public Manufacturer manufacturer() {
         return this.manufacturer;
     }
 
-    public int maxPassengerCapacity() {
+    public EmptyWeight emptyWeight() {
+        return this.emptyWeight;
+    }
+
+    public MaxTakeOffWeight maxTakeOffWeight() {
+        return this.maxTakeOffWeight;
+    }
+
+    public MaxFuelCapacity maxFuelCapacity() {
+        return this.maxFuelCapacity;
+    }
+
+    public ServiceCeiling serviceCeiling() {
+        return this.serviceCeiling;
+    }
+
+    public CruiseSpeed cruiseSpeed() {
+        return this.cruiseSpeed;
+    }
+
+    public WingArea wingArea() {
+        return this.wingArea;
+    }
+
+    public DragCoefficient dragCoefficient() {
+        return this.dragCoefficient;
+    }
+
+    public LiftCoefficient liftCoefficient() {
+        return this.liftCoefficient;
+    }
+
+    public MaxPassengerCapacity maxPassengerCapacity() {
         return this.maxPassengerCapacity;
     }
 

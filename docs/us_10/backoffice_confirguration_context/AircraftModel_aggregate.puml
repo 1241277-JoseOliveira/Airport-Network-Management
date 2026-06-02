@@ -17,34 +17,19 @@ skinparam note {
 title Aggregate: AircraftModel
 
 class AircraftModel <<root>> {
-    - id : AircraftModelId
-    - identity : AircraftModelIdentity
-    - type : AircraftType
-    - motorization : EngineType
-    - weights : WeightLimits
-    - fuelCapacity : FuelCapacity
-    - aerodynamics : AerodynamicProfile
-    - flightEnvelope : FlightEnvelope
-    - variants : List<AircraftModelVariant>
+    - id : Long
 }
 
-class AircraftModelVariant <<entity>> {
-    - id : AircraftModelVariantId
-    - engineModelId : EngineModelId
-}
-
-class AircraftModelIdentity <<value>> {
-    - modelName : String
-    - manufacturer : Manufacturer
+class AircraftModelName <<value>> {
+    - name : String
 }
 
 class Manufacturer <<value>> {
-    - name : String
-    - countryCode : CountryCode
+    - manufacturerName : String
 }
 
-class CountryCode <<value>> {
-    - value : String
+class EngineModelName <<value>> {
+    - name : String
 }
 
 enum AircraftType <<value>> {
@@ -59,73 +44,68 @@ enum EngineType <<value>> {
     TURBOJET
     RAMJET
     ELECTRIC_PROPELLER
+    PISTON
 }
 
-class WeightLimits <<value>> {
-    - emptyWeight : Weight
-    - maxZeroFuelWeight : Weight
-    - maxTakeOffWeight : Weight
+class EmptyWeight <<value>> {
+    - value : double
 }
 
-class Weight <<value>> {
-    - valueKg : double
+class MaxTakeOffWeight <<value>> {
+    - value : double
 }
 
-class FuelCapacity <<value>> {
-    - valueLitres : double
+class MaxFuelCapacity <<value>> {
+    - value : double
 }
 
-class AerodynamicProfile <<value>> {
-    - wingAreaM2 : double
-    - aspectRatio : double
-    - liftCoefficient : double
-    - dragCoefficientZero : double
+class ServiceCeiling <<value>> {
+    - value : double
 }
 
-class FlightEnvelope <<value>> {
-    - serviceCeilingM : double
-    - cruiseSpeedMs : double
+class CruiseSpeed <<value>> {
+    - value : double
 }
 
-AircraftModel *--> "1"    AircraftModelIdentity
-AircraftModel *--> "1"    AircraftType
-AircraftModel *--> "1"    EngineType : motorization
-AircraftModel *--> "1"    WeightLimits
-AircraftModel *--> "1"    FuelCapacity
-AircraftModel *--> "1"    AerodynamicProfile
-AircraftModel *--> "1"    FlightEnvelope
-AircraftModel *--> "1..*" AircraftModelVariant
+class WingArea <<value>> {
+    - value : double
+}
 
-AircraftModelIdentity *--> "1" Manufacturer
-Manufacturer *--> "1" CountryCode
-WeightLimits *--> "3" Weight
+class DragCoefficient <<value>> {
+    - value : double
+}
 
-AircraftModelVariant ..> EngineModel : ref by EngineModelId >
+class LiftCoefficient <<value>> {
+    - value : double
+}
 
-note bottom of AircraftModelVariant
-  Client Q1: engines from different
-  manufacturers are allowed per variant.
-  Each variant = one engine configuration.
-  Must retain at least 1 certified engine (US058).
-  Same engine cannot be added twice (US057).
-  Engine type must match motorization (US057).
-end note
+class MaxPassengerCapacity <<value>> {
+    - value : int
+}
 
-note right of AircraftModelIdentity
+AircraftModel *--> "1" AircraftModelName
+AircraftModel *--> "1" Manufacturer
+AircraftModel *--> "1" AircraftType
+AircraftModel *--> "1" EngineType : motorization
+AircraftModel *--> "*" EngineModelName : certifiedEngines
+AircraftModel *--> "1" EmptyWeight
+AircraftModel *--> "1" MaxTakeOffWeight
+AircraftModel *--> "1" MaxFuelCapacity
+AircraftModel *--> "1" ServiceCeiling
+AircraftModel *--> "1" CruiseSpeed
+AircraftModel *--> "1" WingArea
+AircraftModel *--> "1" DragCoefficient
+AircraftModel *--> "1" LiftCoefficient
+AircraftModel *--> "1" MaxPassengerCapacity
+
+note right of AircraftModelName
   modelName + manufacturer
   must be unique in the system.
 end note
 
-note right of AerodynamicProfile
-  aspectRatio = wingspan² / wingArea (spec 3.3).
-  Required for induced drag coefficient (Cdi).
-  dragCoefficientZero = parasitic drag (Cd0).
-  Total Cd = Cd0 + Cl² / (pi * AR * e).
-end note
-
 note right of AircraftModel
   motorization constrains which EngineType
-  can be certified in variants (US055):
+  can be certified (US055):
   "all engines are of the same type".
 end note
 

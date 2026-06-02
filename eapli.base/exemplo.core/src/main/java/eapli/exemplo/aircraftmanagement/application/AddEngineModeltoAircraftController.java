@@ -59,8 +59,7 @@ public class AddEngineModeltoAircraftController {
         final AircraftEngineModel engineModel = engineModelRepository.ofIdentity(engineId)
                 .orElseThrow(() -> new IllegalArgumentException("Engine Model not found with ID: " + engineId));
 
-        final String engineName = engineModel.modelName().toString();
-        aircraftModel.certifyEngine(engineName);
+        aircraftModel.certifyEngine(engineModel);
 
         return aircraftModelRepository.save(aircraftModel);
     }

@@ -39,10 +39,24 @@ class AddEngineModeltoAircraftControllerTest {
     void setUp() {
         controller = new AddEngineModeltoAircraftController(authz, aircraftModelRepository, engineModelRepository);
 
-        final Set<String> certifiedEngines = new HashSet<>();
-        certifiedEngines.add("GE90");
-        aircraftModel = new AircraftModel("737 MAX 8", "Boeing", AircraftType.PASSENGER, "Turbofan",
-                41000.0, 82000.0, 25000.0, 12000.0, 850.0, 127.0, 0.02, 0.5, certifiedEngines, 189);
+        final Set<EngineModelName> certifiedEngines = new HashSet<>();
+        certifiedEngines.add(new EngineModelName("GE90"));
+        aircraftModel = new AircraftModel(
+                new AircraftModelName("737 MAX 8"),
+                new Manufacturer("Boeing"),
+                AircraftType.PASSENGER,
+                EngineType.TURBOFAN,
+                new EmptyWeight(41000.0),
+                new MaxTakeOffWeight(82000.0),
+                new MaxFuelCapacity(25000.0),
+                new ServiceCeiling(12000.0),
+                new CruiseSpeed(850.0),
+                new WingArea(127.0),
+                new DragCoefficient(0.02),
+                new LiftCoefficient(0.5),
+                certifiedEngines,
+                new MaxPassengerCapacity(189)
+        );
     }
 
     @Test
@@ -122,6 +136,7 @@ class AddEngineModeltoAircraftControllerTest {
         when(aircraftModelRepository.ofIdentity(1L)).thenReturn(Optional.of(aircraftModel));
         when(engineModelRepository.ofIdentity(2L)).thenReturn(Optional.of(engineModel));
         when(engineModel.modelName()).thenReturn(new EngineModelName("GE90"));
+        when(engineModel.type()).thenReturn(EngineType.TURBOFAN);
 
         IllegalArgumentException ex = assertThrows(IllegalArgumentException.class,
                 () -> controller.addEngineModelToAircraft("1", "2"));
@@ -134,13 +149,14 @@ class AddEngineModeltoAircraftControllerTest {
         when(aircraftModelRepository.ofIdentity(1L)).thenReturn(Optional.of(aircraftModel));
         when(engineModelRepository.ofIdentity(2L)).thenReturn(Optional.of(engineModel));
         when(engineModel.modelName()).thenReturn(new EngineModelName("CFM LEAP-1B"));
+        when(engineModel.type()).thenReturn(EngineType.TURBOFAN);
         when(aircraftModelRepository.save(any(AircraftModel.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         final AircraftModel result = controller.addEngineModelToAircraft("1", "2");
 
         verify(authz).ensureAuthenticatedUserHasAnyOf(ExemploRoles.BACKOFFICE_OPERATOR, ExemploRoles.ADMIN);
         verify(aircraftModelRepository, times(1)).save(aircraftModel);
-        assertTrue(result.certifiedEngines().contains("GE90"));
-        assertTrue(result.certifiedEngines().contains("CFM LEAP-1B"));
+        assertTrue(result.certifiedEngines().contains(new EngineModelName("GE90")));
+        assertTrue(result.certifiedEngines().contains(new EngineModelName("CFM LEAP-1B")));
     }
 }

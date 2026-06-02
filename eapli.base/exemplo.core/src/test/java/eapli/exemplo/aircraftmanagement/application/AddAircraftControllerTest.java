@@ -38,8 +38,8 @@ public class AddAircraftControllerTest {
 
     @Test
     void ensureGetCertifiedEnginesForModelReturnsEngines() {
-        Set<String> engines = new HashSet<>();
-        engines.add("GE90");
+        Set<EngineModelName> engines = new HashSet<>();
+        engines.add(new EngineModelName("GE90"));
         when(mockModel.certifiedEngines()).thenReturn(engines);
 
         Set<String> result = controller.getCertifiedEnginesForModel(mockModel);
@@ -48,7 +48,7 @@ public class AddAircraftControllerTest {
 
     @Test
     void ensureAddAircraftFailsIfEngineNotCertified() {
-        when(mockModel.isEngineCertified("FakeEngine")).thenReturn(false);
+        when(mockModel.isEngineCertified(new EngineModelName("FakeEngine"))).thenReturn(false);
         when(aircraftRepo.containsOfIdentity(any(AircraftRegistration.class))).thenReturn(false);
 
         IllegalArgumentException ex = assertThrows(IllegalArgumentException.class, () ->
@@ -71,9 +71,9 @@ public class AddAircraftControllerTest {
 
     @Test
     void ensureAddAircraftSucceeds() {
-        when(mockModel.isEngineCertified("GE90")).thenReturn(true);
+        when(mockModel.isEngineCertified(new EngineModelName("GE90"))).thenReturn(true);
         when(mockModel.carriesPassengers()).thenReturn(true);
-        when(mockModel.maxPassengerCapacity()).thenReturn(189);
+        when(mockModel.maxPassengerCapacity()).thenReturn(new MaxPassengerCapacity(189));
         when(aircraftRepo.containsOfIdentity(any(AircraftRegistration.class))).thenReturn(false);
         when(aircraftRepo.save(any())).thenAnswer(i -> i.getArguments()[0]);
 

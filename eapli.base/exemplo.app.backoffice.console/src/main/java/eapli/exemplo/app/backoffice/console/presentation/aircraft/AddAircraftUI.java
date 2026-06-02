@@ -77,13 +77,13 @@ public class AddAircraftUI extends AbstractUI {
                 return false;
             }
 
-            if (selectedModel.carriesPassengers() && selectedModel.maxPassengerCapacity() <= 0) {
+            if (selectedModel.carriesPassengers() && selectedModel.maxPassengerCapacity().value() <= 0) {
                 System.out.println("[ERROR] This aircraft model has no passenger capacity defined. "
                         + "Update the model (US055) before adding aircraft to the fleet.");
                 return false;
             }
 
-            final int maxPax = selectedModel.maxPassengerCapacity();
+            final int maxPax = selectedModel.maxPassengerCapacity().value();
             System.out.println("\n--- Seats configuration ---");
             if (selectedModel.carriesPassengers()) {
                 System.out.println("Model maximum passenger capacity: " + maxPax

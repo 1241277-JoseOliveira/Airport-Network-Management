@@ -159,25 +159,19 @@ package "Aggregate: EngineModel" #E1F5EE {
 package "Aggregate: AircraftModel" #E1F5EE {
 
     class AircraftModel <<root>> {
-        - id : AircraftModelId
-        - identity : AircraftModelIdentity
-        - type : AircraftType
-        - motorization : EngineType
-        - weights : WeightLimits
-        - fuelCapacity : FuelCapacity
-        - aerodynamics : AerodynamicProfile
-        - flightEnvelope : FlightEnvelope
-        - variants : List<AircraftModelVariant>
+        - id : Long
     }
 
-    class AircraftModelVariant <<entity>> {
-        - id : AircraftModelVariantId
-        - engineModelId : EngineModelId
+    class AircraftModelName <<value>> {
+        - name : String
     }
 
-    class AircraftModelIdentity <<value>> {
-        - modelName : String
-        - manufacturer : Manufacturer
+    class Manufacturer <<value>> {
+        - manufacturerName : String
+    }
+
+    class EngineModelName <<value>> {
+        - name : String
     }
 
     enum AircraftType <<value>> {
@@ -186,39 +180,56 @@ package "Aggregate: AircraftModel" #E1F5EE {
         MIXED
     }
 
-    class WeightLimits <<value>> {
-        - emptyWeight : Weight
-        - maxZeroFuelWeight : Weight
-        - maxTakeOffWeight : Weight
+    class EmptyWeight <<value>> {
+        - value : double
     }
 
-    class Weight <<value>> {
-        - valueKg : double
+    class MaxTakeOffWeight <<value>> {
+        - value : double
     }
 
-    class AerodynamicProfile <<value>> {
-        - wingAreaM2 : double
-        - aspectRatio : double
-        - liftCoefficient : double
-        - dragCoefficientZero : double
+    class MaxFuelCapacity <<value>> {
+        - value : double
     }
 
-    class FlightEnvelope <<value>> {
-        - serviceCeilingM : double
-        - cruiseSpeedMs : double
+    class ServiceCeiling <<value>> {
+        - value : double
     }
 
-    AircraftModel *--> "1"    AircraftModelIdentity
-    AircraftModel *--> "1"    AircraftType
-    AircraftModel *--> "1"    EngineType : motorization
-    AircraftModel *--> "1"    WeightLimits
-    AircraftModel *--> "1"    FuelCapacity
-    AircraftModel *--> "1"    AerodynamicProfile
-    AircraftModel *--> "1"    FlightEnvelope
-    AircraftModel *--> "1..*" AircraftModelVariant
-    AircraftModelIdentity *--> "1" Manufacturer
-    WeightLimits *--> "3" Weight
-    AircraftModelVariant ..> EngineModel : ref by EngineModelId >
+    class CruiseSpeed <<value>> {
+        - value : double
+    }
+
+    class WingArea <<value>> {
+        - value : double
+    }
+
+    class DragCoefficient <<value>> {
+        - value : double
+    }
+
+    class LiftCoefficient <<value>> {
+        - value : double
+    }
+
+    class MaxPassengerCapacity <<value>> {
+        - value : int
+    }
+
+    AircraftModel *--> "1" AircraftModelName
+    AircraftModel *--> "1" Manufacturer
+    AircraftModel *--> "1" AircraftType
+    AircraftModel *--> "1" EngineType : motorization
+    AircraftModel *--> "*" EngineModelName : certifiedEngines
+    AircraftModel *--> "1" EmptyWeight
+    AircraftModel *--> "1" MaxTakeOffWeight
+    AircraftModel *--> "1" MaxFuelCapacity
+    AircraftModel *--> "1" ServiceCeiling
+    AircraftModel *--> "1" CruiseSpeed
+    AircraftModel *--> "1" WingArea
+    AircraftModel *--> "1" DragCoefficient
+    AircraftModel *--> "1" LiftCoefficient
+    AircraftModel *--> "1" MaxPassengerCapacity
 }
 
 ' ══════════════════════════════════════════════════════════════
@@ -307,9 +318,15 @@ package "Aggregate: Pilot" #EEEDFE {
 package "Aggregate: Aircraft" #EEEDFE {
 
     class Aircraft <<root>> {
-        - id : AircraftId
+        - registration : AircraftRegistration
+        - model : AircraftModel
         - company : AirTransportCompany
-        - modelVariant : AircraftModelVariant
+        - activeEngine : EngineModelName
+        - firstClassSeats : int
+        - businessClassSeats : int
+        - economyClassSeats : int
+        - registrationCountry : CountryCode
+        - status : OperationalStatus
     }
 
     class Registration <<value>> {
@@ -346,7 +363,7 @@ package "Aggregate: Aircraft" #EEEDFE {
     Aircraft *--> "1" AircraftStatus
     Aircraft *--> "1" RegistrationCountry
     CabinConfiguration *--> CabinClass
-    Aircraft ..> AircraftModel : ref by ModelVariantId >
+    Aircraft ..> AircraftModel : references >
     Aircraft ..> AirTransportCompany : belongs to\n(ref by AirTransportCompanyId) >
 }
 

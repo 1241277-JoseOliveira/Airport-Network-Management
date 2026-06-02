@@ -2,9 +2,9 @@ package eapli.exemplo.aircraftmanagement.application;
 
 import eapli.exemplo.aircraftmanagement.domain.Aircraft;
 import eapli.exemplo.aircraftmanagement.domain.AircraftModel;
+import eapli.exemplo.aircraftmanagement.domain.EngineModelName;
 import eapli.exemplo.aircraftmanagement.repositories.AircraftModelRepository;
 import eapli.exemplo.aircraftmanagement.repositories.AircraftRepository;
-import eapli.exemplo.companymanagement.repositories.AirTransportCompanyRepository;
 import eapli.exemplo.infrastructure.persistence.PersistenceContext;
 import eapli.exemplo.usermanagement.domain.AlSafeRoles;
 import eapli.framework.application.UseCaseController;
@@ -46,7 +46,8 @@ public class RemoveEngineModelController {
         if(model.certifiedEngines().size() < 2)
             return new AbstractMap.SimpleEntry<>("The model needs to have at least 2 certified engine models for one to be removed", false);
 
-        if (!model.isEngineCertified(engineModel)) {
+        final EngineModelName engine = new EngineModelName(engineModel);
+        if (!model.isEngineCertified(engine)) {
             return new AbstractMap.SimpleEntry<>("The engine '" + engineModel + "' is not certified for this model. Certified engines are: " + model.certifiedEngines(), false);
         }
 
@@ -56,11 +57,16 @@ public class RemoveEngineModelController {
 
         for(Aircraft aircraft : allAircrafts)
         {
-            if(aircraft.getActiveEngine().equalsIgnoreCase(engineModel))
+            if(aircraft.getActiveEngine() != null && aircraft.getActiveEngine().toString().equalsIgnoreCase(engineModel))
                 return new AbstractMap.SimpleEntry<>("The engine '" + engineModel + "' cannot be removed because it is used in aircraft!", false);
         }
 
-        model.certifiedEngines().remove(engineModel);
+        try {
+            model.decertifyEngine(engine);
+            modelRepo.save(model);
+        } catch (Exception e) {
+            return new AbstractMap.SimpleEntry<>(e.getMessage(), false);
+        }
 
         return new AbstractMap.SimpleEntry<>("Engine Model removed successfully!", true);
     }
