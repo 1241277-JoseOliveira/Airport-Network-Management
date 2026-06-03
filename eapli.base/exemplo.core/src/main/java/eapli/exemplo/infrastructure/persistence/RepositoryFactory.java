@@ -29,6 +29,7 @@ import eapli.exemplo.collaboratormanagement.repositories.CollaboratorRepository;
 import eapli.exemplo.companymanagement.repositories.AirTransportCompanyRepository;
 import eapli.exemplo.flightmanagement.repositories.FlightRepository;
 import eapli.exemplo.flightplanmanagement.repositories.FlightPlanRepository;
+import eapli.exemplo.flightplanmanagement.repositories.FlightRouteRepository;
 import eapli.exemplo.usermanagement.repositories.AlSafeUserRepository;
 import eapli.exemplo.utentemanagement.repositories.UtenteRepository;
 import eapli.exemplo.utentemanagement.repositories.SignupRequestRepository;
@@ -122,6 +123,8 @@ public interface RepositoryFactory {
     AircraftEngineModelRepository aircraftEngineModels();
 
     FlightPlanRepository flightPlans();
+
+    FlightRouteRepository flightRoutes();
 
     CollaboratorRepository collaborators();
 
