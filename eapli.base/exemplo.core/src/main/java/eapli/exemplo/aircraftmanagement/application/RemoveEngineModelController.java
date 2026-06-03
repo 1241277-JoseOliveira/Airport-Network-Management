@@ -52,10 +52,8 @@ public class RemoveEngineModelController {
         }
 
         Iterable<Aircraft> aircrafts = aircraftRepo.findAll();
-        List<Aircraft> allAircrafts = new ArrayList<>();
-        aircrafts.forEach(allAircrafts::add);
 
-        for(Aircraft aircraft : allAircrafts)
+        for(Aircraft aircraft : aircrafts)
         {
             if(aircraft.getActiveEngine() != null && aircraft.getActiveEngine().toString().equalsIgnoreCase(engineModel))
                 return new AbstractMap.SimpleEntry<>("The engine '" + engineModel + "' cannot be removed because it is used in aircraft!", false);
