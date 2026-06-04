@@ -4,9 +4,6 @@ actor "Backoffice Operator" as OPERATOR
 participant "AddAirportUI" as UI
 participant "AddAirportController" as CTRL
 participant "AuthorizationService\n(AuthzRegistry)" as AUTHZ
-participant "AirControlArea" as AREA
-participant "GeographicBoundary" as GEO
-participant "Coordinates" as COORD
 participant "AirportBuilder" as BUILDER
 participant "Airport" as AP
 database "AirportRepository" as REPO
@@ -28,20 +25,6 @@ CTRL -> AUTHZ : ensureAuthenticatedUserHasAnyOf(\nBACKOFFICE_OPERATOR, POWER_USE
 activate AUTHZ
 AUTHZ --> CTRL : ok
 deactivate AUTHZ
-
-CTRL -> COORD** : create(lat, lon)
-CTRL -> AREA : containsCoordinates(coordinates)
-activate AREA
-AREA -> GEO** : create(boundaryVertices)
-AREA -> GEO : contains(coordinates)
-activate GEO
-GEO --> AREA : true/false
-deactivate GEO
-AREA --> CTRL : true/false
-deactivate AREA
-alt !containsCoordinates
-    CTRL --> UI : throws IllegalArgumentException
-end
 
 CTRL -> BUILDER : withIataCode(iata)
 CTRL -> BUILDER : withIcaoCode(icao)

@@ -30,7 +30,6 @@ import eapli.exemplo.collaboratormanagement.repositories.CollaboratorRepository;
 import eapli.exemplo.companymanagement.repositories.AirTransportCompanyRepository;
 import eapli.exemplo.flightmanagement.repositories.FlightRepository;
 import eapli.exemplo.flightplanmanagement.repositories.FlightPlanRepository;
-import eapli.exemplo.flightplanmanagement.repositories.FlightRouteRepository;
 import eapli.exemplo.infrastructure.persistence.RepositoryFactory;
 import eapli.exemplo.usermanagement.repositories.AlSafeUserRepository;
 import eapli.exemplo.utentemanagement.repositories.SignupRequestRepository;
@@ -117,11 +116,6 @@ public class JpaRepositoryFactory implements RepositoryFactory {
 
     @Override
     public FlightPlanRepository flightPlans() { return new JpaFlightPlanRepository(); }
-
-    @Override
-    public FlightRouteRepository flightRoutes() {
-        return new JpaFlightRouteRepository();
-    }
 
     @Override
     public CollaboratorRepository collaborators() {

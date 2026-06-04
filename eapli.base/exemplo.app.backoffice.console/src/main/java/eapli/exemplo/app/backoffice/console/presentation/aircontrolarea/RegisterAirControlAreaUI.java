@@ -43,13 +43,13 @@ public class RegisterAirControlAreaUI extends AbstractUI {
 
             final AirControlArea area = controller.registerAirControlArea(code, vertices, fuelLitres);
 
-            System.out.println("\n Air Control Area registada com sucesso!");
+            System.out.println("\n✅ Air Control Area registada com sucesso!");
             System.out.println("   Código: " + area.areaCode());
             System.out.println("   Vértices: " + area.boundaryVertices().size());
             System.out.println("   Combustível mínimo: " + area.minimumFuelReserve());
 
         } catch (final IllegalArgumentException e) {
-            System.out.println("\n ERRO: " + e.getMessage());
+            System.out.println("\n❌ ERRO: " + e.getMessage());
         }
 
         return false;

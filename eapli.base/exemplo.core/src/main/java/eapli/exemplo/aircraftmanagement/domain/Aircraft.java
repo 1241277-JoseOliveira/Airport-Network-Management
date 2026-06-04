@@ -18,10 +18,8 @@ public class Aircraft implements AggregateRoot<AircraftRegistration> {
     @ManyToOne(optional = false)
     private AirTransportCompany company;
 
-    @Embedded
-    @AttributeOverride(name = "name", column = @Column(name = "activeEngine", nullable = false))
     @Getter
-    private EngineModelName activeEngine;
+    private String activeEngine;
 
     private int firstClassSeats;
     private int businessClassSeats;
@@ -30,18 +28,18 @@ public class Aircraft implements AggregateRoot<AircraftRegistration> {
     @Embedded
     private CountryCode registrationCountry;
 
-    @Column(length = 255)
-    private String status;
+    @Enumerated(EnumType.STRING)
+    private OperationalStatus status;
 
     protected Aircraft() {
         // for ORM
     }
 
     public Aircraft(AircraftRegistration registration, AircraftModel model, AirTransportCompany company,
-                    EngineModelName activeEngine, int firstClassSeats, int businessClassSeats, int economyClassSeats,
+                    String activeEngine, int firstClassSeats, int businessClassSeats, int economyClassSeats,
                     CountryCode registrationCountry, OperationalStatus status) {
 
-        if (registration == null || model == null || company == null || registrationCountry == null || status == null || activeEngine == null) {
+        if (registration == null || model == null || company == null || registrationCountry == null || status == null) {
             throw new IllegalArgumentException("Base data cannot be null.");
         }
 
@@ -56,8 +54,8 @@ public class Aircraft implements AggregateRoot<AircraftRegistration> {
             throw new IllegalArgumentException("Seat counts cannot be negative.");
         }
         if (model.carriesPassengers()) {
-            if (totalSeats > model.maxPassengerCapacity().value()) {
-                throw new IllegalArgumentException("Total seats (" + totalSeats + ") exceed the model's maximum capacity (" + model.maxPassengerCapacity().value() + ").");
+            if (totalSeats > model.maxPassengerCapacity()) {
+                throw new IllegalArgumentException("Total seats (" + totalSeats + ") exceed the model's maximum capacity (" + model.maxPassengerCapacity() + ").");
             }
         } else if (totalSeats > 0) {
             throw new IllegalArgumentException("Cargo aircraft models cannot have passenger seats configured.");
@@ -72,7 +70,7 @@ public class Aircraft implements AggregateRoot<AircraftRegistration> {
         this.businessClassSeats = businessClassSeats;
         this.economyClassSeats = economyClassSeats;
         this.registrationCountry = registrationCountry;
-        this.status = status != null ? status.name() : null;
+        this.status = status;
     }
 
     @Override
@@ -95,11 +93,11 @@ public class Aircraft implements AggregateRoot<AircraftRegistration> {
     }
 
     public OperationalStatus status() {
-        return this.status == null ? null : OperationalStatus.valueOf(this.status);
+        return status;
     }
 
     public boolean isRetired() {
-        return status() == OperationalStatus.RETIRED;
+        return status == OperationalStatus.RETIRED;
     }
 
     public void ensureOperationalForNewFlight() {
@@ -112,7 +110,7 @@ public class Aircraft implements AggregateRoot<AircraftRegistration> {
         if (isRetired()) {
             throw new IllegalStateException("Aircraft is already retired.");
         }
-        this.status = OperationalStatus.RETIRED.name();
+        this.status = OperationalStatus.RETIRED;
     }
 
     @Override

@@ -86,16 +86,12 @@ public class AddAircraftController {
     }
 
     public Set<String> getCertifiedEnginesForModel(AircraftModel model) {
-        Set<String> res = new java.util.HashSet<>();
-        for (EngineModelName emn : model.certifiedEngines()) {
-            res.add(emn.toString());
-        }
-        return res;
+        return model.certifiedEngines();
     }
 
     public Set<String> getCertifiedEnginesForModel(Long modelId) {
         return modelRepo.ofIdentity(modelId)
-                .map(this::getCertifiedEnginesForModel)
+                .map(AircraftModel::certifiedEngines)
                 .orElseThrow(() -> new IllegalArgumentException("Model not found."));
     }
 
@@ -125,9 +121,8 @@ public class AddAircraftController {
         }
 
         // 2. Validate engine certification
-        final EngineModelName engineVal = new EngineModelName(normalizedEngine);
-        if (!model.isEngineCertified(engineVal)) {
-            throw new IllegalArgumentException("The engine '" + normalizedEngine + "' is not certified for this model. Certified engines are: " + getCertifiedEnginesForModel(model));
+        if (!model.isEngineCertified(normalizedEngine)) {
+            throw new IllegalArgumentException("The engine '" + normalizedEngine + "' is not certified for this model. Certified engines are: " + model.certifiedEngines());
         }
 
         // 3. Validate ATCC can only add to their own company
@@ -155,7 +150,7 @@ public class AddAircraftController {
         if (countryStr == null || countryStr.trim().isEmpty()) {
             throw new IllegalArgumentException("Registration country code is required.");
         }
-        Aircraft aircraft = new Aircraft(reg, model, company, engineVal,
+        Aircraft aircraft = new Aircraft(reg, model, company, normalizedEngine,
                 firstClass, businessClass, economyClass, new CountryCode(countryStr.trim()),
                 operationalStatus);
 

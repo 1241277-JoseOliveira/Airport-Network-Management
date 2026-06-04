@@ -31,11 +31,6 @@ public class CreateAircraftModelUI extends AbstractUI {
         }
         final String manufacturer = Console.readLine("Fabricante (ex: Boeing): ");
 
-        if (controller.aircraftModelExists(modelName, manufacturer)) {
-            System.out.println("\nERRO: Já existe um modelo de avião com o nome '" + modelName + "' e fabricante '" + manufacturer + "' registado no sistema.");
-            return false;
-        }
-
         System.out.println("\nTipo de Avião: 1-Passageiros, 2-Carga, 3-Misto");
         int typeOption = Console.readInteger("Escolha o tipo: ");
         AircraftType type = (typeOption == 2) ? AircraftType.CARGO : (typeOption == 3) ? AircraftType.MIXED : AircraftType.PASSENGER;
@@ -45,20 +40,7 @@ public class CreateAircraftModelUI extends AbstractUI {
             System.out.print(et.name() + " ");
         }
         System.out.println();
-        EngineType targetType = null;
-        String motorization = "";
-        while (targetType == null) {
-            motorization = Console.readLine("Motorização (ex: TURBOFAN): ");
-            try {
-                targetType = EngineType.valueOf(motorization.trim().toUpperCase());
-            } catch (IllegalArgumentException e) {
-                System.out.println("Tipo de motorização inválido. Escolha um dos seguintes: ");
-                for (EngineType et : EngineType.values()) {
-                    System.out.print(et.name() + " ");
-                }
-                System.out.println();
-            }
-        }
+        final String motorization = Console.readLine("Motorização (ex: TURBOFAN): ");
 
         final double emptyWeight = Console.readDouble("Peso Vazio (kg): ");
         final double mtow = Console.readDouble("Peso Máximo Descolagem - MTOW (kg): ");
@@ -69,19 +51,17 @@ public class CreateAircraftModelUI extends AbstractUI {
         final double cd = Console.readDouble("Coeficiente de Arrasto (Cd): ");
         final double cl = Console.readDouble("Coeficiente de Sustentação (Cl): ");
 
-        System.out.println("\nModelos de Motores Certificados Disponíveis do tipo " + targetType + ":");
+        System.out.println("\nModelos de Motores Certificados Disponíveis:");
         final List<AircraftEngineModel> engineModelsList = new ArrayList<>();
         int engineIndex = 1;
         for (AircraftEngineModel em : controller.getAvailableEngineModels()) {
-            if (em.type() == targetType) {
-                engineModelsList.add(em);
-                System.out.println(engineIndex + ". " + em.modelName() + " (" + em.manufacturer() + ")");
-                engineIndex++;
-            }
+            engineModelsList.add(em);
+            System.out.println(engineIndex + ". " + em.modelName() + " (" + em.manufacturer() + ") - " + em.type());
+            engineIndex++;
         }
 
         if (engineModelsList.isEmpty()) {
-            System.out.println("Não existem modelos de motores do tipo " + targetType + " registados no sistema. Por favor, registe um motor adequado primeiro.");
+            System.out.println("❌ Não existem modelos de motores registados no sistema. Por favor, registe um motor primeiro.");
             return false;
         }
 
@@ -124,11 +104,6 @@ public class CreateAircraftModelUI extends AbstractUI {
             System.out.println("\n>>> Modelo de Avião registado com sucesso! <<<");
         } catch (Exception e) {
             System.out.println("\n❌ ERRO: " + e.getMessage());
-            Throwable cause = e.getCause();
-            while (cause != null) {
-                System.out.println("  Caused by: " + cause.getMessage());
-                cause = cause.getCause();
-            }
         }
         return false;
     }

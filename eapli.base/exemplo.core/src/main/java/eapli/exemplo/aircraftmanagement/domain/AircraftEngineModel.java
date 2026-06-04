@@ -19,14 +19,16 @@ public class AircraftEngineModel implements AggregateRoot<Long> {
     @AttributeOverride(name = "manufacturerName", column = @Column(name = "manufacturerName", nullable = false))
     private Manufacturer manufacturer;
 
-    @Column(nullable = false, length = 255)
-    private String type;
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private EngineType type;
 
     @Embedded
     private Power power;
 
-    @Column(nullable = false, length = 255)
-    private String fuelType;
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private EngineFuelType fuelType;
 
     @Embedded
     private Efficiency efficiency;
@@ -43,9 +45,9 @@ public class AircraftEngineModel implements AggregateRoot<Long> {
 
         this.modelName = modelName;
         this.manufacturer = manufacturer;
-        this.type = type != null ? type.name() : null;
+        this.type = type;
         this.power = power;
-        this.fuelType = fuelType != null ? fuelType.name() : null;
+        this.fuelType = fuelType;
         this.efficiency = efficiency;
     }
 
@@ -58,7 +60,7 @@ public class AircraftEngineModel implements AggregateRoot<Long> {
     }
 
     public EngineType type() {
-        return this.type == null ? null : EngineType.valueOf(this.type);
+        return this.type;
     }
 
     public Power power() {
@@ -66,7 +68,7 @@ public class AircraftEngineModel implements AggregateRoot<Long> {
     }
 
     public EngineFuelType fuelType() {
-        return this.fuelType == null ? null : EngineFuelType.valueOf(this.fuelType);
+        return this.fuelType;
     }
 
     public Efficiency efficiency() {
