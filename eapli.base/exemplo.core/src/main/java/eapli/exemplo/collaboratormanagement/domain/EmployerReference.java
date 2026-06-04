@@ -9,7 +9,7 @@ import jakarta.persistence.Enumerated;
 public class EmployerReference implements ValueObject {
     private String referenceId; // O ID da companhia ou da área
 
-    @Enumerated(EnumType.STRING)
+    @jakarta.persistence.Convert(converter = CustomerTypeConverter.class)
     private CustomerType type;
 
     protected EmployerReference() {}

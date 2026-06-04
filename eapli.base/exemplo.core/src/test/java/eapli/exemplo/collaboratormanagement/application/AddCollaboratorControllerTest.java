@@ -30,10 +30,13 @@ public class AddCollaboratorControllerTest {
 
     private AddCollaboratorController controller;
 
+    @Mock
+    private eapli.framework.infrastructure.authz.domain.repositories.UserRepository userRepo;
+
     @BeforeEach
     void setUp() {
         MockitoAnnotations.openMocks(this);
-        controller = new AddCollaboratorController(authz, userSvc, repo);
+        controller = new AddCollaboratorController(authz, userSvc, repo, userRepo);
     }
 
     @Test
@@ -55,8 +58,7 @@ public class AddCollaboratorControllerTest {
         when(userSvc.allUsers()).thenReturn(List.of());
         when(repo.findAll()).thenReturn(List.of());
 
-        when(userSvc.registerNewUser(anyString(), anyString(), anyString(), anyString(), anyString(), anySet()))
-                .thenReturn(mockSystemUser);
+        when(userRepo.save(any())).thenReturn(mockSystemUser);
         when(mockSystemUser.username()).thenReturn(Username.valueOf("user1"));
         when(repo.save(any(Collaborator.class))).thenAnswer(i -> i.getArguments()[0]);
 
@@ -64,7 +66,7 @@ public class AddCollaboratorControllerTest {
                 "TAP", CustomerType.AIR_TRANSPORT_COMPANY, "Manager", LocalDate.now().plusYears(1));
 
         assertNotNull(result);
-        verify(userSvc, times(1)).registerNewUser(eq("user1"), eq("Pass123!"), eq("John"), eq("Doe"), eq("email@tap.pt"), anySet());
+        verify(userRepo).save(any(SystemUser.class));
         verify(repo, times(1)).save(any(Collaborator.class));
     }
 

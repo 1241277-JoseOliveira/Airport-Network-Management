@@ -189,6 +189,7 @@ public class AddCollaboratorUI extends AbstractUI {
             }
         } catch (Exception e) {
             System.out.println("\nERROR creating collaborator: " + e.getMessage());
+            e.printStackTrace();
         }
 
         return false;

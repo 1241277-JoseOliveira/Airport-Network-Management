@@ -23,19 +23,22 @@ public class AddCollaboratorController {
     private final AuthorizationService authz;
     private final UserManagementService userSvc;
     private final CollaboratorRepository repo;
+    private final eapli.framework.infrastructure.authz.domain.repositories.UserRepository userRepo;
  
     // Construtor vazio usado pela UI (vai buscar os serviços reais)
     public AddCollaboratorController() {
         this.authz = AuthzRegistry.authorizationService();
         this.userSvc = AuthzRegistry.userService();
         this.repo = PersistenceContext.repositories().collaborators();
+        this.userRepo = PersistenceContext.repositories().users();
     }
  
     // Construtor com parâmetros usado pelos Testes (permite injetar os Mocks)
-    public AddCollaboratorController(AuthorizationService authz, UserManagementService userSvc, CollaboratorRepository repo) {
+    public AddCollaboratorController(AuthorizationService authz, UserManagementService userSvc, CollaboratorRepository repo, eapli.framework.infrastructure.authz.domain.repositories.UserRepository userRepo) {
         this.authz = authz;
         this.userSvc = userSvc;
         this.repo = repo;
+        this.userRepo = userRepo;
     }
  
     public Collaborator addCollaborator(String username, String password, String firstName, String lastName,
@@ -80,7 +83,11 @@ public class AddCollaboratorController {
         Set<Role> roles = new HashSet<>();
         roles.add(AlSafeRoles.CUSTOMER_COLLABORATOR);
  
-        SystemUser sysUser = userSvc.registerNewUser(cleanUsername, password, firstName, lastName, cleanEmail, roles);
+        final var userBuilder = eapli.exemplo.usermanagement.domain.UserBuilderHelper.builder();
+        userBuilder.withUsername(cleanUsername).withPassword(password).withName(firstName, lastName)
+                .withEmail(cleanEmail).withRoles(roles);
+        final var newUser = userBuilder.build();
+        SystemUser sysUser = userRepo.save(newUser);
  
         EmployerReference employer = new EmployerReference(employerId, type);
         Position position = new Position(positionTitle);
