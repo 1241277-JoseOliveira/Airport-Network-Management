@@ -91,3 +91,42 @@ LEG 1
   END_SEGMENT
 // ERROR: Missing END_LEG keyword here
 ```
+
+## 5. Extensões implementadas
+
+### 5.1. Bloco `FLIGHT_PROFILE` (extensão sintática validada)
+
+O bloco `FLIGHT_PROFILE` é uma extensão da DSL de Planos de Voo que permite especificar as fases operacionais de um voo: subida (`CLIMB`), cruzeiro (`CRUISE`) e descida (`DESCEND`), cada uma com os seus parâmetros de altitude, velocidade e taxa de descida.
+
+**Estado de implementação:**
+
+- **Análise Léxica:** ✅ Os tokens `FLIGHT_PROFILE`, `CLIMB`, `CRUISE`, `DESCEND`, `SPEED`, `RATE`, `KNOTS` e `M_S` estão definidos na gramática `FlightDSL.g4` e são correctamente reconhecidos pelo Lexer.
+- **Análise Sintática:** ✅ As regras `flightProfile`, `climbPhase`, `cruisePhase` e `descendPhase` estão definidas na gramática e validam a estrutura do bloco. A presença do bloco num ficheiro `.flight` é completamente válida e não produz erros de parsing.
+- **Análise Semântica / Persistência:** ⚠️ O Visitor (`FlightDSLImporterVisitor`) reconhece e regista o bloco via `Logger`, mas **não mapeia os dados para o modelo de domínio** (`FlightPlan` / `FlightLeg`). Esta limitação é **intencional nesta fase do Sprint 3** — a extensão do modelo de domínio para suportar perfis de voo está fora do âmbito actual.
+
+**Exemplo de uso válido:**
+
+```text
+FLIGHT TP1234 TYPE COMMERCIAL ROUTE TP12
+DEPARTURE OPO 2025-12-01 08:30
+ARRIVAL LIS 2025-12-01 09:45
+
+LEG 1
+  FROM OPO
+  TO LIS
+  DEPARTURE_TIME 08:30
+  ARRIVAL_TIME 09:45
+  FUEL 4500.0
+  FLIGHT_PROFILE {
+    CLIMB { ALTITUDE 5000 M SPEED 250 KNOTS }
+    CRUISE { SPEED 450 KNOTS }
+    DESCEND { ALTITUDE 1000 M SPEED 200 KNOTS RATE -500 M/S }
+  }
+  SEGMENT
+    START 41.2370 -8.6700
+    END 38.7813 -9.1359
+    ALTITUDE 35000 WIDTH 5000
+    WIND 270 15.0
+  END_SEGMENT
+END_LEG
+```

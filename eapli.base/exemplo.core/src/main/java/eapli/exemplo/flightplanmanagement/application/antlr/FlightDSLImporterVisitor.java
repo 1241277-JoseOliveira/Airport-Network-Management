@@ -14,6 +14,7 @@ import java.time.LocalTime;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.logging.Logger;
 
 /**
  * Visitor para Análise Semântica da DSL de Planos de Voo.
@@ -25,6 +26,8 @@ import java.util.List;
  * (implementação de "atributos sintetizados").
  */
 public class FlightDSLImporterVisitor extends FlightDSLBaseVisitor<FlightPlanBuilder> {
+
+    private static final Logger LOGGER = Logger.getLogger(FlightDSLImporterVisitor.class.getName());
 
     private final FlightPlanBuilder builder = new FlightPlanBuilder();
     private final AirportRepository airportRepository;
@@ -198,27 +201,54 @@ public class FlightDSLImporterVisitor extends FlightDSLBaseVisitor<FlightPlanBui
 
     @Override
     public FlightPlanBuilder visitFlightProfile(FlightDSLParser.FlightProfileContext ctx) {
-        System.out.println("Encontrado bloco FLIGHT_PROFILE!");
+        /*
+         * EXTENSÃO SINTÁTICA — FLIGHT_PROFILE (não persistida nesta fase)
+         *
+         * O bloco FLIGHT_PROFILE é uma extensão da DSL validada léxica e sintaticamente
+         * pela gramática FlightDSL.g4. A sua presença num ficheiro .flight é completamente
+         * válida e não produz erros de parsing.
+         *
+         * No entanto, o mapeamento dos dados de FLIGHT_PROFILE para o modelo de domínio
+         * (FlightPlan / FlightLeg) está fora do âmbito desta fase do Sprint 3.
+         * O comportamento actual (aceitar sem persistir) é intencional.
+         * Ver docs/US083_FlightDSL_Specification.md, secção "Extensões implementadas".
+         */
+        LOGGER.info("[FLIGHT_PROFILE] Bloco encontrado e validado pelo parser. Persistência fora de âmbito nesta fase.");
         visitChildren(ctx);
         return builder;
     }
 
     @Override
     public FlightPlanBuilder visitClimbPhase(FlightDSLParser.ClimbPhaseContext ctx) {
-        System.out.println("CLIMB phase: ALTITUDE=" + ctx.alt.getText() + " SPEED=" + ctx.spd.getText());
+        /*
+         * EXTENSÃO SINTÁTICA — Fase de subida (CLIMB).
+         * Validada pelo parser (ALTITUDE e SPEED obrigatórios). Não persistida no domínio.
+         */
+        LOGGER.fine(String.format("[FLIGHT_PROFILE/CLIMB] ALTITUDE=%s SPEED=%s (não persistido)",
+                ctx.alt.getText(), ctx.spd.getText()));
         return builder;
     }
 
     @Override
     public FlightPlanBuilder visitCruisePhase(FlightDSLParser.CruisePhaseContext ctx) {
-        System.out.println("CRUISE phase: SPEED=" + ctx.spd.getText());
+        /*
+         * EXTENSÃO SINTÁTICA — Fase de cruzeiro (CRUISE).
+         * Validada pelo parser (SPEED obrigatório). Não persistida no domínio.
+         */
+        LOGGER.fine(String.format("[FLIGHT_PROFILE/CRUISE] SPEED=%s (não persistido)",
+                ctx.spd.getText()));
         return builder;
     }
 
     @Override
     public FlightPlanBuilder visitDescendPhase(FlightDSLParser.DescendPhaseContext ctx) {
+        /*
+         * EXTENSÃO SINTÁTICA — Fase de descida (DESCEND).
+         * Validada pelo parser (ALTITUDE, SPEED e RATE obrigatórios). Não persistida no domínio.
+         */
         String rateSign = ctx.sign != null ? ctx.sign.getText() : "";
-        System.out.println("DESCEND phase: ALTITUDE=" + ctx.alt.getText() + " SPEED=" + ctx.spd.getText() + " RATE=" + rateSign + ctx.rate.getText());
+        LOGGER.fine(String.format("[FLIGHT_PROFILE/DESCEND] ALTITUDE=%s SPEED=%s RATE=%s%s (não persistido)",
+                ctx.alt.getText(), ctx.spd.getText(), rateSign, ctx.rate.getText()));
         return builder;
     }
 
