@@ -3,8 +3,8 @@ package eapli.exemplo.flightplanmanagement.application;
 import eapli.exemplo.airportmanagement.repositories.AirportRepository;
 import eapli.exemplo.flightplanmanagement.antlr.FlightDSLLexer;
 import eapli.exemplo.flightplanmanagement.antlr.FlightDSLParser;
+import eapli.exemplo.flightplanmanagement.application.antlr.FlightDSLErrorListener;
 import eapli.exemplo.flightplanmanagement.application.antlr.FlightDSLImporterVisitor;
-import eapli.exemplo.flightplanmanagement.application.antlr.ThrowingErrorListener;
 import eapli.exemplo.flightplanmanagement.application.antlr.FlightDSLMetricsListener;
 import eapli.exemplo.flightplanmanagement.domain.FlightPlan;
 import eapli.exemplo.flightplanmanagement.domain.FlightPlanBuilder;
@@ -58,9 +58,8 @@ public class ImportFlightPlanController {
      * @param filePath caminho absoluto para o ficheiro de texto com a DSL
      * @return o FlightPlan persistido
      * @throws IOException se o ficheiro não existir ou não puder ser lido
-     * @throws org.antlr.v4.runtime.misc.ParseCancellationException se houver
-     *         erros léxicos ou sintáticos no ficheiro
-     * @throws IllegalArgumentException se houver erros semânticos
+     * @throws IllegalArgumentException se houver erros léxicos, sintáticos ou semânticos
+     *         (todos acumulados e reportados numa única execução)
      */
     public FlightPlan importFlightPlan(final String filePath) throws IOException {
 
@@ -75,10 +74,13 @@ public class ImportFlightPlanController {
         CharStream input = CharStreams.fromFileName(filePath);
         FlightDSLLexer lexer = new FlightDSLLexer(input);
 
-        // Remover os ErrorListeners por defeito (ConsoleErrorListener) e
-        // registar o nosso ThrowingErrorListener customizado.
+        // Remover os ErrorListeners por defeito (ConsoleErrorListener) e registar
+        // o FlightDSLErrorListener acumulador — acumula TODOS os erros léxicos/sintáticos
+        // antes de reportar, garantindo consistência com a validação semântica.
+        // (CORRECÇÃO 3: substituído ThrowingErrorListener por FlightDSLErrorListener)
+        FlightDSLErrorListener syntaxErrorListener = new FlightDSLErrorListener();
         lexer.removeErrorListeners();
-        lexer.addErrorListener(ThrowingErrorListener.INSTANCE);
+        lexer.addErrorListener(syntaxErrorListener);
 
         // ====================================================================
         // PASSO 2: ANÁLISE SINTÁTICA
@@ -88,13 +90,19 @@ public class ImportFlightPlanController {
         CommonTokenStream tokens = new CommonTokenStream(lexer);
         FlightDSLParser parser = new FlightDSLParser(tokens);
 
-        // Remover os ErrorListeners por defeito e registar o customizado.
+        // Partilhar o mesmo listener acumulador entre Lexer e Parser.
         parser.removeErrorListeners();
-        parser.addErrorListener(ThrowingErrorListener.INSTANCE);
+        parser.addErrorListener(syntaxErrorListener);
 
         // Invocar a regra de produção inicial (axioma) para gerar a Parse Tree.
-        // Se a CFG não aceitar o input, o ThrowingErrorListener lança exceção.
+        // O FlightDSLErrorListener acumula erros em vez de lançar imediatamente.
         ParseTree tree = parser.prog();
+
+        // Verificar erros léxicos/sintáticos acumulados e abortar com mensagem completa.
+        if (syntaxErrorListener.hasErrors()) {
+            String syntaxErrors = String.join("\n", syntaxErrorListener.getErrors());
+            throw new IllegalArgumentException("A importação falhou devido a erros léxicos/sintáticos:\n" + syntaxErrors);
+        }
 
         // ====================================================================
         // PASSO 3: ANÁLISE SEMÂNTICA
@@ -124,6 +132,29 @@ public class ImportFlightPlanController {
         // Construir o agregado FlightPlan (valida invariantes de continuidade)
         // e persistir no repositório.
         // ====================================================================
+
+        // CORRECÇÃO 1 — Verificação de unicidade do designador de voo.
+        // O repositório usa Long como chave (ID gerado), pelo que containsOfIdentity(Long)
+        // não é aplicável para pesquisa por designador. Utilizamos findAll() com stream
+        // filter, o único mecanismo disponível sem adicionar métodos ao repositório.
+        // Nota: A verificação ocorre ANTES do build() para produzir uma mensagem semântica
+        // formatada com linha/coluna (fixa em Line 1, Col 8 — posição do token designador
+        // na gramática: FLIGHT <designator>).
+        if (builder.getFlightDesignator() != null) {
+            final String designatorValue = builder.getFlightDesignator().value();
+            boolean exists = false;
+            for (FlightPlan existing : flightPlanRepository.findAll()) {
+                if (existing.flightDesignator().value().equalsIgnoreCase(designatorValue)) {
+                    exists = true;
+                    break;
+                }
+            }
+            if (exists) {
+                throw new IllegalArgumentException(
+                        "[Semantic Error] Line 1, Column 8: Flight designator '" + designatorValue + "' already exists in the system.");
+            }
+        }
+
         FlightPlan flightPlan = builder.build();
         return flightPlanRepository.save(flightPlan);
     }
