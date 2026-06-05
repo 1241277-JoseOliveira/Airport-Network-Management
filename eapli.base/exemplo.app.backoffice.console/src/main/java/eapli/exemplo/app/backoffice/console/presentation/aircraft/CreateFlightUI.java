@@ -45,7 +45,7 @@ public class CreateFlightUI extends AbstractUI {
                 if(r.getDesignator().route().equals(designation))
                     route = r;
 
-            final Flight flight = controller.createFlight(selected.registration(), route, departure);
+            final Flight flight = controller.createFlight(selected.registration(), departure);
             System.out.println("\n>>> Flight created successfully (id=" + flight.identity()
                     + ", status=" + flight.status() + ") <<<");
         } catch (final Exception e) {
