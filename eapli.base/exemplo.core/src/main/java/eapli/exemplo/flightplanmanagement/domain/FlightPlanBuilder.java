@@ -40,6 +40,8 @@ public class FlightPlanBuilder {
     private LocalDateTime currentLegArrivalTime;
     private FuelLoad currentLegFuelLoad;
     private final List<FlightSegment> currentLegSegments = new ArrayList<>();
+    /** Perfil de voo opcional para o leg em construcção (pode ser null). */
+    private FlightProfile currentLegFlightProfile;
 
     // --- Estado temporário do segmento em construção ---
     private Coordinates currentSegmentStart;
@@ -96,6 +98,7 @@ public class FlightPlanBuilder {
         this.currentLegArrivalTime = null;
         this.currentLegFuelLoad = null;
         this.currentLegSegments.clear();
+        this.currentLegFlightProfile = null;
         return this;
     }
 
@@ -117,6 +120,17 @@ public class FlightPlanBuilder {
     }
 
     /**
+     * Define o perfil de voo (FLIGHT_PROFILE) para o leg em construcção.
+     * Chamado pelo Visitor após processar o bloco FLIGHT_PROFILE do DSL.
+     *
+     * @param profile o perfil; pode ser null se o DSL não incluir FLIGHT_PROFILE
+     */
+    public FlightPlanBuilder withCurrentLegProfile(final FlightProfile profile) {
+        this.currentLegFlightProfile = profile;
+        return this;
+    }
+
+    /**
      * Finaliza a construção do leg em curso e adiciona-o à lista de legs.
      * Constrói os Value Objects DepartureInfo e ArrivalInfo a partir dos dados acumulados.
      */
@@ -125,6 +139,9 @@ public class FlightPlanBuilder {
         ArrivalInfo arrInfo = new ArrivalInfo(currentLegArrivalAirport, currentLegArrivalTime);
         FlightLeg leg = new FlightLeg(currentLegNumber, depInfo, arrInfo,
                 currentLegFuelLoad, new ArrayList<>(currentLegSegments));
+        if (currentLegFlightProfile != null) {
+            leg.withFlightProfile(currentLegFlightProfile);
+        }
         legs.add(leg);
         return this;
     }

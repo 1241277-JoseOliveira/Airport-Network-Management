@@ -187,4 +187,44 @@ class FlightPlanTest {
         assertThrows(IllegalArgumentException.class, () ->
                 new FlightPlan(new FlightDesignator("TP1234"), FlightType.COMMERCIAL, new RouteDesignator("TP12"), null, null, List.of(leg1, leg2)));
     }
+
+    // --- Testes dos novos Value Objects: PhaseSpeed, PhaseAltitude, FlightPhaseProfile ---
+
+    @Test
+    void ensurePhaseSpeedRejectsZeroOrNegative() {
+        assertThrows(IllegalArgumentException.class, () -> new PhaseSpeed(0.0),
+                "Velocidade 0 deve ser rejeitada");
+        assertThrows(IllegalArgumentException.class, () -> new PhaseSpeed(-10.0),
+                "Velocidade negativa deve ser rejeitada");
+    }
+
+    @Test
+    void ensurePhaseAltitudeAcceptsZero() {
+        // Altitude 0 é válida — representa o solo (descolagem/aterragem)
+        PhaseAltitude alt = new PhaseAltitude(0.0);
+        assertEquals(0.0, alt.altitudeMetres(), 0.001);
+    }
+
+    @Test
+    void ensureFlightPhaseProfileRejectsInvalidPhaseType() {
+        assertThrows(IllegalArgumentException.class,
+                () -> new FlightPhaseProfile("TakeOff", new PhaseSpeed(200.0), new PhaseAltitude(3000.0)),
+                "Tipo de fase inválido deve lançar excepção");
+        assertThrows(IllegalArgumentException.class,
+                () -> new FlightPhaseProfile("", new PhaseSpeed(200.0), null),
+                "Tipo de fase vazio deve lançar excepção");
+    }
+
+    @Test
+    void ensureFlightPhaseProfileAcceptsValidPhases() {
+        FlightPhaseProfile climb   = new FlightPhaseProfile("Climb",   new PhaseSpeed(210.0), new PhaseAltitude(3000.0));
+        FlightPhaseProfile cruise  = new FlightPhaseProfile("Cruise",  new PhaseSpeed(460.0), null);
+        FlightPhaseProfile descend = new FlightPhaseProfile("Descend", new PhaseSpeed(140.0), new PhaseAltitude(3000.0));
+
+        assertEquals("Climb",   climb.phaseType());
+        assertEquals("Cruise",  cruise.phaseType());
+        assertEquals("Descend", descend.phaseType());
+        assertNull(cruise.altitude(), "PhaseAltitude deve ser null para Cruise sem altitude");
+        assertEquals(210.0, climb.speedKnotsValue(), 0.001);
+    }
 }

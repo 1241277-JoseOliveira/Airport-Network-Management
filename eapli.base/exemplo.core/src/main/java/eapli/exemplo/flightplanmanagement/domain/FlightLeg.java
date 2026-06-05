@@ -49,6 +49,24 @@ public class FlightLeg {
     @OrderColumn(name = "segment_order")
     private List<FlightSegment> segments = new ArrayList<>();
 
+    /**
+     * Perfil de voo opcional (FLIGHT_PROFILE do DSL).
+     * Pode ser null quando o DSL não inclui o bloco FLIGHT_PROFILE.
+     */
+    @Embedded
+    @AttributeOverrides({
+            @AttributeOverride(name = "climbProfile.phaseType",      column = @Column(name = "climb_phase_type")),
+            @AttributeOverride(name = "climbProfile.speedKnots",     column = @Column(name = "climb_speed_knots")),
+            @AttributeOverride(name = "climbProfile.altitudeMetres", column = @Column(name = "climb_altitude_metres")),
+            @AttributeOverride(name = "cruiseProfile.phaseType",     column = @Column(name = "cruise_phase_type")),
+            @AttributeOverride(name = "cruiseProfile.speedKnots",    column = @Column(name = "cruise_speed_knots")),
+            @AttributeOverride(name = "cruiseProfile.altitudeMetres",column = @Column(name = "cruise_altitude_metres", nullable = true)),
+            @AttributeOverride(name = "descendProfile.phaseType",    column = @Column(name = "descend_phase_type")),
+            @AttributeOverride(name = "descendProfile.speedKnots",   column = @Column(name = "descend_speed_knots")),
+            @AttributeOverride(name = "descendProfile.altitudeMetres",column = @Column(name = "descend_altitude_metres"))
+    })
+    private FlightProfile flightProfile;
+
     protected FlightLeg() {
         // Construtor protegido para ORM (JPA/Hibernate)
     }
@@ -92,6 +110,25 @@ public class FlightLeg {
 
     public List<FlightSegment> segments() {
         return Collections.unmodifiableList(segments);
+    }
+
+    /**
+     * Define o perfil de voo deste leg (pós-construção, opcional).
+     * Permite encadeamento: leg.withFlightProfile(profile).
+     *
+     * @param profile o perfil de voo; pode ser null para remover o perfil
+     * @return this, para encadeamento
+     */
+    public FlightLeg withFlightProfile(final FlightProfile profile) {
+        this.flightProfile = profile;
+        return this;
+    }
+
+    /**
+     * @return o perfil de voo, ou null se não definido
+     */
+    public FlightProfile flightProfile() {
+        return flightProfile;
     }
 
     @Override

@@ -94,15 +94,26 @@ LEG 1
 
 ## 5. Extensões implementadas
 
-### 5.1. Bloco `FLIGHT_PROFILE` (extensão sintática validada)
+### 5.1. Bloco `FLIGHT_PROFILE` ✅ implementado
 
 O bloco `FLIGHT_PROFILE` é uma extensão da DSL de Planos de Voo que permite especificar as fases operacionais de um voo: subida (`CLIMB`), cruzeiro (`CRUISE`) e descida (`DESCEND`), cada uma com os seus parâmetros de altitude, velocidade e taxa de descida.
 
 **Estado de implementação:**
 
 - **Análise Léxica:** ✅ Os tokens `FLIGHT_PROFILE`, `CLIMB`, `CRUISE`, `DESCEND`, `SPEED`, `RATE`, `KNOTS` e `M_S` estão definidos na gramática `FlightDSL.g4` e são correctamente reconhecidos pelo Lexer.
-- **Análise Sintática:** ✅ As regras `flightProfile`, `climbPhase`, `cruisePhase` e `descendPhase` estão definidas na gramática e validam a estrutura do bloco. A presença do bloco num ficheiro `.flight` é completamente válida e não produz erros de parsing.
-- **Análise Semântica / Persistência:** ⚠️ O Visitor (`FlightDSLImporterVisitor`) reconhece e regista o bloco via `Logger`, mas **não mapeia os dados para o modelo de domínio** (`FlightPlan` / `FlightLeg`). Esta limitação é **intencional nesta fase do Sprint 3** — a extensão do modelo de domínio para suportar perfis de voo está fora do âmbito actual.
+- **Análise Sintática:** ✅ As regras `flightProfile`, `climbPhase`, `cruisePhase` e `descendPhase` estão definidas na gramática e validam a estrutura do bloco.
+- **Análise Semântica / Persistência:** ✅ O Visitor (`FlightDSLImporterVisitor`) extrai os dados de cada fase (`speed`, `altitude`) e constrói os Value Objects `FlightPhaseProfile` → `FlightProfile`. O perfil completo é injectado no `FlightLeg` via `FlightPlanBuilder.withCurrentLegProfile()` antes de `endLeg()`, ficando persistido na tabela `FLIGHT_LEG` com colunas `climb_*`, `cruise_*`, `descend_*`.
+- **Exportação CSV:** ✅ O `FlightPlanCsvExporter` lê o `FlightProfile` de cada `FlightLeg` e gera as linhas Climb/Cruise/Descend do formato CSV consumido pelo simulador C (`scomp/test_extended_final.csv`). Quando um leg não tem `FLIGHT_PROFILE`, o exportador infere as fases a partir dos segmentos (fallback).
+
+**Modelo de domínio envolvido:**
+
+| Classe | Pacote | Papel |
+|---|---|---|
+| `PhaseSpeed` | `domain` | VO: velocidade em knots (> 0) |
+| `PhaseAltitude` | `domain` | VO: altitude em metros (≥ 0) |
+| `FlightPhaseProfile` | `domain` | VO: perfil de uma fase (tipo + speed + altitude opcional) |
+| `FlightProfile` | `domain` | VO: agrega os 3 perfis de fase (`@Embeddable`) |
+| `FlightPlanCsvExporter` | `application` | Serviço de exportação para CSV do simulador C |
 
 **Exemplo de uso válido:**
 
@@ -130,3 +141,4 @@ LEG 1
   END_SEGMENT
 END_LEG
 ```
+

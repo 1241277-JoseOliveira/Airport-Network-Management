@@ -32,7 +32,12 @@ public class FlightDSLImporterVisitor extends FlightDSLBaseVisitor<FlightPlanBui
     private final FlightPlanBuilder builder = new FlightPlanBuilder();
     private final AirportRepository airportRepository;
     private LocalDate globalDepartureDate;
-    
+
+    /** Acumuladores do FLIGHT_PROFILE para o leg em construção */
+    private FlightPhaseProfile currentClimbProfile;
+    private FlightPhaseProfile currentCruiseProfile;
+    private FlightPhaseProfile currentDescendProfile;
+
     private final List<String> semanticErrors = new ArrayList<>();
 
     public FlightDSLImporterVisitor(final AirportRepository airportRepository) {
@@ -127,8 +132,25 @@ public class FlightDSLImporterVisitor extends FlightDSLBaseVisitor<FlightPlanBui
             addError(ctx, "Erro semântico: o número do leg deve ser > 0, mas foi: " + legNumber);
             return null; // Graceful degradation
         }
+        // Resetar os acumuladores de perfil antes de visitar os filhos deste leg
+        currentClimbProfile   = null;
+        currentCruiseProfile  = null;
+        currentDescendProfile = null;
+
         builder.startLeg(legNumber);
         visitChildren(ctx);
+
+        // Injectar o FlightProfile no builder ANTES de endLeg()
+        if (currentClimbProfile != null && currentCruiseProfile != null && currentDescendProfile != null) {
+            FlightProfile profile = new FlightProfile(currentClimbProfile, currentCruiseProfile, currentDescendProfile);
+            builder.withCurrentLegProfile(profile);
+            LOGGER.fine(String.format("[FLIGHT_PROFILE] Leg %d: perfil completo persistido.", legNumber));
+        } else if (currentClimbProfile != null || currentCruiseProfile != null || currentDescendProfile != null) {
+            LOGGER.warning(String.format(
+                    "[FLIGHT_PROFILE] Leg %d: perfil incompleto (climb=%s, cruise=%s, descend=%s) — ignorado.",
+                    legNumber, currentClimbProfile, currentCruiseProfile, currentDescendProfile));
+        }
+
         try {
             builder.endLeg();
         } catch (IllegalArgumentException e) {
@@ -202,53 +224,62 @@ public class FlightDSLImporterVisitor extends FlightDSLBaseVisitor<FlightPlanBui
     @Override
     public FlightPlanBuilder visitFlightProfile(FlightDSLParser.FlightProfileContext ctx) {
         /*
-         * EXTENSÃO SINTÁTICA — FLIGHT_PROFILE (não persistida nesta fase)
-         *
-         * O bloco FLIGHT_PROFILE é uma extensão da DSL validada léxica e sintaticamente
-         * pela gramática FlightDSL.g4. A sua presença num ficheiro .flight é completamente
-         * válida e não produz erros de parsing.
-         *
-         * No entanto, o mapeamento dos dados de FLIGHT_PROFILE para o modelo de domínio
-         * (FlightPlan / FlightLeg) está fora do âmbito desta fase do Sprint 3.
-         * O comportamento actual (aceitar sem persistir) é intencional.
-         * Ver docs/US083_FlightDSL_Specification.md, secção "Extensões implementadas".
+         * FLIGHT_PROFILE — Extracção e persistência das fases de voo.
+         * Reseta os acumuladores de fase antes de visitar os sub-blocos
+         * CLIMB, CRUISE e DESCEND (visitClimbPhase, visitCruisePhase, visitDescendPhase).
          */
-        LOGGER.info("[FLIGHT_PROFILE] Bloco encontrado e validado pelo parser. Persistência fora de âmbito nesta fase.");
+        LOGGER.fine("[FLIGHT_PROFILE] Bloco encontrado: a processar fases Climb/Cruise/Descend.");
+        currentClimbProfile   = null;
+        currentCruiseProfile  = null;
+        currentDescendProfile = null;
         visitChildren(ctx);
         return builder;
     }
 
     @Override
     public FlightPlanBuilder visitClimbPhase(FlightDSLParser.ClimbPhaseContext ctx) {
-        /*
-         * EXTENSÃO SINTÁTICA — Fase de subida (CLIMB).
-         * Validada pelo parser (ALTITUDE e SPEED obrigatórios). Não persistida no domínio.
-         */
-        LOGGER.fine(String.format("[FLIGHT_PROFILE/CLIMB] ALTITUDE=%s SPEED=%s (não persistido)",
-                ctx.alt.getText(), ctx.spd.getText()));
+        try {
+            double speed = Double.parseDouble(ctx.spd.getText());
+            double altitude = Double.parseDouble(ctx.alt.getText());
+            currentClimbProfile = new FlightPhaseProfile(
+                    "Climb",
+                    new PhaseSpeed(speed),
+                    new PhaseAltitude(altitude));
+            LOGGER.fine(String.format("[FLIGHT_PROFILE] Fase Climb persistida: speed=%.1f kt alt=%.1f m",
+                    speed, altitude));
+        } catch (Exception e) {
+            LOGGER.warning("[FLIGHT_PROFILE] Erro ao processar fase Climb: " + e.getMessage());
+        }
         return builder;
     }
 
     @Override
     public FlightPlanBuilder visitCruisePhase(FlightDSLParser.CruisePhaseContext ctx) {
-        /*
-         * EXTENSÃO SINTÁTICA — Fase de cruzeiro (CRUISE).
-         * Validada pelo parser (SPEED obrigatório). Não persistida no domínio.
-         */
-        LOGGER.fine(String.format("[FLIGHT_PROFILE/CRUISE] SPEED=%s (não persistido)",
-                ctx.spd.getText()));
+        try {
+            double speed = Double.parseDouble(ctx.spd.getText());
+            // A gramática cruisePhase não tem campo ALTITUDE — altitude fica null no Cruise
+            currentCruiseProfile = new FlightPhaseProfile("Cruise", new PhaseSpeed(speed), null);
+            LOGGER.fine(String.format("[FLIGHT_PROFILE] Fase Cruise persistida: speed=%.1f kt alt=N/A", speed));
+        } catch (Exception e) {
+            LOGGER.warning("[FLIGHT_PROFILE] Erro ao processar fase Cruise: " + e.getMessage());
+        }
         return builder;
     }
 
     @Override
     public FlightPlanBuilder visitDescendPhase(FlightDSLParser.DescendPhaseContext ctx) {
-        /*
-         * EXTENSÃO SINTÁTICA — Fase de descida (DESCEND).
-         * Validada pelo parser (ALTITUDE, SPEED e RATE obrigatórios). Não persistida no domínio.
-         */
-        String rateSign = ctx.sign != null ? ctx.sign.getText() : "";
-        LOGGER.fine(String.format("[FLIGHT_PROFILE/DESCEND] ALTITUDE=%s SPEED=%s RATE=%s%s (não persistido)",
-                ctx.alt.getText(), ctx.spd.getText(), rateSign, ctx.rate.getText()));
+        try {
+            double speed = Double.parseDouble(ctx.spd.getText());
+            double altitude = Double.parseDouble(ctx.alt.getText());
+            currentDescendProfile = new FlightPhaseProfile(
+                    "Descend",
+                    new PhaseSpeed(speed),
+                    new PhaseAltitude(altitude));
+            LOGGER.fine(String.format("[FLIGHT_PROFILE] Fase Descend persistida: speed=%.1f kt alt=%.1f m",
+                    speed, altitude));
+        } catch (Exception e) {
+            LOGGER.warning("[FLIGHT_PROFILE] Erro ao processar fase Descend: " + e.getMessage());
+        }
         return builder;
     }
 
