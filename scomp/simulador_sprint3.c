@@ -46,6 +46,7 @@
 #include <time.h>
 #include <strings.h>
 #include <pthread.h>   /* US106 — threads, mutex, cond */
+#include <semaphore.h> /* US108 — semaphores */
 
 /* ────────────────────────────────────────────────────────── ESTRUTURAS */
 
@@ -346,12 +347,12 @@ static void update_position(double *lat, double *lon,
 
 /* ──────────────────────────────── PROCESSO FILHO — executa um voo
  *
- * US103: o filho recebe um pipe de controlo (ctl_fd) adicional.
- * Antes de calcular cada passo, faz read(ctl_fd, &tok, 1) — bloqueante.
- * O pai só envia o token quando estiver pronto para receber o próximo passo.
+ * US108: o filho recebe um semáforo (sem_start).
+ * Antes de calcular cada passo, faz sem_wait(sem_start) — bloqueante.
+ * O pai só faz sem_post() quando estiver pronto para receber o próximo passo.
  * Assim a progressão é estritamente sincronizada passo a passo.
  */
-static void execute_flight(FlightPlan *plan, int write_fd, int ctl_fd, GlobalConfig *config) {
+static void execute_flight(FlightPlan *plan, int write_fd, sem_t *sem_start, GlobalConfig *config) {
     /* --- Configurar sinais do filho --- */
     struct sigaction sa_int, sa_usr1, sa_term;
     memset(&sa_int,  0, sizeof(sa_int));
@@ -390,7 +391,6 @@ static void execute_flight(FlightPlan *plan, int write_fd, int ctl_fd, GlobalCon
         s.phase = -2;
         write(write_fd, &s, sizeof(FlightStatus));
         close(write_fd);
-        close(ctl_fd);
         exit(EXIT_FAILURE);
     }
     s.tas_ms            = ias_to_tas(s.ias_knots, s.altitude_m);
@@ -410,13 +410,13 @@ static void execute_flight(FlightPlan *plan, int write_fd, int ctl_fd, GlobalCon
            current_seg_idx < plan->num_segments) {
 
         /*
-         * US103 — aguardar token de autorização do pai antes de avançar.
+         * US108 — aguardar semáforo de autorização do pai antes de avançar.
          * FIX-2 — código morto (g_violation no filho) eliminado aqui.
          */
-        char tok = 0;
-        ssize_t nr = read(ctl_fd, &tok, 1);
-        if (nr <= 0 || tok != STEP_TOKEN) {
-            /* pai fechou o pipe de controlo (terminação) */
+        while (sem_wait(sem_start) == -1) {
+            if (terminate_flag || !g_running) break;
+        }
+        if (terminate_flag || !g_running) {
             break;
         }
 
@@ -527,7 +527,6 @@ static void execute_flight(FlightPlan *plan, int write_fd, int ctl_fd, GlobalCon
     s.phase = terminate_flag ? -2 : 3;
     write(write_fd, &s, sizeof(FlightStatus));
     close(write_fd);
-    close(ctl_fd);
 }
 
 /* ────────────────────────────────────── DETECÇÃO DE VIOLAÇÕES */
@@ -881,7 +880,8 @@ int main(int argc, char *argv[]) {
     signal(SIGPIPE, SIG_IGN); /* Ignorar SIGPIPE para evitar crashes se um filho morrer */
 
     int   fd_data[MAX_FLIGHTS][2];
-    int   fd_ctl [MAX_FLIGHTS][2];
+    sem_t *sem_sync[MAX_FLIGHTS];
+    char   sem_names[MAX_FLIGHTS][64];
     pid_t pids   [MAX_FLIGHTS];
 
     /* ── US106 — Alocar estruturas de estado antes de lançar as threads ── */
@@ -932,7 +932,14 @@ int main(int argc, char *argv[]) {
 
     for (int i = 0; i < num_flights; i++) {
         if (pipe(fd_data[i]) < 0) { perror("pipe data"); exit(EXIT_FAILURE); }
-        if (pipe(fd_ctl[i])  < 0) { perror("pipe ctl");  exit(EXIT_FAILURE); }
+        
+        /* US108: Criar semáforo com nome único para este voo */
+        snprintf(sem_names[i], sizeof(sem_names[i]), "/sim_step_sync_%d", plans[i].flight_id);
+        sem_unlink(sem_names[i]); /* Garantir que não existe lixo */
+        sem_sync[i] = sem_open(sem_names[i], O_CREAT, 0666, 0);
+        if (sem_sync[i] == SEM_FAILED) {
+            perror("sem_open"); exit(EXIT_FAILURE);
+        }
 
         pids[i] = fork();
         if (pids[i] < 0) { perror("fork"); exit(EXIT_FAILURE); }
@@ -940,19 +947,16 @@ int main(int argc, char *argv[]) {
         if (pids[i] == 0) {
             /* Filho — fechar extremidades não usadas */
             close(fd_data[i][0]);
-            close(fd_ctl[i][1]);
             /* Fechar pipes de outros voos */
             for (int j = 0; j < i; j++) {
                 close(fd_data[j][0]); close(fd_data[j][1]);
-                close(fd_ctl[j][0]);  close(fd_ctl[j][1]);
             }
-            execute_flight(&plans[i], fd_data[i][1], fd_ctl[i][0], &config);
+            execute_flight(&plans[i], fd_data[i][1], sem_sync[i], &config);
             exit(EXIT_SUCCESS);
         }
 
         /* Pai — fechar extremidades não usadas */
         close(fd_data[i][1]); fd_data[i][1] = -1;
-        close(fd_ctl[i][0]);  fd_ctl[i][0] = -1;
         printf("[Simulador] Voo %d iniciado (PID %d)\n",
                plans[i].flight_id, pids[i]);
     }
@@ -965,13 +969,10 @@ int main(int argc, char *argv[]) {
 
     while (g_running && finished < num_flights) {
 
-        /* --- Fase 1: enviar token de avanço --- */
+        /* --- Fase 1: assinalar semáforo de avanço (US108) --- */
         for (int i = 0; i < num_flights; i++) {
-            if (fd_ctl[i][1] < 0) continue;
-            char tok = STEP_TOKEN;
-            if (write(fd_ctl[i][1], &tok, 1) < 0) {
-                close(fd_ctl[i][1]); fd_ctl[i][1] = -1;
-            }
+            if (fd_data[i][0] < 0) continue;
+            sem_post(sem_sync[i]);
         }
 
         /* --- Fase 2: ler FlightStatus --- */
@@ -1010,9 +1011,6 @@ int main(int argc, char *argv[]) {
                                s.flight_id);
 
                     close(fd_data[i][0]); fd_data[i][0] = -1;
-                    if (fd_ctl[i][1] >= 0) {
-                        close(fd_ctl[i][1]); fd_ctl[i][1] = -1;
-                    }
                     finished++;
                 }
 
@@ -1024,9 +1022,6 @@ int main(int argc, char *argv[]) {
                     final_status[i].phase = -2;
                 }
                 close(fd_data[i][0]); fd_data[i][0] = -1;
-                if (fd_ctl[i][1] >= 0) {
-                    close(fd_ctl[i][1]); fd_ctl[i][1] = -1;
-                }
                 finished++;
             }
         }
@@ -1042,10 +1037,10 @@ int main(int argc, char *argv[]) {
             printf("\n[SISTEMA] LIMITE DE VIOLAÇÕES EXCEDIDO (%d)! "
                    "A abortar simulação...\n", config.max_violations);
             
-            /* a) Fechar fd_ctl (desbloqueia filhos) */
+            /* a) Libertar semáforos (desbloqueia filhos) */
             for (int k = 0; k < num_flights; k++) {
-                if (fd_ctl[k][1] >= 0) {
-                    close(fd_ctl[k][1]); fd_ctl[k][1] = -1;
+                if (fd_data[k][0] >= 0) {
+                    sem_post(sem_sync[k]);
                 }
             }
             
@@ -1074,10 +1069,8 @@ int main(int argc, char *argv[]) {
 
     if (!g_running) {
         for (int i = 0; i < num_flights; i++) {
-            if (fd_ctl[i][1] >= 0) {
-                kill(pids[i], SIGTERM);
-                close(fd_ctl[i][1]); fd_ctl[i][1] = -1;
-            }
+            kill(pids[i], SIGTERM);
+            sem_post(sem_sync[i]);
             if (fd_data[i][0] >= 0) {
                 close(fd_data[i][0]); fd_data[i][0] = -1;
             }
@@ -1108,6 +1101,12 @@ int main(int argc, char *argv[]) {
         free(history[i]);
     }
     free(history);
+
+    /* US108: Limpeza dos semáforos */
+    for (int i = 0; i < num_flights; i++) {
+        sem_close(sem_sync[i]);
+        sem_unlink(sem_names[i]);
+    }
 
     generate_report(final_status, num_flights, violation_ct,
                     g_shared.events, violation_event_count, config.timestep);
