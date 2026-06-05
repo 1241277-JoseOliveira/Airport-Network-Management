@@ -1,0 +1,38 @@
+// Ficheiro de teste DSL — Códigos de Aeroporto ICAO (4 letras)
+// Usado no teste FlightDSLParserTest#testValidFlightPlanWithICAOCodes
+//
+// NOTA: A gramática FlightDSL.g4 aceita qualquer ID alfanumérico (token ID).
+// A validação semântica (IataCode, que restringe a 3 letras) é efectuada pelo Visitor.
+// Este ficheiro valida que o PARSER (análise sintática) aceita códigos de 4 letras
+// sem erros, independentemente da validação semântica posterior.
+//
+// Aeroportos ICAO usados:
+//   LPPR — Aeroporto Francisco Sá Carneiro (Porto)
+//   LPPT — Aeroporto Humberto Delgado (Lisboa)
+
+FLIGHT TP1234
+TYPE COMMERCIAL
+ROUTE TP12
+DEPARTURE LPPR 2025-12-01 08:30
+ARRIVAL LPPT 2025-12-01 09:45
+
+LEG 1
+  FROM LPPR
+  TO LPPT
+  DEPARTURE_TIME 08:30
+  ARRIVAL_TIME 09:45
+  FUEL 4500.0
+  SEGMENT
+    START 41.2370 -8.6700
+    END 40.2000 -8.2000
+    ALTITUDE 35000 WIDTH 5000
+    ALTITUDE 36000 WIDTH 5000
+    WIND 270 15.0
+  END_SEGMENT
+  SEGMENT
+    START 40.2000 -8.2000
+    END 38.7813 -9.1359
+    ALTITUDE 35000 WIDTH 5000
+    WIND 250 12.5
+  END_SEGMENT
+END_LEG

@@ -335,4 +335,54 @@ class FlightDSLParserTest {
         FlightPlan plan = executarPipeline(dsl);
         assertNotNull(plan);
     }
+    /**
+     * Testa que o pipeline completo (Lexer → Parser → Visitor) aceita códigos de aeroporto
+     * ICAO de 4 letras (ex: LPPR, LPPT).
+     *
+     * Com a Correcção 1 (IataCode alargado para [A-Za-z]{3,4}), o Visitor semântico
+     * passa a aceitar códigos de 4 letras como IataCode válido.
+     * O mock do AirportRepository (configurado em setUp()) devolve um aeroporto para
+     * qualquer IataCode, pelo que a validação dependente do contexto também passa.
+     */
+    @Test
+    void testValidFlightPlanWithICAOCodes() throws Exception {
+        // Arrange
+        String dsl = """
+                FLIGHT TP1234
+                TYPE COMMERCIAL
+                ROUTE TP12
+                DEPARTURE LPPR 2025-12-01 08:30
+                ARRIVAL LPPT 2025-12-01 09:45
+
+                LEG 1
+                  FROM LPPR
+                  TO LPPT
+                  DEPARTURE_TIME 08:30
+                  ARRIVAL_TIME 09:45
+                  FUEL 4500.0
+                  SEGMENT
+                    START 41.2370 -8.6700
+                    END 40.2000 -8.2000
+                    ALTITUDE 35000 WIDTH 5000
+                    ALTITUDE 36000 WIDTH 5000
+                    WIND 270 15.0
+                  END_SEGMENT
+                  SEGMENT
+                    START 40.2000 -8.2000
+                    END 38.7813 -9.1359
+                    ALTITUDE 35000 WIDTH 5000
+                    WIND 250 12.5
+                  END_SEGMENT
+                END_LEG
+                """;
+
+        // Act — pipeline completo incluindo Visitor semântico
+        FlightPlan plan = executarPipeline(dsl);
+
+        // Assert
+        assertNotNull(plan, "O plano de voo deve ser criado com códigos ICAO de 4 letras");
+        assertEquals("TP1234", plan.flightDesignator().toString());
+        assertEquals(1, plan.legs().size());
+        assertEquals(2, plan.legs().get(0).segments().size());
+    }
 }
