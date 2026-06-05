@@ -54,6 +54,14 @@ public class FlightPlanBuilder {
         return this;
     }
 
+    /**
+     * Retorna o designador de voo acumulado pelo Visitor.
+     * Usado pelo controller para verificar unicidade antes do build().
+     */
+    public FlightDesignator getFlightDesignator() {
+        return this.flightDesignator;
+    }
+
     public FlightPlanBuilder withFlightType(final FlightType type) {
         this.flightType = type;
         return this;
