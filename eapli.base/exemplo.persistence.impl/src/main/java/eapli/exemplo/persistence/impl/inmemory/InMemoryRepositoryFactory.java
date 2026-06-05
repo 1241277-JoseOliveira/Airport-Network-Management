@@ -27,6 +27,7 @@ import eapli.exemplo.airportmanagement.repositories.AirportRepository;
 import eapli.exemplo.collaboratormanagement.repositories.CollaboratorRepository;
 import eapli.exemplo.companymanagement.repositories.AirTransportCompanyRepository;
 import eapli.exemplo.flightplanmanagement.repositories.FlightPlanRepository;
+import eapli.exemplo.flightplanmanagement.repositories.FlightRouteRepository;
 import eapli.exemplo.infrastructure.persistence.RepositoryFactory;
 import eapli.exemplo.usermanagement.domain.AlSafeRoles;
 import eapli.exemplo.usermanagement.domain.UserBuilderHelper;
@@ -128,6 +129,11 @@ public class InMemoryRepositoryFactory implements RepositoryFactory {
     public FlightPlanRepository flightPlans() {
         return new InMemoryFlightPlanRepository();
     }
+
+	@Override
+	public FlightRouteRepository flightRoutes() {
+		return new InMemoryFlightRouteRepository();
+	}
 
     @Override
     public CollaboratorRepository collaborators() {

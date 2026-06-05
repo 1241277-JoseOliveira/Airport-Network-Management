@@ -3,6 +3,8 @@ package eapli.exemplo.app.backoffice.console.presentation.aircraft;
 import eapli.exemplo.aircraftmanagement.domain.Aircraft;
 import eapli.exemplo.flightmanagement.application.CreateFlightController;
 import eapli.exemplo.flightmanagement.domain.Flight;
+import eapli.exemplo.flightplanmanagement.domain.FlightRoute;
+import eapli.exemplo.infrastructure.persistence.PersistenceContext;
 import eapli.framework.io.util.Console;
 import eapli.framework.presentation.console.AbstractUI;
 import eapli.framework.presentation.console.SelectWidget;
@@ -35,7 +37,15 @@ public class CreateFlightUI extends AbstractUI {
 
         try {
             final LocalDateTime departure = readDateTime("Scheduled departure (AAAA-MM-DDTHH:MM): ");
-            final Flight flight = controller.createFlight(selected.registration(), departure);
+            final String designation = Console.readLine("Flight Route Designation: ");
+
+            FlightRoute route = null;
+            Iterable<FlightRoute> routes = PersistenceContext.repositories().flightRoutes().findAll();
+            for(FlightRoute r : routes)
+                if(r.getDesignator().route().equals(designation))
+                    route = r;
+
+            final Flight flight = controller.createFlight(selected.registration(), route, departure);
             System.out.println("\n>>> Flight created successfully (id=" + flight.identity()
                     + ", status=" + flight.status() + ") <<<");
         } catch (final Exception e) {
