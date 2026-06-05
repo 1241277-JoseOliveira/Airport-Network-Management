@@ -142,7 +142,7 @@ public class AddPilotController {
 
     public boolean isValidPhone(final String phone) {
         if (phone == null) return false;
-        return phone.trim().matches("^\\+?[0-9]{9,15}$");
+        return phone.trim().matches("^(\\+[0-9]{1,3})?[0-9]{9}$");
     }
 
     public boolean isUsernameExists(final String username) {

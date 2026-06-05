@@ -294,9 +294,13 @@ package "Aggregate: Pilot" #EEEDFE {
         - collaboratorId : CollaboratorId
         - companyId : AirTransportCompanyId
         - certifiedModels : List<AircraftModelId>
-        - active : boolean
     }
 
+    class Active <<value>> {
+        - value : boolean
+    }
+
+    Pilot *--> "1" Active
     Pilot --> Collaborator : ref by CollaboratorId >
     Pilot ..> AirTransportCompany : ref by CompanyId >
 }
