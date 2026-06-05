@@ -20,7 +20,8 @@ public class AircraftModel implements AggregateRoot<Long> {
     @Column(nullable = false)
     private String manufacturer;
 
-    @Enumerated(EnumType.STRING)
+    @jakarta.persistence.Convert(converter = AircraftTypeConverter.class)
+    @Column(nullable = false, columnDefinition = "VARCHAR(255)")
     private AircraftType type;
 
     private String motorization;
@@ -75,6 +76,9 @@ public class AircraftModel implements AggregateRoot<Long> {
         // 1. Validar Nome
         if (modelName == null || modelName.trim().isEmpty()) {
             throw new IllegalArgumentException("O nome do modelo não pode ser nulo ou vazio.");
+        }
+        if (modelName.trim().length() > 8) {
+            throw new IllegalArgumentException("O nome do modelo não pode exceder 8 caracteres.");
         }
 
         // 2. Validar Fabricante

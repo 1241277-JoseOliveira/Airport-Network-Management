@@ -41,7 +41,7 @@ class AddEngineModeltoAircraftControllerTest {
 
         final Set<String> certifiedEngines = new HashSet<>();
         certifiedEngines.add("GE90");
-        aircraftModel = new AircraftModel("737 MAX 8", "Boeing", AircraftType.PASSENGER, "Turbofan",
+        aircraftModel = new AircraftModel("737MAX8", "Boeing", AircraftType.PASSENGER, "Turbofan",
                 41000.0, 82000.0, 25000.0, 12000.0, 850.0, 127.0, 0.02, 0.5, certifiedEngines, 189);
     }
 

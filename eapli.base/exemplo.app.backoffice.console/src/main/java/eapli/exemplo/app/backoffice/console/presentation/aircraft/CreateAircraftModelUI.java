@@ -18,40 +18,120 @@ public class CreateAircraftModelUI extends AbstractUI {
 
     @Override
     protected boolean doShow() {
-        System.out.println("+= Registar Novo Modelo de Avião ==============================================+");
+        System.out.println("+= Register New Aircraft Model ================================================+");
         
-        final String modelName = Console.readLine("Nome do Modelo (ex: 737 MAX 8): ");
-
-        System.out.println("\nFabricantes disponíveis/conhecidos no sistema:");
-        Set<String> manufacturers = controller.getAvailableManufacturers();
-        if (manufacturers.isEmpty()) {
-            System.out.println("(Nenhum fabricante registado ainda)");
-        } else {
-            System.out.println(String.join(", ", manufacturers));
+        String modelName = "";
+        while (modelName.trim().isEmpty() || modelName.trim().length() > 8) {
+            modelName = Console.readLine("Model Name (e.g., 737 MAX 8): ").trim();
+            if (modelName.isEmpty()) {
+                System.out.println("The model name cannot be empty.");
+            } else if (modelName.length() > 8) {
+                System.out.println("The model name cannot exceed 8 characters.");
+            }
         }
-        final String manufacturer = Console.readLine("Fabricante (ex: Boeing): ");
 
-        System.out.println("\nTipo de Avião: 1-Passageiros, 2-Carga, 3-Misto");
-        int typeOption = Console.readInteger("Escolha o tipo: ");
+        System.out.println("\nAvailable/Known Manufacturers in the system:");
+        List<String> manufacturersList = new ArrayList<>(controller.getAvailableManufacturers());
+        if (manufacturersList.isEmpty()) {
+            System.out.println("(No manufacturers registered yet)");
+        } else {
+            for (int i = 0; i < manufacturersList.size(); i++) {
+                System.out.println((i + 1) + ". " + manufacturersList.get(i));
+            }
+        }
+        System.out.println("0. Register New Manufacturer");
+        
+        int manufOption = -1;
+        while (manufOption < 0 || manufOption > manufacturersList.size()) {
+            manufOption = Console.readInteger("Select the manufacturer by number: ");
+            if (manufOption < 0 || manufOption > manufacturersList.size()) {
+                System.out.println("Invalid option.");
+            }
+        }
+        
+        String manufacturer;
+        if (manufOption == 0) {
+            do {
+                manufacturer = Console.readLine("Enter the name of the new Manufacturer: ").trim();
+                if (manufacturer.isEmpty()) {
+                    System.out.println("The manufacturer cannot be empty.");
+                }
+            } while (manufacturer.isEmpty());
+        } else {
+            manufacturer = manufacturersList.get(manufOption - 1);
+        }
+
+        System.out.println("\nAircraft Type:");
+        System.out.println("1 - Passenger");
+        System.out.println("2 - Cargo");
+        System.out.println("3 - Mixed");
+        int typeOption = -1;
+        while (typeOption < 1 || typeOption > 3) {
+            typeOption = Console.readInteger("Choose the type by number: ");
+            if (typeOption < 1 || typeOption > 3) {
+                System.out.println("Invalid option.");
+            }
+        }
         AircraftType type = (typeOption == 2) ? AircraftType.CARGO : (typeOption == 3) ? AircraftType.MIXED : AircraftType.PASSENGER;
 
-        System.out.println("\nTipos de motorização (EngineType) disponíveis:");
-        for (EngineType et : EngineType.values()) {
-            System.out.print(et.name() + " ");
+        System.out.println("\nAvailable Engine Types (Motorization):");
+        EngineType[] engineTypes = EngineType.values();
+        for (int i = 0; i < engineTypes.length; i++) {
+            System.out.println((i + 1) + ". " + engineTypes[i].name());
         }
-        System.out.println();
-        final String motorization = Console.readLine("Motorização (ex: TURBOFAN): ");
+        int motorizationOption = -1;
+        while (motorizationOption < 1 || motorizationOption > engineTypes.length) {
+            motorizationOption = Console.readInteger("Select the motorization by number: ");
+            if (motorizationOption < 1 || motorizationOption > engineTypes.length) {
+                System.out.println("Invalid option.");
+            }
+        }
+        String motorization = engineTypes[motorizationOption - 1].name();
 
-        final double emptyWeight = Console.readDouble("Peso Vazio (kg): ");
-        final double mtow = Console.readDouble("Peso Máximo Descolagem - MTOW (kg): ");
-        final double maxFuel = Console.readDouble("Capacidade Máxima de Combustível (Litros): ");
-        final double ceiling = Console.readDouble("Teto de Serviço (metros): ");
-        final double speed = Console.readDouble("Velocidade de Cruzeiro (km/h): ");
-        final double wingArea = Console.readDouble("Área da Asa (m2): ");
-        final double cd = Console.readDouble("Coeficiente de Arrasto (Cd): ");
-        final double cl = Console.readDouble("Coeficiente de Sustentação (Cl): ");
+        double emptyWeight = -1;
+        while (emptyWeight <= 0) {
+            emptyWeight = Console.readDouble("Empty Weight (kg, > 0): ");
+        }
+        
+        double mtow = -1;
+        while (mtow <= emptyWeight) {
+            mtow = Console.readDouble("Maximum Take-Off Weight - MTOW (kg, > Empty Weight): ");
+            if (mtow <= emptyWeight) {
+                System.out.println("The MTOW must be greater than the empty weight.");
+            }
+        }
 
-        System.out.println("\nModelos de Motores Certificados Disponíveis:");
+        double maxFuel = -1;
+        while (maxFuel <= 0) {
+            maxFuel = Console.readDouble("Maximum Fuel Capacity (Liters, > 0): ");
+        }
+
+        double ceiling = -1;
+        while (ceiling <= 0) {
+            ceiling = Console.readDouble("Service Ceiling (meters, > 0): ");
+        }
+
+        double speed = -1;
+        while (speed <= 0) {
+            speed = Console.readDouble("Cruise Speed (km/h, > 0): ");
+        }
+
+        double wingArea = -1;
+        while (wingArea <= 0) {
+            wingArea = Console.readDouble("Wing Area (m2, > 0): ");
+        }
+
+        double cd = -1;
+        while (cd <= 0) {
+            cd = Console.readDouble("Drag Coefficient (Cd, > 0): ");
+        }
+
+        double cl = -1;
+        while (cl <= 0) {
+            cl = Console.readDouble("Lift Coefficient (Cl, > 0): ");
+        }
+
+        System.out.println("\nAvailable Certified Engine Models:");
         final List<AircraftEngineModel> engineModelsList = new ArrayList<>();
         int engineIndex = 1;
         for (AircraftEngineModel em : controller.getAvailableEngineModels()) {
@@ -61,55 +141,56 @@ public class CreateAircraftModelUI extends AbstractUI {
         }
 
         if (engineModelsList.isEmpty()) {
-            System.out.println("❌ Não existem modelos de motores registados no sistema. Por favor, registe um motor primeiro.");
+            System.out.println("No engine models registered in the system. Please register an engine first.");
             return false;
         }
 
         final Set<String> selectedEngines = new HashSet<>();
         boolean finishedEngines = false;
         while (!finishedEngines) {
-            int selectedIdx = Console.readInteger("Selecione um modelo de motor certificado pelo número (ou 0 para terminar): ");
+            int selectedIdx = Console.readInteger("Select a certified engine model by number (or 0 to finish): ");
             if (selectedIdx == 0) {
                 if (selectedEngines.isEmpty()) {
-                    System.out.println("Aviso: O modelo de avião deve ter pelo menos um motor certificado associado.");
+                    System.out.println("Warning: The aircraft model must have at least one certified engine associated.");
                 } else {
                     finishedEngines = true;
                 }
             } else if (selectedIdx > 0 && selectedIdx <= engineModelsList.size()) {
                 String engineModelName = engineModelsList.get(selectedIdx - 1).modelName().toString();
                 if (selectedEngines.add(engineModelName)) {
-                    System.out.println("Motor '" + engineModelName + "' adicionado com sucesso.");
+                    System.out.println("Engine '" + engineModelName + "' successfully added.");
                 } else {
-                    System.out.println("Esse motor já foi adicionado.");
+                    System.out.println("This engine has already been added.");
                 }
             } else {
-                System.out.println("Opção inválida.");
+                System.out.println("Invalid option.");
             }
         }
 
         int maxCapacity;
         if (type == AircraftType.CARGO) {
-            maxCapacity = Console.readInteger("\nCapacidade máxima de passageiros (0 para modelo apenas de carga): ");
+            maxCapacity = Console.readInteger("\nMaximum passenger capacity (0 for cargo-only model): ");
         } else {
             do {
-                maxCapacity = Console.readInteger("\nCapacidade máxima de passageiros (obrigatória, > 0): ");
+                maxCapacity = Console.readInteger("\nMaximum passenger capacity (mandatory, > 0): ");
                 if (maxCapacity <= 0) {
-                    System.out.println("Modelos de passageiros ou mistos devem ter capacidade máxima superior a zero (US070 AC2).");
+                    System.out.println("Passenger or mixed models must have a maximum capacity greater than zero (US070 AC2).");
                 }
             } while (maxCapacity <= 0);
         }
 
         try {
             controller.createAircraftModel(modelName, manufacturer, type, motorization, emptyWeight, mtow, maxFuel, ceiling, speed, wingArea, cd, cl, selectedEngines, maxCapacity);
-            System.out.println("\n>>> Modelo de Avião registado com sucesso! <<<");
+            System.out.println("\n>>> Aircraft Model successfully registered! <<<");
         } catch (Exception e) {
-            System.out.println("\n❌ ERRO: " + e.getMessage());
+            System.out.println("\nERROR: " + e.getMessage());
+            e.printStackTrace();
         }
         return false;
     }
 
     @Override
     public String headline() {
-        return "Registar Novo Modelo de Avião";
+        return "Register New Aircraft Model";
     }
 }

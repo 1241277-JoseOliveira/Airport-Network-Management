@@ -50,6 +50,10 @@ public class CreateAircraftModelController {
                     "Maximum passenger capacity is required for passenger and mixed aircraft models.");
         }
 
+        if (repository.findByModelNameAndManufacturer(modelName, manufacturer).isPresent()) {
+            throw new IllegalArgumentException("An aircraft model with the name '" + modelName + "' and manufacturer '" + manufacturer + "' already exists.");
+        }
+
         AircraftModel newModel = new AircraftModel(modelName, manufacturer, type, motorization,
                 emptyWeight, mtow, maxFuel, ceiling, speed,
                 wingArea, cd, cl, engines, maxPassengerCapacity);
