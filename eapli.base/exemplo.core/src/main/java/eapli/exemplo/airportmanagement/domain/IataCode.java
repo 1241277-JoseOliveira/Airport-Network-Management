@@ -15,7 +15,7 @@ public class IataCode implements ValueObject, Comparable<IataCode> {
 
     public IataCode(final String iataCode) {
         Preconditions.nonNull(iataCode, "O código IATA não pode ser nulo.");
-        Preconditions.ensure(iataCode.matches("[A-Za-z]{3}"), "O código IATA deve ter exatamente 3 letras.");
+        Preconditions.ensure(iataCode.matches("[A-Za-z]{3,4}"), "O código IATA/ICAO deve ter 3 ou 4 letras.");
         this.iataCode = iataCode.toUpperCase();
     }
 

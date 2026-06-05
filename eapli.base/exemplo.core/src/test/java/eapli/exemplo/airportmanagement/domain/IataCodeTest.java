@@ -25,6 +25,19 @@ public class IataCodeTest {
         assertEquals("OPO", code.toString());
     }
 
+    @Test
+    public void ensureValidIcaoFourLetterCodeIsCreated() {
+        // ICAO codes (4 letters) are now accepted after Correcção 1
+        final IataCode code = new IataCode("LPPT");
+        assertEquals("LPPT", code.toString());
+    }
+
+    @Test
+    public void ensureValidIcaoCodeIsUppercased() {
+        final IataCode code = new IataCode("lppr");
+        assertEquals("LPPR", code.toString());
+    }
+
     // === INVALID CONSTRUCTION ===
 
     @Test(expected = IllegalArgumentException.class)
@@ -38,8 +51,9 @@ public class IataCodeTest {
     }
 
     @Test(expected = IllegalArgumentException.class)
-    public void ensureIataCodeCannotBeFourLetters() {
-        new IataCode("OPOO");
+    public void ensureIataCodeCannotBeFiveLetters() {
+        // 5 letters are still invalid; only 3 or 4 are accepted
+        new IataCode("OPOOO");
     }
 
     @Test(expected = IllegalArgumentException.class)
