@@ -48,7 +48,7 @@ public class FlightPlanCsvExporter {
     // Cabeçalho do CSV — deve corresponder exactamente ao formato do simulador C
     private static final String CSV_HEADER =
             "FlightID,Type,LatInit,LonInit,AltInit,Speed,LatTarget,LonTarget,AltTarget," +
-            "Fuel,WingArea,AspectRatio,OswaldE,EmptyWeight,Payload,NumEngines,TSFC,ThrustV0,ThrustVMax\n";
+            "Fuel,WingArea,AspectRatio,OswaldE,EmptyWeight,Payload,NumEngines,TSFC,ThrustV0,ThrustVMax,WindDirectionDeg,WindSpeedKnots\n";
 
     /**
      * Exporta o plano de voo completo para uma String CSV pronta a escrever em ficheiro.
@@ -112,31 +112,37 @@ public class FlightPlanCsvExporter {
                     : (climbAlt > 0 ? climbAlt : DEFAULT_CRUISE_ALT_M);
 
             // Linha CLIMB
+            int climbWindDir = climbSeg.windCondition() != null ? climbSeg.windCondition().directionDegrees() : 0;
+            double climbWindSpeed = climbSeg.windCondition() != null ? climbSeg.windCondition().speedKnots() : 0.0;
             sb.append(formatLine(
                     flightId, "Climb",
                     climbSeg.startCoordinates().latitude(),  climbSeg.startCoordinates().longitude(),
                     0.0, profile.climbProfile().speedKnotsValue(),
                     climbSeg.endCoordinates().latitude(),    climbSeg.endCoordinates().longitude(),
                     climbAlt,
-                    fuel, wingArea, aspectRatio, oswaldE, emptyWeight, payload, numEngines, tsfc, thrustV0, thrustVMax));
+                    fuel, wingArea, aspectRatio, oswaldE, emptyWeight, payload, numEngines, tsfc, thrustV0, thrustVMax, climbWindDir, climbWindSpeed));
 
             // Linha CRUISE
+            int cruiseWindDir = cruiseSeg.windCondition() != null ? cruiseSeg.windCondition().directionDegrees() : 0;
+            double cruiseWindSpeed = cruiseSeg.windCondition() != null ? cruiseSeg.windCondition().speedKnots() : 0.0;
             sb.append(formatLine(
                     flightId, "Cruise",
                     cruiseSeg.startCoordinates().latitude(),  cruiseSeg.startCoordinates().longitude(),
                     cruiseAlt, profile.cruiseProfile().speedKnotsValue(),
                     cruiseSeg.endCoordinates().latitude(),    cruiseSeg.endCoordinates().longitude(),
                     cruiseAlt,
-                    fuel, wingArea, aspectRatio, oswaldE, emptyWeight, payload, numEngines, tsfc, thrustV0, thrustVMax));
+                    fuel, wingArea, aspectRatio, oswaldE, emptyWeight, payload, numEngines, tsfc, thrustV0, thrustVMax, cruiseWindDir, cruiseWindSpeed));
 
             // Linha DESCEND
+            int descendWindDir = descendSeg.windCondition() != null ? descendSeg.windCondition().directionDegrees() : 0;
+            double descendWindSpeed = descendSeg.windCondition() != null ? descendSeg.windCondition().speedKnots() : 0.0;
             sb.append(formatLine(
                     flightId, "Descend",
                     descendSeg.startCoordinates().latitude(), descendSeg.startCoordinates().longitude(),
                     cruiseAlt, profile.descendProfile().speedKnotsValue(),
                     descendSeg.endCoordinates().latitude(),   descendSeg.endCoordinates().longitude(),
                     0.0,
-                    fuel, wingArea, aspectRatio, oswaldE, emptyWeight, payload, numEngines, tsfc, thrustV0, thrustVMax));
+                    fuel, wingArea, aspectRatio, oswaldE, emptyWeight, payload, numEngines, tsfc, thrustV0, thrustVMax, descendWindDir, descendWindSpeed));
 
         } else {
             // ----------------------------------------------------------------
@@ -153,47 +159,55 @@ public class FlightPlanCsvExporter {
             double cruiseAlt    = DEFAULT_CRUISE_ALT_M;
 
             // Linha CLIMB
+            int climbWindDir = climbSeg.windCondition() != null ? climbSeg.windCondition().directionDegrees() : 0;
+            double climbWindSpeed = climbSeg.windCondition() != null ? climbSeg.windCondition().speedKnots() : 0.0;
             sb.append(formatLine(
                     flightId, "Climb",
                     climbSeg.startCoordinates().latitude(),  climbSeg.startCoordinates().longitude(),
                     0.0, climbSpeed,
                     climbSeg.endCoordinates().latitude(),    climbSeg.endCoordinates().longitude(),
                     cruiseAlt,
-                    fuel, wingArea, aspectRatio, oswaldE, emptyWeight, payload, numEngines, tsfc, thrustV0, thrustVMax));
+                    fuel, wingArea, aspectRatio, oswaldE, emptyWeight, payload, numEngines, tsfc, thrustV0, thrustVMax, climbWindDir, climbWindSpeed));
 
             // Linhas CRUISE — para cada segmento do meio
             if (segments.size() > 2) {
                 for (int i = 1; i < segments.size() - 1; i++) {
                     FlightSegment cruiseSeg = segments.get(i);
                     double cruiseSpeed = getSpeedFromSegment(cruiseSeg);
+                    int cruiseWindDir = cruiseSeg.windCondition() != null ? cruiseSeg.windCondition().directionDegrees() : 0;
+                    double cruiseWindSpeed = cruiseSeg.windCondition() != null ? cruiseSeg.windCondition().speedKnots() : 0.0;
                     sb.append(formatLine(
                             flightId, "Cruise",
                             cruiseSeg.startCoordinates().latitude(), cruiseSeg.startCoordinates().longitude(),
                             cruiseAlt, cruiseSpeed,
                             cruiseSeg.endCoordinates().latitude(),   cruiseSeg.endCoordinates().longitude(),
                             cruiseAlt,
-                            fuel, wingArea, aspectRatio, oswaldE, emptyWeight, payload, numEngines, tsfc, thrustV0, thrustVMax));
+                            fuel, wingArea, aspectRatio, oswaldE, emptyWeight, payload, numEngines, tsfc, thrustV0, thrustVMax, cruiseWindDir, cruiseWindSpeed));
                 }
             } else {
                 // Apenas 1 ou 2 segmentos — usar o primeiro como Cruise também
                 double cruiseSpeed = getSpeedFromSegment(climbSeg);
+                int cruiseWindDir = climbSeg.windCondition() != null ? climbSeg.windCondition().directionDegrees() : 0;
+                double cruiseWindSpeed = climbSeg.windCondition() != null ? climbSeg.windCondition().speedKnots() : 0.0;
                 sb.append(formatLine(
                         flightId, "Cruise",
                         climbSeg.startCoordinates().latitude(), climbSeg.startCoordinates().longitude(),
                         cruiseAlt, cruiseSpeed,
                         climbSeg.endCoordinates().latitude(),   climbSeg.endCoordinates().longitude(),
                         cruiseAlt,
-                        fuel, wingArea, aspectRatio, oswaldE, emptyWeight, payload, numEngines, tsfc, thrustV0, thrustVMax));
+                        fuel, wingArea, aspectRatio, oswaldE, emptyWeight, payload, numEngines, tsfc, thrustV0, thrustVMax, cruiseWindDir, cruiseWindSpeed));
             }
 
             // Linha DESCEND
+            int descendWindDir = descendSeg.windCondition() != null ? descendSeg.windCondition().directionDegrees() : 0;
+            double descendWindSpeed = descendSeg.windCondition() != null ? descendSeg.windCondition().speedKnots() : 0.0;
             sb.append(formatLine(
                     flightId, "Descend",
                     descendSeg.startCoordinates().latitude(), descendSeg.startCoordinates().longitude(),
                     cruiseAlt, descendSpeed,
                     descendSeg.endCoordinates().latitude(),   descendSeg.endCoordinates().longitude(),
                     0.0,
-                    fuel, wingArea, aspectRatio, oswaldE, emptyWeight, payload, numEngines, tsfc, thrustV0, thrustVMax));
+                    fuel, wingArea, aspectRatio, oswaldE, emptyWeight, payload, numEngines, tsfc, thrustV0, thrustVMax, descendWindDir, descendWindSpeed));
         }
 
         return sb.toString();
@@ -212,14 +226,16 @@ public class FlightPlanCsvExporter {
                               double latTarget, double lonTarget, double altTarget,
                               double fuel, double wingArea, double aspectRatio, double oswaldE,
                               double emptyWeight, double payload, int numEngines,
-                              double tsfc, double thrustV0, double thrustVMax) {
-        return String.format(Locale.US, "%d,%s,%.4f,%.4f,%.1f,%.1f,%.4f,%.4f,%.1f,%.1f,%.1f,%.2f,%.2f,%.1f,%.1f,%d,%.1e,%.1f,%.1f\n",
+                              double tsfc, double thrustV0, double thrustVMax,
+                              int windDir, double windSpeed) {
+        return String.format(Locale.US, "%d,%s,%.4f,%.4f,%.1f,%.1f,%.4f,%.4f,%.1f,%.1f,%.1f,%.2f,%.2f,%.1f,%.1f,%d,%.1e,%.1f,%.1f,%d,%.1f\n",
                 flightId, type,
                 latInit, lonInit, altInit, speed,
                 latTarget, lonTarget, altTarget,
                 fuel, wingArea, aspectRatio, oswaldE,
                 emptyWeight, payload, numEngines,
-                tsfc, thrustV0, thrustVMax);
+                tsfc, thrustV0, thrustVMax,
+                windDir, windSpeed);
     }
 
     /**

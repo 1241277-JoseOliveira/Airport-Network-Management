@@ -91,7 +91,7 @@ class FlightPlanCsvExporterTest {
         // Assert
         assertEquals(
                 "FlightID,Type,LatInit,LonInit,AltInit,Speed,LatTarget,LonTarget,AltTarget," +
-                "Fuel,WingArea,AspectRatio,OswaldE,EmptyWeight,Payload,NumEngines,TSFC,ThrustV0,ThrustVMax",
+                "Fuel,WingArea,AspectRatio,OswaldE,EmptyWeight,Payload,NumEngines,TSFC,ThrustV0,ThrustVMax,WindDirectionDeg,WindSpeedKnots",
                 firstLine,
                 "A primeira linha do CSV deve ser o cabeçalho exacto");
     }
@@ -156,5 +156,27 @@ class FlightPlanCsvExporterTest {
         // Sem FlightProfile, a velocidade proxy é a do WindCondition (15.0 kt)
         assertEquals(15.0, speed, 0.01,
                 "Sem FlightProfile, o Speed deve ser inferido da WindCondition do segmento (15.0 kt)");
+    }
+
+    @Test
+    void ensureExportIncludesWindData() {
+        // Arrange
+        FlightPlan plan = criarPlano(legComPerfil(null));
+
+        // Act
+        String csv = exporter.export(plan);
+        String climbLine = csv.lines()
+                .skip(1)
+                .filter(l -> l.contains(",Climb,"))
+                .findFirst()
+                .orElse("");
+
+        // Assert
+        assertFalse(climbLine.isEmpty(), "Deve existir uma linha Climb");
+        String[] fields = climbLine.split(",");
+        // O array deve ter 21 elementos. Os últimos são os ventos: WindDirectionDeg(19), WindSpeedKnots(20)
+        assertTrue(fields.length >= 21, "A linha deve ter os campos do vento");
+        assertEquals(270, Integer.parseInt(fields[19]), "A direção do vento deve ser exportada");
+        assertEquals(15.0, Double.parseDouble(fields[20]), 0.01, "A velocidade do vento deve ser exportada");
     }
 }

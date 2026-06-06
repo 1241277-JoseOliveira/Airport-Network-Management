@@ -205,13 +205,13 @@ class FlightProfileIntegrationTest {
         System.out.println("\n=== CSV GERADO PARA O SIMULADOR C ===");
         System.out.println(csv);
         System.out.println("=== REFERÊNCIA (scomp/test_extended_final.csv) ===");
-        System.out.println("1234,Climb,41.2370,-8.6700,0.0,210.0,40.9000,-8.5000,3000.0,80000.0,845.0,7.53,0.84,276800.0,42800.0,4,1.6e-04,338000.0,180000.0");
+        System.out.println("1234,Climb,41.2370,-8.6700,0.0,210.0,40.9000,-8.5000,3000.0,80000.0,845.0,7.53,0.84,276800.0,42800.0,4,1.6e-04,338000.0,180000.0,270,15.0");
         System.out.println("1234,Cruise,40.9000,-8.5000,3000.0,460.0,40.4000,-8.3000,3000.0,...");
         System.out.println("1234,Descend,40.4000,-8.3000,3000.0,140.0,40.2000,-8.2000,0.0,...");
 
         // Assert estrutura do CSV
         String[] lines = csv.split("\n");
-        assertEquals("FlightID,Type,LatInit,LonInit,AltInit,Speed,LatTarget,LonTarget,AltTarget,Fuel,WingArea,AspectRatio,OswaldE,EmptyWeight,Payload,NumEngines,TSFC,ThrustV0,ThrustVMax",
+        assertEquals("FlightID,Type,LatInit,LonInit,AltInit,Speed,LatTarget,LonTarget,AltTarget,Fuel,WingArea,AspectRatio,OswaldE,EmptyWeight,Payload,NumEngines,TSFC,ThrustV0,ThrustVMax,WindDirectionDeg,WindSpeedKnots",
                 lines[0], "Cabeçalho deve ser exacto");
 
         // Linha Climb
