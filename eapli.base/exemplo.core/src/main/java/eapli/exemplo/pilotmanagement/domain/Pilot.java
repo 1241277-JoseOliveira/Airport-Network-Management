@@ -3,6 +3,7 @@ package eapli.exemplo.pilotmanagement.domain;
 import eapli.exemplo.companymanagement.domain.IataCode;
 import eapli.framework.domain.model.AggregateRoot;
 import eapli.framework.domain.model.DomainEntities;
+import eapli.exemplo.shared.domain.Active;
 import jakarta.persistence.*;
 import java.util.HashSet;
 import java.util.Set;
@@ -28,7 +29,8 @@ public class Pilot implements AggregateRoot<Long> {
     @Column(name = "aircraft_model_id")
     private Set<Long> certifiedAircraftModels = new HashSet<>();
 
-    private boolean active;
+    @Embedded
+    private Active active;
 
     protected Pilot() {
         // for ORM only
@@ -47,7 +49,7 @@ public class Pilot implements AggregateRoot<Long> {
         this.systemUsername = systemUsername;
         this.companyIataCode = companyIataCode;
         this.certifiedAircraftModels = new HashSet<>(certifiedAircraftModels);
-        this.active = true;
+        this.active = Active.valueOf(true);
     }
 
     public String systemUsername() {
@@ -63,15 +65,15 @@ public class Pilot implements AggregateRoot<Long> {
     }
 
     public boolean isActive() {
-        return this.active;
+        return this.active.isActive();
     }
 
     public void deactivate() {
-        this.active = false;
+        this.active = Active.valueOf(false);
     }
 
     public void activate() {
-        this.active = true;
+        this.active = Active.valueOf(true);
     }
 
     @Override

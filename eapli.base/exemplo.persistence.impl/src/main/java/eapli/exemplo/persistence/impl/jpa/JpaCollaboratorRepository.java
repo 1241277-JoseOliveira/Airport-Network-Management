@@ -43,7 +43,7 @@ public class JpaCollaboratorRepository
                 "SELECT new eapli.exemplo.collaboratormanagement.dto.CollaboratorDTO(" +
                 "c.systemUsername, c.position.title, c.contact.email, c.contact.phoneNumber) " +
                 "FROM Collaborator c " +
-                "WHERE c.employer.referenceId = :customerId AND c.isActive = true " +
+                "WHERE c.employer.referenceId = :customerId AND c.isActive.isActive = true " +
                 "AND EXISTS (SELECT u FROM SystemUser u WHERE CAST(u.username AS string) = c.systemUsername AND u.active = true)",
                 CollaboratorDTO.class);
         q.setParameter("customerId", customerId);
@@ -54,7 +54,7 @@ public class JpaCollaboratorRepository
     public Iterable<CustomerDTO> findCustomersWithActiveCollaborators() {
         final TypedQuery<CustomerDTO> q = entityManager().createQuery(
                 "SELECT new eapli.exemplo.collaboratormanagement.dto.CustomerDTO(c.employer.referenceId) " +
-                "FROM Collaborator c WHERE c.isActive = true GROUP BY c.employer.referenceId",
+                "FROM Collaborator c WHERE c.isActive.isActive = true GROUP BY c.employer.referenceId",
                 CustomerDTO.class);
         return q.getResultList();
     }
@@ -63,7 +63,7 @@ public class JpaCollaboratorRepository
     public Optional<Collaborator> findActiveByUsernameAndCustomer(final String systemUsername, final String customerId) {
         final TypedQuery<Collaborator> q = entityManager().createQuery(
                 "SELECT c FROM Collaborator c " +
-                "WHERE c.systemUsername = :username AND c.employer.referenceId = :customerId AND c.isActive = true",
+                "WHERE c.systemUsername = :username AND c.employer.referenceId = :customerId AND c.isActive.isActive = true",
                 Collaborator.class);
         q.setParameter("username", systemUsername);
         q.setParameter("customerId", customerId);

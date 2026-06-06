@@ -1,6 +1,7 @@
 package eapli.exemplo.collaboratormanagement.domain;
 
 import eapli.framework.domain.model.AggregateRoot;
+import eapli.exemplo.shared.domain.Active;
 import jakarta.persistence.*;
 
 @Entity
@@ -25,7 +26,8 @@ public class Collaborator implements AggregateRoot<Long> {
     @Embedded
     private CollaboratorContact contact;
 
-    private boolean isActive;
+    @Embedded
+    private Active isActive;
 
     protected Collaborator() {
     }
@@ -41,21 +43,21 @@ public class Collaborator implements AggregateRoot<Long> {
         this.position = position;
         this.clearance = clearance;
         this.contact = new CollaboratorContact(email, phoneNumber);
-        this.isActive = true;
+        this.isActive = Active.valueOf(true);
     }
 
     /**
      * US063 - only email and phone may be changed.
      */
     public void updateContactDetails(final String email, final String phoneNumber) {
-        if (!isActive) {
+        if (!isActive.isActive()) {
             throw new IllegalStateException("Não é possível editar um colaborador inativo.");
         }
         this.contact.update(email, phoneNumber);
     }
 
     public boolean isActive() {
-        return isActive;
+        return isActive.isActive();
     }
 
     public String systemUsername() {
@@ -78,7 +80,7 @@ public class Collaborator implements AggregateRoot<Long> {
         return contact.phoneNumber();
     }
 
-    public void toggleActive(boolean active) {isActive = active;}
+    public void toggleActive(boolean active) {isActive = Active.valueOf(active);}
 
     @Override
     public boolean sameAs(final Object other) {
