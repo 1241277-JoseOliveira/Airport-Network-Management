@@ -8,6 +8,7 @@ import jakarta.persistence.TypedQuery;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.List;
 
 /**
  * JPA implementation of {@link WindRecordRepository}.
@@ -52,5 +53,15 @@ public class JpaWindRecordRepository
         q.setParameter("start",    start);
         q.setParameter("end",      end);
         return q.getSingleResult() > 0;
+    }
+
+    @Override
+    public List<WindRecord> findByAcaCodeAndDate(final String acaCode, final LocalDate date) {
+        final TypedQuery<WindRecord> q = entityManager().createQuery(
+                "SELECT w FROM WindRecord w WHERE w.acaCode = :acaCode AND w.timeWindow.date = :date",
+                WindRecord.class);
+        q.setParameter("acaCode", acaCode);
+        q.setParameter("date", date);
+        return q.getResultList();
     }
 }

@@ -5,6 +5,7 @@ import eapli.framework.domain.repositories.DomainRepository;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.List;
 
 /**
  * Repository for {@link WindRecord} aggregates.
@@ -36,4 +37,13 @@ public interface WindRecordRepository extends DomainRepository<Long, WindRecord>
                         double endLat, double endLon,
                         int minFeet, int maxFeet,
                         LocalDate date, LocalTime start, LocalTime end);
+
+    /**
+     * Finds wind records for a specific ACA and reference date.
+     *
+     * @param acaCode ACA code
+     * @param date    reference date
+     * @return a list of wind records matching the criteria
+     */
+    List<WindRecord> findByAcaCodeAndDate(String acaCode, LocalDate date);
 }

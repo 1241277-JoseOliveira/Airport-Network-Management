@@ -6,6 +6,8 @@ import eapli.framework.infrastructure.repositories.impl.inmemory.InMemoryDomainR
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * In-memory implementation of {@link WindRecordRepository} for testing.
@@ -36,5 +38,16 @@ public class InMemoryWindRecordRepository
             }
         }
         return false;
+    }
+
+    @Override
+    public List<WindRecord> findByAcaCodeAndDate(final String acaCode, final LocalDate date) {
+        final List<WindRecord> result = new ArrayList<>();
+        for (final WindRecord r : findAll()) {
+            if (r.acaCode().equals(acaCode) && r.timeWindow().date().equals(date)) {
+                result.add(r);
+            }
+        }
+        return result;
     }
 }
