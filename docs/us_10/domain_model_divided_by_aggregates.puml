@@ -75,12 +75,12 @@ package "Aggregate: Airport" #E1F5EE {
 
     class Airport <<root>> {
         - id : AirportId
-        - iataCode : IataCode
-        - icaoCode : IcaoCode
-        - location : AirportLocation
         - coordinates : Coordinates
-        - elevationMeters : double
         - areaCode : AreaCode
+    }
+
+    class ElevationMeters <<value>> {
+        - value : double
     }
 
     class IataCode <<value>> {
@@ -100,6 +100,8 @@ package "Aggregate: Airport" #E1F5EE {
     Airport *--> "1" IataCode
     Airport *--> "1" IcaoCode
     Airport *--> "1" AirportLocation
+    Airport *--> "1" ElevationMeters
+    Airport *--> "1" AreaCode
     Airport *--> "1" Coordinates
     AirportLocation *--> "1" CountryCode
     Airport ..> AirControlArea : belongs to\n(ref by AreaCode) >
@@ -112,10 +114,6 @@ package "Aggregate: EngineModel" #E1F5EE {
 
     class EngineModel <<root>> {
         - id : EngineModelId
-        - identity : EngineModelIdentity
-        - type : EngineType
-        - thrustProfile : ThrustProfile
-        - tsfc : ThrustSpecificFuelConsumption
     }
 
     class EngineModelIdentity <<value>> {
@@ -160,19 +158,7 @@ package "Aggregate: AircraftModel" #E1F5EE {
 
     class AircraftModel <<root>> {
         - id : AircraftModelId
-        - identity : AircraftModelIdentity
-        - type : AircraftType
         - motorization : EngineType
-        - weights : WeightLimits
-        - fuelCapacity : FuelCapacity
-        - aerodynamics : AerodynamicProfile
-        - flightEnvelope : FlightEnvelope
-        - variants : List<AircraftModelVariant>
-    }
-
-    class AircraftModelVariant <<entity>> {
-        - id : AircraftModelVariantId
-        - engineModelId : EngineModelId
     }
 
     class AircraftModelIdentity <<value>> {
@@ -208,6 +194,14 @@ package "Aggregate: AircraftModel" #E1F5EE {
         - cruiseSpeedMs : double
     }
 
+    class PassengerCapacity <<value>> {
+        - maxPassengers : int
+    }
+
+    class EngineModelName <<value>> {
+        - name : String
+    }
+
     AircraftModel *--> "1"    AircraftModelIdentity
     AircraftModel *--> "1"    AircraftType
     AircraftModel *--> "1"    EngineType : motorization
@@ -215,10 +209,10 @@ package "Aggregate: AircraftModel" #E1F5EE {
     AircraftModel *--> "1"    FuelCapacity
     AircraftModel *--> "1"    AerodynamicProfile
     AircraftModel *--> "1"    FlightEnvelope
-    AircraftModel *--> "1..*" AircraftModelVariant
+    AircraftModel *--> "1"    PassengerCapacity
+    AircraftModel *--> "1..*" EngineModelName : certifiedEngines
     AircraftModelIdentity *--> "1" Manufacturer
     WeightLimits *--> "3" Weight
-    AircraftModelVariant ..> EngineModel : ref by EngineModelId >
 }
 
 ' ══════════════════════════════════════════════════════════════
@@ -228,9 +222,12 @@ package "Aggregate: AirTransportCompany" #EEEDFE {
 
     class AirTransportCompany <<root>> {
         - id : AirTransportCompanyId
-        - name : String
         - iataDesignator : AirlineDesignator
         - icaoCode : CompanyIcaoCode
+    }
+
+    class Name <<value>> {
+        - value : String
     }
 
     class AirlineDesignator <<value>> {
@@ -241,6 +238,7 @@ package "Aggregate: AirTransportCompany" #EEEDFE {
         - value : String
     }
 
+    AirTransportCompany *--> "1" Name
     AirTransportCompany *--> "1" AirlineDesignator
     AirTransportCompany *--> "1" CompanyIcaoCode
 }
@@ -252,7 +250,15 @@ package "Aggregate: Collaborator" #EEEDFE {
 
     class Collaborator <<root>> {
         - id : CollaboratorId
-        - userId : SystemUserId
+    }
+
+    class SystemUsername <<value>> {
+        - value : String
+    }
+
+    class CollaboratorContact <<value>> {
+        - email : String
+        - phoneNumber : String
     }
 
     class SecurityClearance <<value>> {
@@ -277,10 +283,14 @@ package "Aggregate: Collaborator" #EEEDFE {
         AIR_CONTROL_AREA
     }
 
+    Collaborator *--> "1" SystemUsername
     Collaborator *--> "1" EmployerReference
     Collaborator *--> "1" Active
     Collaborator *--> "1" Position
     Collaborator *--> "1" SecurityClearance
+    Collaborator *--> "1" CollaboratorContact
+    Collaborator ..> AirTransportCompany : refers to\n(ref by EmployerReference) >
+    Collaborator ..> AirControlArea : refers to\n(ref by EmployerReference) >
     EmployerReference *--> "1" CustomerType
 }
 
@@ -291,9 +301,9 @@ package "Aggregate: Pilot" #EEEDFE {
 
     class Pilot <<root>> {
         - id : PilotId
-        - collaboratorId : CollaboratorId
-        - companyId : AirTransportCompanyId
-        - certifiedModels : List<AircraftModelId>
+        - systemUsername : SystemUsername
+        - companyIataCode : IataCode
+        - certifiedModels : Set<AircraftModelId>
     }
 
     class Active <<value>> {
@@ -301,8 +311,9 @@ package "Aggregate: Pilot" #EEEDFE {
     }
 
     Pilot *--> "1" Active
-    Pilot --> Collaborator : ref by CollaboratorId >
-    Pilot ..> AirTransportCompany : ref by CompanyId >
+    Pilot ..> Collaborator : ref by systemUsername >
+    Pilot ..> AirTransportCompany : ref by companyIataCode >
+    Pilot ..> AircraftModel : certified (ref by ID) >
 }
 
 ' ══════════════════════════════════════════════════════════════
@@ -397,8 +408,10 @@ package "Aggregate: WeatherData" #FFF8E7 {
         - id : WeatherDataId
         - areaCode : AreaCode
         - referenceDate : LocalDate
+    }
+
+    class WeatherDataSource <<value>> {
         - source : String
-        - conditions : List<AreaWeatherCondition>
     }
 
     class AreaWeatherCondition <<entity>> {
@@ -435,6 +448,7 @@ package "Aggregate: WeatherData" #FFF8E7 {
     }
 
     WeatherData ..> "1"    AreaCode
+    WeatherData *--> "1"    WeatherDataSource
     WeatherData *--> "1..*" AreaWeatherCondition
     AreaWeatherCondition *--> "1" WindCondition
     AreaWeatherCondition *--> "1" Visibility
@@ -453,7 +467,6 @@ package "Aggregate: WeatherReport" #FFF8E7 {
         - id : WeatherReportId
         - flightPlanId : FlightPlanId
         - collectedAt : LocalDateTime
-        - conditions : List<SegmentWeatherCondition>
     }
 
     class SegmentWeatherCondition <<entity>> {
@@ -485,9 +498,6 @@ package "Aggregate: FlightPlan" #FAECE7 {
 
     class FlightPlan <<root>> {
         - id : FlightPlanId
-        - designator : FlightDesignator
-        - legs : List<FlightLeg>
-        - status : FlightPlanStatus
         - weatherReportId : WeatherReportId
     }
 
@@ -567,9 +577,6 @@ package "Aggregate: Flight" #FAECE7 {
         - id : FlightId
         - flightPlanid : FlightPlanId
         - routeId : FlightRouteId
-        - type : FlightType
-        - schedule : FlightSchedule
-        - charterDate : CharterDate
         - aircraftId : AircraftId
         - pilotId : PilotId
     }
@@ -610,11 +617,11 @@ package "Aggregate: Simulation" #FAECE7 {
     class Simulation <<root>> {
         - id : SimulationId
         - areaCode : AreaCode
-        - timeRange : TimeRange
         - flightPlanIds : List<FlightPlanId>
-        - safetyThreshold : double
-        - status : SimulationStatus
-        - report : SimulationReport
+    }
+
+    class SafetyThreshold <<value>> {
+        - value : double
     }
 
     class SimulationReport <<value>> {
@@ -645,6 +652,7 @@ package "Aggregate: Simulation" #FAECE7 {
 
     Simulation *--> "1"    TimeRange
     Simulation *--> "1"    SimulationStatus
+    Simulation *--> "1"    SafetyThreshold
     Simulation ..> "1"    AreaCode
     Simulation *--> "0..1" SimulationReport
     SimulationReport *--> "0..*" SafetyViolation
