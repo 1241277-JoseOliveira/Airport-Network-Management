@@ -1,5 +1,5 @@
 /*
- * simulador.c — Sprint 3 (US105)
+ * simulador.c — Sprint 3 (US105/106/107/108/109/110)
  *
  * Sprint 2 (base):
  * - Processo pai   : lê posições, detecção de violações, relatório.
@@ -7,7 +7,7 @@
  * - Sinais         : SIGINT → paragem ordenada; SIGUSR1 → violação.
  * - US103          : lockstep passo a passo.
  *
- * Sprint 3 — US105 (este ficheiro):
+ * Sprint 3 — US105:
  * Substituição dos pipes de dados por memória partilhada POSIX.
  *
  *   ShmData       — struct de tamanho fixo, sem ponteiros, alocada via
@@ -26,9 +26,19 @@
  *                   Semáforos sem_go / sem_done substituem o pipe de dados
  *                   e o sem_open nomeado do Sprint 2.
  *
- * Sprint 3 — US106/107/109 (mantidos do sprint anterior):
+ * Sprint 3 — US106/107/109:
  * - thread_detection  / thread_report  com mutex + cond.
  * - g_shared (SharedThreadData) mantém ponteiros para dentro do shm.
+ *
+ * Sprint 3 — US110:
+ * Thread ambiente (thread_env_fn) no processo pai.
+ * - Carrega dados de vento por segmento directamente do CSV de voos
+ *   (colunas WindDirectionDeg e WindSpeedKnots exportadas pelo Java).
+ * - Sincroniza em lockstep com o main loop via sem_env (pshared no shm).
+ * - A cada time step escreve WindData current_wind[MAX_FLIGHTS] no shm.
+ * - Os processos filho lêem current_wind[idx] antes de calcular dist_step
+ *   e aplicam o vento como componente ao longo da direcção de voo
+ *   (ground speed = tas ± wind component).
  *
  * Compilação:
  *   gcc -Wall -Wextra -o simulador simulador.c -lm -lpthread -lrt
@@ -72,6 +82,17 @@
 #define SHM_NAME  "/aisafe_sim"
 
 /* ═══════════════════════════════════════════════════════ ESTRUTURAS */
+
+/* ─────────────────────────────────────── US110 — WindData
+ *
+ * Declarada primeiro porque ShmData e SharedThreadData dependem dela.
+ * direction_deg : direcção de onde sopra o vento (0=N, 90=E, 180=S, 270=W)
+ * speed_ms      : velocidade do vento em m/s (convertida de knots no parse)
+ */
+typedef struct {
+    double direction_deg;
+    double speed_ms;
+} WindData;
 
 typedef struct {
     double timestep;
@@ -131,32 +152,23 @@ typedef struct {
 
     /* Flags de fim por voo (pai marca 1 quando recebe phase 3 ou -2) */
     int  flight_done[MAX_FLIGHTS];
+
+    /* US110 — vento actual por voo, escrito pela thread ambiente a cada passo.
+     *
+     * Protocolo de sincronização:
+     *   sem_env      : pai → thread ambiente (autorizar cálculo do passo)
+     *   sem_env_done : thread ambiente → pai (vento escrito, pronto para sem_go)
+     *   wind_ready   : flag 1 após carga inicial dos dados de vento
+     *
+     * O pai faz sem_post(sem_env) → thread ambiente calcula e escreve
+     * current_wind[] → sem_post(sem_env_done) → pai faz sem_post(sem_go[i]).
+     * Assim o filho lê sempre o vento correcto antes de calcular o passo.
+     */
+    WindData current_wind[MAX_FLIGHTS];
+    sem_t    sem_env;
+    sem_t    sem_env_done;
+    int      wind_ready;
 } ShmData;
-
-/* ─────────── US106/107 — dados partilhados entre threads do pai ─────── */
-
-typedef struct {
-    FlightStatus  *current;          /* → shm->flight_status            */
-    pid_t         *pids;
-    int            num_flights;
-    FlightStatus (*history)[MAX_HISTORY_FIXED]; /* → shm->history       */
-    int           *history_counts;   /* → shm->history_counts           */
-    GlobalConfig  *config;
-
-    ViolationEvent *events;          /* → shm->events                   */
-    int            *event_count;     /* → shm->event_count              */
-    int            *violation_count; /* → shm->violation_count          */
-
-    /* Fila de um slot para US107 */
-    ViolationEvent  pending_event;
-    int             pending_ready;   /* -1=run detection, 1=new event, 0=idle */
-
-    int             sim_done;
-} SharedThreadData;
-
-static pthread_mutex_t g_thread_mutex   = PTHREAD_MUTEX_INITIALIZER;
-static pthread_cond_t  g_cond_violation = PTHREAD_COND_INITIALIZER;
-static SharedThreadData g_shared;
 
 /* ─────────────────────────────────────── PARÂMETROS DA AERONAVE */
 
@@ -177,6 +189,9 @@ typedef struct {
     double lat_init, lon_init, alt_init;
     double speed;
     double lat_target, lon_target, alt_target;
+    /* US110 — vento por segmento exportado pelo Java (CSV colunas 20-21) */
+    double wind_dir_deg;
+    double wind_speed_knots;
 } FlightSegment;
 
 typedef struct {
@@ -186,6 +201,36 @@ typedef struct {
     int            num_segments;
     FlightSegment  segments[MAX_SEGMENTS];
 } FlightPlan;
+
+/* ─────────── US106/107 — dados partilhados entre threads do pai ─────── */
+
+typedef struct {
+    FlightStatus  *current;          /* → shm->flight_status            */
+    pid_t         *pids;
+    int            num_flights;
+    FlightStatus (*history)[MAX_HISTORY_FIXED]; /* → shm->history       */
+    int           *history_counts;   /* → shm->history_counts           */
+    GlobalConfig  *config;
+
+    ViolationEvent *events;          /* → shm->events                   */
+    int            *event_count;     /* → shm->event_count              */
+    int            *violation_count; /* → shm->violation_count          */
+
+    /* Fila de um slot para US107 */
+    ViolationEvent  pending_event;
+    int             pending_ready;   /* -1=run detection, 1=new event, 0=idle */
+
+    int             sim_done;
+
+    /* US110 — acesso da thread ambiente ao shm e ao array de planos */
+    ShmData        *shm;             /* → segmento partilhado               */
+    FlightPlan     *plans;           /* → array de planos (leitura)         */
+    int             num_flights_env; /* cópia de num_flights para a thread  */
+} SharedThreadData;
+
+static pthread_mutex_t g_thread_mutex   = PTHREAD_MUTEX_INITIALIZER;
+static pthread_cond_t  g_cond_violation = PTHREAD_COND_INITIALIZER;
+static SharedThreadData g_shared;
 
 /* ═══════════════════════════════════════════════════ CONSTANTES FÍSICAS */
 
@@ -264,16 +309,24 @@ static int load_flights_from_csv(const char *filepath,
             845.0, 7.53, 0.84, 276800.0, 42800.0, 4, 1.6e-4, 338000.0, 180000.0
         };
 
+        /* US110 — colunas 20-21: WindDirectionDeg, WindSpeedKnots
+         * (exportadas pelo Java; fallback 0/0.0 se ausentes ou nulas)
+         */
+        double wind_dir_deg    = 0.0;
+        double wind_speed_knots = 0.0;
+
         int parsed = sscanf(line,
-               "%d,%31[^,],%lf,%lf,%lf,%lf,%lf,%lf,%lf,%lf,%lf,%lf,%lf,%lf,%lf,%d,%lf,%lf,%lf",
+               "%d,%31[^,],%lf,%lf,%lf,%lf,%lf,%lf,%lf,%lf,%lf,%lf,%lf,%lf,%lf,%d,%lf,%lf,%lf,%lf,%lf",
                &flight_id, type,
                &lat_init, &lon_init, &alt_init,
                &speed,
                &lat_target, &lon_target, &alt_target, &fuel_planeado,
                &ap.wing_area, &ap.aspect_ratio, &ap.oswald_e,
                &ap.empty_weight, &ap.payload, &ap.num_engines,
-               &ap.tsfc, &ap.thrust_v0, &ap.thrust_vmax);
+               &ap.tsfc, &ap.thrust_v0, &ap.thrust_vmax,
+               &wind_dir_deg, &wind_speed_knots);
 
+        /* Aceita linhas com ou sem colunas de vento (compatibilidade) */
         if (parsed < 10) continue;
 
         int plan_idx = -1;
@@ -305,9 +358,12 @@ static int load_flights_from_csv(const char *filepath,
             seg->lon_init   = lon_init;
             seg->alt_init   = alt_init;
             seg->speed      = speed;
-            seg->lat_target = lat_target;
-            seg->lon_target = lon_target;
-            seg->alt_target = alt_target;
+            seg->lat_target       = lat_target;
+            seg->lon_target       = lon_target;
+            seg->alt_target       = alt_target;
+            /* US110 — vento por segmento (0/0 se o Java não exportou) */
+            seg->wind_dir_deg     = wind_dir_deg;
+            seg->wind_speed_knots = wind_speed_knots;
             plans[plan_idx].num_segments++;
         }
     }
@@ -524,6 +580,44 @@ static void execute_flight(FlightPlan *plan, ShmData *shm, int idx,
             break;
         }
 
+        /* US110 — aplicar componente de vento ao dist_step (ground speed)
+         *
+         * O vento do segmento atual é lido do shm->current_wind[idx],
+         * que a thread ambiente actualizou antes de sem_go ser posted.
+         *
+         * bearing_flight : ângulo da direcção de voo (rad, 0=N, sentido horário)
+         * bearing_wind   : direcção DE ONDE sopra o vento, convertida para
+         *                  direcção PARA ONDE vai (+ 180°) para projectar
+         *                  no vector de voo.
+         * wind_component : positivo = vento de cauda (aumenta dist_step)
+         *                  negativo = vento de proa  (diminui dist_step)
+         */
+        if (shm->wind_ready && dist_step > 0.0) {
+            WindData wd = shm->current_wind[idx];
+            if (wd.speed_ms > 0.0) {
+                /* Bearing do voo: destino relativo à posição actual */
+                FlightSegment *cs_wind = &plan->segments[
+                    current_seg_idx < plan->num_segments
+                    ? current_seg_idx : plan->num_segments - 1];
+                double dlat_f = cs_wind->lat_target - s.latitude;
+                double dlon_f = cs_wind->lon_target - s.longitude;
+                double bear_flight = atan2(dlon_f, dlat_f); /* rad */
+
+                /* Direcção para onde o vento sopra (inverso da origem) */
+                double bear_wind = (wd.direction_deg + 180.0) * M_PI / 180.0;
+
+                /* Componente escalar do vento na direcção de voo */
+                double wind_component = wd.speed_ms * cos(bear_wind - bear_flight);
+
+                /* Ground speed = TAS + componente de vento; mínimo 1 m/s */
+                double gs = s.tas_ms + wind_component;
+                if (gs < 1.0) gs = 1.0;
+
+                /* Escalar dist_step pela razão gs/tas */
+                dist_step = dist_step * (gs / s.tas_ms);
+            }
+        }
+
         /* Actualizar posição */
         if (current_seg_idx <= plan->num_segments) {
             FlightSegment *cs = &plan->segments[
@@ -722,6 +816,99 @@ static void generate_report(FlightStatus *final_status, int n,
     printf("\n[Simulador] Relatório guardado em '%s'\n", fname);
 }
 
+/* ═══════════════════════════════ US110 — THREAD DE AMBIENTE */
+
+/*
+ * thread_env_fn — thread ambiente do processo pai.
+ *
+ * Responsabilidade:
+ *   1. Na primeira iteração (arranque), carrega o vento inicial de cada voo
+ *      a partir do segmento activo (índice 0) e escreve em shm->current_wind[].
+ *      Marca shm->wind_ready = 1 para que os filhos saibam que o vento está
+ *      disponível.
+ *   2. A cada time step subsequente:
+ *      - Aguarda sem_env (posted pelo main loop antes de sem_go[i]).
+ *      - Percorre todos os voos activos e actualiza current_wind[i] com o
+ *        vento do segmento que a FlightStatus indica estar activo (fase).
+ *        Como os filhos ainda não avançaram (sem_go ainda não foi postado),
+ *        a leitura de flight_status[i].timestep_n é segura.
+ *      - Faz sem_post(sem_env_done) para o main loop saber que o vento
+ *        foi escrito e que pode avançar os filhos.
+ *
+ * Sincronização:
+ *   Main loop:           sem_post(sem_env)  →  sem_wait(sem_env_done)
+ *   Thread ambiente:     sem_wait(sem_env)  →  [escreve vento]  →  sem_post(sem_env_done)
+ *
+ * Conversão de unidades:
+ *   O CSV exporta wind_speed_knots; a física usa m/s.
+ *   1 knot = 0.51444 m/s  (constante KNOT já definida).
+ */
+static void *thread_env_fn(void *arg) {
+    (void)arg;
+
+    ShmData    *shm        = g_shared.shm;
+    FlightPlan *plans      = g_shared.plans;
+    int         n          = g_shared.num_flights_env;
+
+    /* ── Carga inicial: usa o segmento 0 de cada plano ── */
+    for (int i = 0; i < n; i++) {
+        if (plans[i].num_segments > 0) {
+            FlightSegment *seg        = &plans[i].segments[0];
+            shm->current_wind[i].direction_deg = seg->wind_dir_deg;
+            shm->current_wind[i].speed_ms      = seg->wind_speed_knots * KNOT;
+        } else {
+            shm->current_wind[i].direction_deg = 0.0;
+            shm->current_wind[i].speed_ms      = 0.0;
+        }
+    }
+    shm->wind_ready = 1;
+    printf("[US110] Thread ambiente: vento inicial carregado para %d voos.\n", n);
+    fflush(stdout);
+
+    /* ── Loop passo a passo ── */
+    while (1) {
+        /* Aguardar autorização do main loop para avançar um passo */
+        while (sem_wait(&shm->sem_env) == -1) {
+            if (!g_running) goto env_done;
+        }
+        if (!g_running) break;
+
+        /* Verificar flag de fim de simulação */
+        if (g_shared.sim_done) break;
+
+        /*
+         * Actualizar vento para cada voo activo.
+         * Usa o timestep_n actual para determinar qual o segmento activo:
+         * a fase (phase) do FlightStatus indica o índice lógico do segmento.
+         * Como o CSV tem um registo por segmento, usamos a fase como proxy
+         * de índice de segmento (0=climb, 1=cruise, 2=descend).
+         * Se o plano tiver mais segmentos do mesmo tipo, a correspondência
+         * é aproximada — suficiente para o efeito de vento simulado.
+         */
+        for (int i = 0; i < n; i++) {
+            if (shm->flight_done[i]) continue;
+
+            int phase = shm->flight_status[i].phase;
+            /* Mapear fase para índice de segmento do plano */
+            int seg_idx = (phase >= 0 && phase < plans[i].num_segments)
+                          ? phase : plans[i].num_segments - 1;
+            if (seg_idx < 0) seg_idx = 0;
+
+            FlightSegment *seg = &plans[i].segments[seg_idx];
+            shm->current_wind[i].direction_deg = seg->wind_dir_deg;
+            shm->current_wind[i].speed_ms      = seg->wind_speed_knots * KNOT;
+        }
+
+        /* Notificar main loop que o vento foi actualizado */
+        sem_post(&shm->sem_env_done);
+    }
+
+env_done:
+    printf("[US110] Thread ambiente terminada.\n");
+    fflush(stdout);
+    return NULL;
+}
+
 /* ═══════════════════════════════ US106 — THREAD DE DETEÇÃO */
 
 static void *thread_detection_fn(void *arg) {
@@ -869,6 +1056,9 @@ int main(int argc, char *argv[]) {
         if (sem_init(&shm->sem_go[i],   1, 0) < 0) { perror("sem_init go");   exit(EXIT_FAILURE); }
         if (sem_init(&shm->sem_done[i], 1, 0) < 0) { perror("sem_init done"); exit(EXIT_FAILURE); }
     }
+    /* US110 — semáforos da thread ambiente (valor inicial 0 — bloqueada até main post) */
+    if (sem_init(&shm->sem_env,      1, 0) < 0) { perror("sem_init env");      exit(EXIT_FAILURE); }
+    if (sem_init(&shm->sem_env_done, 1, 0) < 0) { perror("sem_init env_done"); exit(EXIT_FAILURE); }
 
     printf("[US105] Segmento SHM '%s' alocado (%.1f MB)\n",
            SHM_NAME, (double)sizeof(ShmData) / (1024*1024));
@@ -909,6 +1099,17 @@ int main(int argc, char *argv[]) {
     g_shared.violation_count = &shm->violation_count;
     g_shared.sim_done        = 0;
     g_shared.pending_ready   = 0;
+    /* US110 — ponteiros para a thread ambiente */
+    g_shared.shm             = shm;
+    g_shared.plans           = plans;
+    g_shared.num_flights_env = num_flights;
+
+    /* ── US110 — Lançar thread ambiente ANTES das outras threads e forks ── */
+    pthread_t tid_env;
+    if (pthread_create(&tid_env, NULL, thread_env_fn, NULL) != 0) {
+        perror("pthread_create env"); exit(EXIT_FAILURE);
+    }
+    printf("[US110] Thread ambiente iniciada.\n");
 
     /* ── US106 — Lançar threads ANTES dos forks ── */
     pthread_t tid_detection, tid_report;
@@ -920,11 +1121,11 @@ int main(int argc, char *argv[]) {
     }
     printf("[Simulador] Threads de deteção e relatório iniciadas.\n\n");
 
-    printf("╔══════════════════════════════════════════════════════╗\n");
-    printf("║   AISafe Flight Simulator — Sprint 3 US105/106/107   ║\n");
-    printf("║      A ler dados de: %-31s ║\n", csv_file);
-    printf("║      Voos a simular: %-31d ║\n", num_flights);
-    printf("╚══════════════════════════════════════════════════════╝\n\n");
+    printf("╔══════════════════════════════════════════════════════════╗\n");
+    printf("║  AISafe Flight Simulator — Sprint 3 US105/106/107/110   ║\n");
+    printf("║      A ler dados de: %-33s ║\n", csv_file);
+    printf("║      Voos a simular: %-33d ║\n", num_flights);
+    printf("╚══════════════════════════════════════════════════════════╝\n\n");
     fflush(stdout);
 
     /* ── US105 — Fork: filho mapeia o mesmo shm ── */
@@ -952,6 +1153,18 @@ int main(int argc, char *argv[]) {
     int violation_ct = 0;
 
     while (g_running && finished < num_flights) {
+
+        /* --- Fase 0: US110 — actualizar vento antes de autorizar filhos ---
+         *
+         * A thread ambiente aguarda sem_env; ao receber, calcula o vento
+         * para o passo actual e faz post(sem_env_done).
+         * Só depois postamos sem_go[i], garantindo que o filho lê o vento
+         * correcto quando começa a calcular o passo.
+         */
+        sem_post(&shm->sem_env);
+        while (sem_wait(&shm->sem_env_done) == -1) {
+            if (!g_running) break;
+        }
 
         /* --- Fase 1: autorizar todos os filhos ainda activos (US108) --- */
         for (int i = 0; i < num_flights; i++) {
@@ -1054,8 +1267,15 @@ int main(int argc, char *argv[]) {
             final_status[i] = shm->flight_status[i];
     }
 
-    /* ── US106 — Terminar threads ── */
+    /* ── US110 — Terminar thread ambiente ──
+     * sim_done já foi marcado por signal_sim_done().
+     * Fazemos um post final em sem_env para desbloquear a thread
+     * caso esteja à espera, e depois join.
+     */
     signal_sim_done();
+    sem_post(&shm->sem_env);          /* desbloquear thread ambiente */
+    pthread_join(tid_env,       NULL);
+    /* ── US106 — Terminar threads de deteção e relatório ── */
     pthread_join(tid_detection, NULL);
     pthread_join(tid_report,    NULL);
     printf("[Simulador] Threads terminadas.\n");
@@ -1071,11 +1291,13 @@ int main(int argc, char *argv[]) {
     generate_report(final_status, num_flights, final_violation_count,
                     events_copy, final_event_count, config.timestep);
 
-    /* ── US105 — Destruir semáforos e libertar shm ── */
+    /* ── US105/110 — Destruir semáforos e libertar shm ── */
     for (int i = 0; i < num_flights; i++) {
         sem_destroy(&shm->sem_go[i]);
         sem_destroy(&shm->sem_done[i]);
     }
+    sem_destroy(&shm->sem_env);
+    sem_destroy(&shm->sem_env_done);
     munmap(shm,  sizeof(ShmData));
     close(shm_fd);
     shm_unlink(SHM_NAME);
