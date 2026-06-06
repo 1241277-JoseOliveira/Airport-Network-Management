@@ -33,10 +33,16 @@ public class AddCollaboratorControllerTest {
     @Mock
     private eapli.framework.infrastructure.authz.domain.repositories.UserRepository userRepo;
 
+    @Mock
+    private eapli.exemplo.companymanagement.repositories.AirTransportCompanyRepository airTransportCompanyRepo;
+
+    @Mock
+    private eapli.exemplo.aircontrolarea.repositories.AirControlAreaRepository airControlAreaRepo;
+
     @BeforeEach
     void setUp() {
         MockitoAnnotations.openMocks(this);
-        controller = new AddCollaboratorController(authz, userSvc, repo, userRepo);
+        controller = new AddCollaboratorController(authz, userSvc, repo, userRepo, airTransportCompanyRepo, airControlAreaRepo);
     }
 
     @Test
