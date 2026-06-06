@@ -1,36 +1,38 @@
 /*
- * simulador.c — Sprint 3
+ * simulador.c — Sprint 3 (US105)
  *
  * Sprint 2 (base):
- * - Processo pai   : lê posições via pipes, detecção de violações, relatório.
- * - Processo filho : simula a física de um voo, envia FlightStatus pelo pipe.
- * - Sinais         : SIGINT → paragem ordenada; SIGUSR1 → violação de proximidade.
- * - US103          : lockstep via pipe de controlo (STEP_TOKEN).
+ * - Processo pai   : lê posições, detecção de violações, relatório.
+ * - Processo filho : simula a física de um voo.
+ * - Sinais         : SIGINT → paragem ordenada; SIGUSR1 → violação.
+ * - US103          : lockstep passo a passo.
  *
- * Sprint 3 — US106:
- * O processo pai passa a ter duas threads dedicadas:
+ * Sprint 3 — US105 (este ficheiro):
+ * Substituição dos pipes de dados por memória partilhada POSIX.
  *
- *   thread_detection  — executa check_violations() após cada ronda de leituras.
- *                       Ao detetar uma violação, regista o evento e sinaliza
- *                       a thread de relatório via pthread_cond_signal (US107).
+ *   ShmData       — struct de tamanho fixo, sem ponteiros, alocada via
+ *                   shm_open + ftruncate + mmap. Contém:
+ *                     flight_status[MAX_FLIGHTS]            — estado actual
+ *                     history[MAX_FLIGHTS][MAX_HISTORY_FIXED] — histórico
+ *                     history_counts[MAX_FLIGHTS]
+ *                     sem_go[MAX_FLIGHTS]                   — pai → filho (pshared)
+ *                     sem_done[MAX_FLIGHTS]                 — filho → pai (pshared)
+ *                     violation_count, event_count
+ *                     events[MAX_VIOLATION_EVENTS]
  *
- *   thread_report     — aguarda em pthread_cond_wait. Quando acordada, consome
- *                       o evento pendente e atualiza a lista de violações.
- *                       No final da simulação, gera o relatório em ficheiro.
+ *   execute_flight — assinatura alterada:
+ *                     execute_flight(plan, shm, idx, config)
+ *                   O filho mapeia o mesmo segmento e escreve em shm->flight_status[idx].
+ *                   Semáforos sem_go / sem_done substituem o pipe de dados
+ *                   e o sem_open nomeado do Sprint 2.
  *
- * Sincronização entre threads (US107):
- *   g_thread_mutex   — protege g_shared (dados trocados entre threads)
- *   g_cond_violation — sinaliza thread_report quando há nova violação
+ * Sprint 3 — US106/107/109 (mantidos do sprint anterior):
+ * - thread_detection  / thread_report  com mutex + cond.
+ * - g_shared (SharedThreadData) mantém ponteiros para dentro do shm.
  *
- * Correções do Sprint 2 mantidas:
- * FIX-1 [US102] violation_count sem memset (não repete pares).
- * FIX-2 [US100] Código morto g_violation no filho removido.
- * FIX-3 [US100] update_position com cos(lat) na longitude.
- * FIX-4 [US100] Leitura do update final com loop exaustivo.
- * FIX-5 [US101] Histórico de posições no processo pai.
- * FIX-6 [Integração] Combustível lido do CSV.
- *
- * Compilação: gcc -Wall -Wextra -o simulador simulador.c -lm -lpthread
+ * Compilação:
+ *   gcc -Wall -Wextra -o simulador simulador.c -lm -lpthread -lrt
+ *   (em Linux moderno -lrt pode ser omitido, mas não prejudica)
  */
 
 #include <stdio.h>
@@ -38,37 +40,45 @@
 #include <unistd.h>
 #include <sys/types.h>
 #include <sys/wait.h>
-#include <sys/select.h>
+#include <sys/mman.h>
+#include <sys/stat.h>
+#include <fcntl.h>
 #include <signal.h>
 #include <string.h>
 #include <math.h>
-#include <fcntl.h>
 #include <time.h>
 #include <strings.h>
-#include <pthread.h>   /* US106 — threads, mutex, cond */
-#include <semaphore.h> /* US108 — semaphores */
+#include <pthread.h>
+#include <semaphore.h>
 
-/* ────────────────────────────────────────────────────────── ESTRUTURAS */
+/* ═══════════════════════════════════════════════════════ CONSTANTES */
 
-#define MAX_FLIGHTS   100
-#define MAX_SEGMENTS   20
+#define MAX_FLIGHTS          100
+#define MAX_SEGMENTS          20
+#define MAX_VIOLATIONS         3
+#define MAX_VIOLATION_EVENTS 1000
 
-/* US102 */
-#define MAX_VIOLATIONS  3
-volatile sig_atomic_t terminate_flag = 0;
+/*
+ * US105 — tamanho fixo do histórico no shm.
+ * 200 passos × MAX_FLIGHTS × sizeof(FlightStatus) ≈ 200×100×80 = 1.6 MB.
+ * Aumenta para 1000 se a máquina tiver RAM suficiente.
+ */
+#define MAX_HISTORY_FIXED    200
 
-/* US103 — token enviado pelo pai para autorizar cada passo */
+/* US103 — não usado como pipe token, mas mantido para compatibilidade */
 #define STEP_TOKEN  ((char)0x01)
+
+/* Nome do segmento POSIX */
+#define SHM_NAME  "/aisafe_sim"
+
+/* ═══════════════════════════════════════════════════════ ESTRUTURAS */
 
 typedef struct {
     double timestep;
     double safety_dist;
     int    max_violations;
-    int    max_history;
+    int    max_history;    /* não usado no shm (fixo), mas mantido na CLI */
 } GlobalConfig;
-
-/* US109 — Registo de cada evento de violação para o relatório */
-#define MAX_VIOLATION_EVENTS 1000
 
 typedef struct {
     int    timestep;
@@ -79,8 +89,6 @@ typedef struct {
     double lat_b, lon_b, alt_b, tas_b;
     double dist3d_m;
 } ViolationEvent;
-
-/* ─────────────────────────────────────── ESTRUTURA PARTILHADA VIA PIPE */
 
 typedef struct {
     int    flight_id;
@@ -95,37 +103,62 @@ typedef struct {
     int    timestep_n;
 } FlightStatus;
 
-/* ── US106/107 — Dados partilhados entre thread_detection e thread_report ── */
+/* ─────────────────────────────────────── US105 — STRUCT DO SEGMENTO SHM
+ *
+ * Sem ponteiros: tudo inline com tamanho fixo.
+ * O campo 'done[i]' indica se o voo i já terminou (pai usa para parar
+ * de esperar sem_done desse slot).
+ */
+typedef struct {
+    /* Estado actual de cada voo — escrito pelo filho, lido pelo pai */
+    FlightStatus flight_status[MAX_FLIGHTS];
+
+    /* Histórico de posições — escrito pelo pai */
+    FlightStatus history[MAX_FLIGHTS][MAX_HISTORY_FIXED];
+    int          history_counts[MAX_FLIGHTS];
+
+    /* Semáforos inter-processo (pshared = 1)
+     *   sem_go[i]   : pai faz post → filho avança um passo
+     *   sem_done[i] : filho faz post → pai pode ler o novo estado
+     */
+    sem_t  sem_go  [MAX_FLIGHTS];
+    sem_t  sem_done[MAX_FLIGHTS];
+
+    /* Contadores e eventos de violação (escritos pelo pai/threads) */
+    int            violation_count;
+    int            event_count;
+    ViolationEvent events[MAX_VIOLATION_EVENTS];
+
+    /* Flags de fim por voo (pai marca 1 quando recebe phase 3 ou -2) */
+    int  flight_done[MAX_FLIGHTS];
+} ShmData;
+
+/* ─────────── US106/107 — dados partilhados entre threads do pai ─────── */
 
 typedef struct {
-    /* Ponteiros para os dados da simulação (preenchidos antes de lançar threads) */
-    FlightStatus    *current;          /* posições actuais [num_flights]        */
-    pid_t           *pids;             /* PIDs dos filhos                       */
-    int              num_flights;
-    FlightStatus   **history;          /* histórico [num_flights][max_history]  */
-    int             *history_counts;
-    GlobalConfig    *config;
+    FlightStatus  *current;          /* → shm->flight_status            */
+    pid_t         *pids;
+    int            num_flights;
+    FlightStatus (*history)[MAX_HISTORY_FIXED]; /* → shm->history       */
+    int           *history_counts;   /* → shm->history_counts           */
+    GlobalConfig  *config;
 
-    /* Eventos de violação acumulados pela thread_report */
-    ViolationEvent   events[MAX_VIOLATION_EVENTS];
-    int              event_count;
-    int              violation_count;
+    ViolationEvent *events;          /* → shm->events                   */
+    int            *event_count;     /* → shm->event_count              */
+    int            *violation_count; /* → shm->violation_count          */
 
-    /* Fila de um slot: a thread_detection deposita um evento aqui e sinaliza;
-     * a thread_report consome-o. (US107)                                       */
-    ViolationEvent   pending_event;
-    int              pending_ready;    /* 1 = há evento por consumir            */
+    /* Fila de um slot para US107 */
+    ViolationEvent  pending_event;
+    int             pending_ready;   /* -1=run detection, 1=new event, 0=idle */
 
-    /* Controlo de ciclo de vida */
-    int              sim_done;         /* 1 = simulação terminou                */
+    int             sim_done;
 } SharedThreadData;
 
-/* Globais de sincronização US106/107 */
 static pthread_mutex_t g_thread_mutex   = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t  g_cond_violation = PTHREAD_COND_INITIALIZER;
-
-/* Instância única partilhada pelas duas threads e pelo main */
 static SharedThreadData g_shared;
+
+/* ─────────────────────────────────────── PARÂMETROS DA AERONAVE */
 
 typedef struct {
     double wing_area;
@@ -140,49 +173,52 @@ typedef struct {
 } AircraftParams;
 
 typedef struct {
-    char   type[32];      /* "Climb", "Cruise", "Descend" */
-    double lat_init;
-    double lon_init;
-    double alt_init;
-    double speed;         /* IAS (knots) */
-    double lat_target;
-    double lon_target;
-    double alt_target;
+    char   type[32];
+    double lat_init, lon_init, alt_init;
+    double speed;
+    double lat_target, lon_target, alt_target;
 } FlightSegment;
 
 typedef struct {
     int            flight_id;
-    double         initial_fuel; /* FIX-6: Combustível inicial lido do CSV */
+    double         initial_fuel;
     AircraftParams aircraft_params;
     int            num_segments;
     FlightSegment  segments[MAX_SEGMENTS];
 } FlightPlan;
 
-/* ────────────────────────────────────────────────── CONSTANTES FÍSICAS */
+/* ═══════════════════════════════════════════════════ CONSTANTES FÍSICAS */
 
-/* ISA */
-#define T0          288.2     /* K   */
-#define LAMBDA      -0.0065   /* K/m */
-#define RHO0          1.2250  /* kg/m³ */
-#define P0        101325.0    /* Pa  */
-#define R_GAS       287.0     /* J/(kg·K) */
+#define T0          288.2
+#define LAMBDA      -0.0065
+#define RHO0          1.2250
+#define P0        101325.0
+#define R_GAS       287.0
 #define GAMMA         1.4
-#define G             9.81    /* m/s² */
-#define KNOT          0.51444 /* m/s por nó */
-
+#define G             9.81
+#define KNOT          0.51444
 #define CD0             0.02
-#define THRUST_V_REF    0.9   /* Mach */
+#define THRUST_V_REF    0.9
 #define TROPOPAUSE   11000.0
 
-/* ──────────────────────────────────────────────────────────── SINAIS */
+/* ═══════════════════════════════════════════════════════════ SINAIS */
 
-volatile sig_atomic_t g_running  = 1;
-volatile sig_atomic_t g_violation = 0;
+volatile sig_atomic_t g_running      = 1;
+volatile sig_atomic_t g_violation    = 0;
+volatile sig_atomic_t terminate_flag = 0;
 
-static void handle_sigint(int sig)  { (void)sig; g_running = 0; }
-static void handle_sigusr1(int sig) { (void)sig; g_violation = 1; }
+/* shm global acessível no handler de SIGINT do pai */
+static ShmData *g_shm     = NULL;
+static int      g_shm_fd  = -1;
 
-/* Handlers específicos do filho */
+static void handle_sigint_parent(int sig) {
+    (void)sig;
+    g_running = 0;
+    /* cleanup mínimo no handler — shm_unlink no main depois de waitpid */
+}
+
+static void handle_sigusr1(int sig)  { (void)sig; g_violation = 1; }
+
 static void handle_violation_child(int sig) {
     (void)sig;
     const char msg[] =
@@ -199,7 +235,9 @@ static void handle_termination_child(int sig) {
     terminate_flag = 1;
 }
 
-/* ───────────────────────────────────────────── PARSING DO FICHEIRO CSV */
+static void handle_sigint_child(int sig) { (void)sig; g_running = 0; }
+
+/* ═══════════════════════════════════════════════════ PARSING CSV */
 
 static int load_flights_from_csv(const char *filepath,
                                   FlightPlan *plans, int *num_flights) {
@@ -227,18 +265,16 @@ static int load_flights_from_csv(const char *filepath,
         };
 
         int parsed = sscanf(line,
-                   "%d,%31[^,],%lf,%lf,%lf,%lf,%lf,%lf,%lf,%lf,%lf,%lf,%lf,%lf,%lf,%d,%lf,%lf,%lf",
-                   &flight_id, type,
-                   &lat_init, &lon_init, &alt_init,
-                   &speed,
-                   &lat_target, &lon_target, &alt_target, &fuel_planeado,
-                   &ap.wing_area, &ap.aspect_ratio, &ap.oswald_e,
-                   &ap.empty_weight, &ap.payload, &ap.num_engines,
-                   &ap.tsfc, &ap.thrust_v0, &ap.thrust_vmax);
+               "%d,%31[^,],%lf,%lf,%lf,%lf,%lf,%lf,%lf,%lf,%lf,%lf,%lf,%lf,%lf,%d,%lf,%lf,%lf",
+               &flight_id, type,
+               &lat_init, &lon_init, &alt_init,
+               &speed,
+               &lat_target, &lon_target, &alt_target, &fuel_planeado,
+               &ap.wing_area, &ap.aspect_ratio, &ap.oswald_e,
+               &ap.empty_weight, &ap.payload, &ap.num_engines,
+               &ap.tsfc, &ap.thrust_v0, &ap.thrust_vmax);
 
-        /* FIX-6: O sscanf agora lê o combustível como o 10º parâmetro */
-        if (parsed < 10)
-            continue;
+        if (parsed < 10) continue;
 
         int plan_idx = -1;
         for (int i = 0; i < *num_flights; i++) {
@@ -246,20 +282,17 @@ static int load_flights_from_csv(const char *filepath,
         }
         if (plan_idx == -1) {
             if (*num_flights >= MAX_FLIGHTS) {
-                fprintf(stderr,
-                        "Aviso: Limite máximo de %d voos atingido.\n",
-                        MAX_FLIGHTS);
+                fprintf(stderr, "Aviso: Limite máximo de %d voos atingido.\n", MAX_FLIGHTS);
                 break;
             }
             plan_idx = *num_flights;
-            plans[plan_idx].flight_id   = flight_id;
+            plans[plan_idx].flight_id    = flight_id;
             plans[plan_idx].num_segments = 0;
             (*num_flights)++;
         }
 
-        /* FIX-6: Guarda o combustível e config física na primeira fase */
         if (plans[plan_idx].num_segments == 0) {
-            plans[plan_idx].initial_fuel = fuel_planeado;
+            plans[plan_idx].initial_fuel    = fuel_planeado;
             plans[plan_idx].aircraft_params = ap;
         }
 
@@ -283,7 +316,7 @@ static int load_flights_from_csv(const char *filepath,
     return 0;
 }
 
-/* ──────────────────────────────────────── FUNÇÕES FÍSICAS (ISA + voo) */
+/* ═══════════════════════════════════════════════════════ FÍSICA */
 
 static double isa_temperature(double alt_m) {
     return (alt_m >= TROPOPAUSE) ? 216.7 : T0 + LAMBDA * alt_m;
@@ -291,12 +324,12 @@ static double isa_temperature(double alt_m) {
 
 static double isa_density(double alt_m) {
     if (alt_m < TROPOPAUSE) {
-        double T   = isa_temperature(alt_m);
+        double T       = isa_temperature(alt_m);
         double exp_val = G / (-LAMBDA * R_GAS) - 1.0;
         return RHO0 * pow(T / T0, exp_val);
     }
-    double T_trop  = isa_temperature(TROPOPAUSE);
-    double exp_val = G / (-LAMBDA * R_GAS) - 1.0;
+    double T_trop   = isa_temperature(TROPOPAUSE);
+    double exp_val  = G / (-LAMBDA * R_GAS) - 1.0;
     double rho_trop = RHO0 * pow(T_trop / T0, exp_val);
     return rho_trop * exp(-G * (alt_m - TROPOPAUSE) / (R_GAS * 216.7));
 }
@@ -324,11 +357,6 @@ static double fuel_flow_kgs(double thrust_n, AircraftParams *ap) {
     return ap->tsfc * thrust_n;
 }
 
-/*
- * FIX-3 — update_position corrigida:
- * A versão original não aplicava cos(lat) à componente longitudinal,
- * causando erro geodésico crescente. Corrigido.
- */
 static void update_position(double *lat, double *lon,
                              double dest_lat, double dest_lon,
                              double dist_m) {
@@ -339,32 +367,36 @@ static void update_position(double *lat, double *lon,
     double d_rad   = dist_m / R;
 
     *lat += (d_rad * cos(bearing)) * (180.0 / M_PI);
-    /* FIX-3: divisão por cos(lat) para corrigir componente longitudinal */
     double cos_lat = cos((*lat) * M_PI / 180.0);
     if (fabs(cos_lat) > 1e-9)
         *lon += (d_rad * sin(bearing)) * (180.0 / M_PI) / cos_lat;
 }
 
-/* ──────────────────────────────── PROCESSO FILHO — executa um voo
+/* ═══════════════════════════════════════════════════ PROCESSO FILHO
  *
- * US108: o filho recebe um semáforo (sem_start).
- * Antes de calcular cada passo, faz sem_wait(sem_start) — bloqueante.
- * O pai só faz sem_post() quando estiver pronto para receber o próximo passo.
- * Assim a progressão é estritamente sincronizada passo a passo.
+ * US105 — nova assinatura: recebe ShmData *shm e int idx.
+ * Não usa pipe de dados nem sem_open nomeado.
+ *
+ * Protocolo:
+ *   1. sem_wait(&shm->sem_go[idx])   — aguardar autorização do pai
+ *   2. calcular passo de física
+ *   3. shm->flight_status[idx] = s  — escrever resultado
+ *   4. sem_post(&shm->sem_done[idx]) — notificar pai que escreveu
  */
-static void execute_flight(FlightPlan *plan, int write_fd, sem_t *sem_start, GlobalConfig *config) {
-    /* --- Configurar sinais do filho --- */
+static void execute_flight(FlightPlan *plan, ShmData *shm, int idx,
+                            GlobalConfig *config) {
+    /* --- Sinais do filho --- */
     struct sigaction sa_int, sa_usr1, sa_term;
     memset(&sa_int,  0, sizeof(sa_int));
     memset(&sa_usr1, 0, sizeof(sa_usr1));
     memset(&sa_term, 0, sizeof(sa_term));
 
-    sa_int.sa_handler  = handle_sigint;
+    sa_int.sa_handler  = handle_sigint_child;
     sa_int.sa_flags    = SA_RESTART;
 
     sa_usr1.sa_handler = handle_violation_child;
     sa_usr1.sa_flags   = SA_RESTART;
-    sigfillset(&sa_usr1.sa_mask); /* bloqueia todos durante SIGUSR1 */
+    sigfillset(&sa_usr1.sa_mask);
 
     sa_term.sa_handler = handle_termination_child;
     sa_term.sa_flags   = 0;
@@ -380,45 +412,37 @@ static void execute_flight(FlightPlan *plan, int write_fd, sem_t *sem_start, Glo
     s.flight_id = plan->flight_id;
     s.phase     = 0;
 
-    if (plan->num_segments > 0) {
-        s.latitude   = plan->segments[0].lat_init;
-        s.longitude  = plan->segments[0].lon_init;
-        s.altitude_m = plan->segments[0].alt_init;
-        s.ias_knots  = plan->segments[0].speed;
-    } else {
+    if (plan->num_segments == 0) {
         const char msg[] = "\n[VOO] Erro: Plano de voo sem segmentos.\n";
         write(STDOUT_FILENO, msg, sizeof(msg) - 1);
         s.phase = -2;
-        write(write_fd, &s, sizeof(FlightStatus));
-        close(write_fd);
+        shm->flight_status[idx] = s;
+        sem_post(&shm->sem_done[idx]);
         exit(EXIT_FAILURE);
     }
+
+    s.latitude          = plan->segments[0].lat_init;
+    s.longitude         = plan->segments[0].lon_init;
+    s.altitude_m        = plan->segments[0].alt_init;
+    s.ias_knots         = plan->segments[0].speed;
     s.tas_ms            = ias_to_tas(s.ias_knots, s.altitude_m);
-
-    /* FIX-6: Usar o combustível proveniente do ficheiro CSV */
     s.remaining_fuel_kg = plan->initial_fuel;
-
     s.distance_m        = 0.0;
     s.timestep_n        = 0;
 
     int current_seg_idx = 0;
-    AircraftParams *ap = &plan->aircraft_params;
+    AircraftParams *ap  = &plan->aircraft_params;
 
-    /* ─── LOOP PRINCIPAL ─────────────────────────────────────────── */
+    /* ─── LOOP PRINCIPAL ──────────────────────────────────────────── */
     while (g_running && !terminate_flag &&
            s.remaining_fuel_kg > 0.0 &&
            current_seg_idx < plan->num_segments) {
 
-        /*
-         * US108 — aguardar semáforo de autorização do pai antes de avançar.
-         * FIX-2 — código morto (g_violation no filho) eliminado aqui.
-         */
-        while (sem_wait(sem_start) == -1) {
+        /* US108 — aguardar autorização do pai (sem_go, pshared) */
+        while (sem_wait(&shm->sem_go[idx]) == -1) {
             if (terminate_flag || !g_running) break;
         }
-        if (terminate_flag || !g_running) {
-            break;
-        }
+        if (terminate_flag || !g_running) break;
 
         FlightSegment *seg = &plan->segments[current_seg_idx];
 
@@ -514,22 +538,21 @@ static void execute_flight(FlightPlan *plan, int write_fd, sem_t *sem_start, Glo
         if (s.remaining_fuel_kg < 0.0) s.remaining_fuel_kg = 0.0;
         s.timestep_n++;
 
-        /*
-         * FIX-4 — O filho escreve o FlightStatus de imediato (sem sleep).
-         * A sincronização agora é feita pelo token no início do próximo ciclo,
-         * não por sleep(1) (que era não-determinista).
-         */
-        ssize_t written = write(write_fd, &s, sizeof(FlightStatus));
-        if (written < 0) { perror("Filho: erro ao escrever no pipe"); break; }
+        /* US105 — escrever no shm e notificar pai */
+        shm->flight_status[idx] = s;
+        sem_post(&shm->sem_done[idx]);
     }
 
     /* Update final */
     s.phase = terminate_flag ? -2 : 3;
-    write(write_fd, &s, sizeof(FlightStatus));
-    close(write_fd);
+    shm->flight_status[idx] = s;
+    sem_post(&shm->sem_done[idx]);
+
+    /* Filho limpa o seu mapeamento (não faz shm_unlink — é o pai que faz) */
+    munmap(shm, sizeof(ShmData));
 }
 
-/* ────────────────────────────────────── DETECÇÃO DE VIOLAÇÕES */
+/* ═══════════════════════════════════════════════ DETECÇÃO DE VIOLAÇÕES */
 
 static double haversine_m(double lat1, double lon1,
                            double lat2, double lon2) {
@@ -542,18 +565,13 @@ static double haversine_m(double lat1, double lon1,
     return 2.0 * R * asin(sqrt(a));
 }
 
-/*
- * FIX-1 [US102] — check_violations modificado:
- * O memset() foi removido para garantir que a matriz de colisões mantém
- * a memória das violações passadas ao longo de toda a simulação, impedindo
- * que múltiplos relatórios sejam gerados para o mesmo par no mesmo instante.
- */
 static void check_violations(FlightStatus *statuses, pid_t *pids, int n,
                               int *violation_count,
-                              FlightStatus **history, int *history_counts,
-                              GlobalConfig *config,ViolationEvent *events, int *event_count) {
-    /* Matriz de pares já notificados */
-    static int already_violated[MAX_FLIGHTS][MAX_FLIGHTS] = {0};
+                              FlightStatus history[][MAX_HISTORY_FIXED],
+                              int *history_counts,
+                              GlobalConfig *config,
+                              ViolationEvent *events, int *event_count) {
+    static int already_violated[MAX_FLIGHTS][MAX_FLIGHTS]    = {0};
     static int already_warned_future[MAX_FLIGHTS][MAX_FLIGHTS] = {0};
 
     for (int i = 0; i < n; i++) {
@@ -561,29 +579,29 @@ static void check_violations(FlightStatus *statuses, pid_t *pids, int n,
         for (int j = i + 1; j < n; j++) {
             if (statuses[j].phase >= 3 || statuses[j].phase < 0) continue;
 
-            /* BUG-1 [US101] — Antecipação de proximidade futura */
+            /* Antecipação de proximidade futura (US101) */
             if (history_counts[i] >= 2 && history_counts[j] >= 2) {
                 int c_i = history_counts[i];
                 int c_j = history_counts[j];
 
-                double lat_diff_i = statuses[i].latitude - history[i][c_i - 2].latitude;
+                double lat_diff_i = statuses[i].latitude  - history[i][c_i - 2].latitude;
                 double lon_diff_i = statuses[i].longitude - history[i][c_i - 2].longitude;
                 double alt_diff_i = statuses[i].altitude_m - history[i][c_i - 2].altitude_m;
 
-                double lat_diff_j = statuses[j].latitude - history[j][c_j - 2].latitude;
+                double lat_diff_j = statuses[j].latitude  - history[j][c_j - 2].latitude;
                 double lon_diff_j = statuses[j].longitude - history[j][c_j - 2].longitude;
                 double alt_diff_j = statuses[j].altitude_m - history[j][c_j - 2].altitude_m;
 
-                double fut_lat_i = statuses[i].latitude + lat_diff_i * 3.0;
+                double fut_lat_i = statuses[i].latitude  + lat_diff_i * 3.0;
                 double fut_lon_i = statuses[i].longitude + lon_diff_i * 3.0;
                 double fut_alt_i = statuses[i].altitude_m + alt_diff_i * 3.0;
 
-                double fut_lat_j = statuses[j].latitude + lat_diff_j * 3.0;
+                double fut_lat_j = statuses[j].latitude  + lat_diff_j * 3.0;
                 double fut_lon_j = statuses[j].longitude + lon_diff_j * 3.0;
                 double fut_alt_j = statuses[j].altitude_m + alt_diff_j * 3.0;
 
-                double hdist_fut = haversine_m(fut_lat_i, fut_lon_i, fut_lat_j, fut_lon_j);
-                double vdist_fut = fabs(fut_alt_i - fut_alt_j);
+                double hdist_fut  = haversine_m(fut_lat_i, fut_lon_i, fut_lat_j, fut_lon_j);
+                double vdist_fut  = fabs(fut_alt_i - fut_alt_j);
                 double dist3d_fut = sqrt(hdist_fut*hdist_fut + vdist_fut*vdist_fut);
 
                 if (dist3d_fut < config->safety_dist && !already_warned_future[i][j]) {
@@ -594,14 +612,11 @@ static void check_violations(FlightStatus *statuses, pid_t *pids, int n,
                 }
             }
 
-            if (already_violated[i][j]) continue; /* par já tratado */
+            if (already_violated[i][j]) continue;
 
-            double hdist  = haversine_m(statuses[i].latitude,
-                                        statuses[i].longitude,
-                                        statuses[j].latitude,
-                                        statuses[j].longitude);
-            double vdist  = fabs(statuses[i].altitude_m -
-                                 statuses[j].altitude_m);
+            double hdist  = haversine_m(statuses[i].latitude,  statuses[i].longitude,
+                                        statuses[j].latitude,  statuses[j].longitude);
+            double vdist  = fabs(statuses[i].altitude_m - statuses[j].altitude_m);
             double dist3d = sqrt(hdist*hdist + vdist*vdist);
 
             if (dist3d < config->safety_dist) {
@@ -614,32 +629,44 @@ static void check_violations(FlightStatus *statuses, pid_t *pids, int n,
                 fflush(stdout);
                 kill(pids[i], SIGUSR1);
                 kill(pids[j], SIGUSR1);
-                 if (*event_count < MAX_VIOLATION_EVENTS) {
-                                    ViolationEvent *ev = &events[*event_count];
-                                    ev->timestep    = statuses[i].timestep_n;
-                                    ev ->timestamp_s = statuses[i].timestep_n * config->timestep;
-                                    ev->flight_id_a = statuses[i].flight_id;
-                                    ev->flight_id_b = statuses[j].flight_id;
-                                    ev->lat_a = statuses[i].latitude;
-                                    ev->lon_a = statuses[i].longitude;
-                                    ev->alt_a = statuses[i].altitude_m;
-                                    ev->tas_a = statuses[i].tas_ms;
-                                    ev->lat_b = statuses[j].latitude;
-                                    ev->lon_b = statuses[j].longitude;
-                                    ev->alt_b = statuses[j].altitude_m;
-                                    ev->tas_b = statuses[j].tas_ms;
-                                    ev->dist3d_m = dist3d;
-                                    (*event_count)++;
-                                }
+
+                if (*event_count < MAX_VIOLATION_EVENTS) {
+                    ViolationEvent *ev = &events[*event_count];
+                    ev->timestep    = statuses[i].timestep_n;
+                    ev->timestamp_s = statuses[i].timestep_n * config->timestep;
+                    ev->flight_id_a = statuses[i].flight_id;
+                    ev->flight_id_b = statuses[j].flight_id;
+                    ev->lat_a       = statuses[i].latitude;
+                    ev->lon_a       = statuses[i].longitude;
+                    ev->alt_a       = statuses[i].altitude_m;
+                    ev->tas_a       = statuses[i].tas_ms;
+                    ev->lat_b       = statuses[j].latitude;
+                    ev->lon_b       = statuses[j].longitude;
+                    ev->alt_b       = statuses[j].altitude_m;
+                    ev->tas_b       = statuses[j].tas_ms;
+                    ev->dist3d_m    = dist3d;
+                    (*event_count)++;
+
+                    /* US107 — notificar thread_report via pending_event */
+                    pthread_mutex_lock(&g_thread_mutex);
+                    g_shared.pending_event = *ev;
+                    g_shared.pending_ready = 1;
+                    pthread_cond_broadcast(&g_cond_violation);
+                    /* Aguardar que thread_report consuma */
+                    while (g_shared.pending_ready == 1)
+                        pthread_cond_wait(&g_cond_violation, &g_thread_mutex);
+                    pthread_mutex_unlock(&g_thread_mutex);
+                }
             }
         }
     }
 }
 
-/* ────────────────────────────────────────────────────── RELATÓRIO */
+/* ═══════════════════════════════════════════════════════ RELATÓRIO */
 
 static void generate_report(FlightStatus *final_status, int n,
-                             int violation_count, ViolationEvent *events, int event_count, double timestep) {
+                             int violation_count, ViolationEvent *events,
+                             int event_count, double timestep) {
     const char *fname = "simulation_report.txt";
     FILE *f = fopen(fname, "w");
     if (!f) { perror("Erro ao criar relatório"); return; }
@@ -658,9 +685,8 @@ static void generate_report(FlightStatus *final_status, int n,
             (final_status[i].phase == 3) ? "CONCLUÍDO" : "ABORTADO";
         if (final_status[i].phase != 3) all_ok = 0;
         fprintf(f, " Voo %d | Estado: %-10s | Combustível restante: %.1f kg\n",
-                final_status[i].flight_id, estado,
-                final_status[i].remaining_fuel_kg);
-        fprintf(f, "        | Tempo simulado: %.0f s (%.1f min)\n",   /* LINHA NOVA */
+                final_status[i].flight_id, estado, final_status[i].remaining_fuel_kg);
+        fprintf(f, "        | Tempo simulado: %.0f s (%.1f min)\n",
                 final_status[i].timestep_n * timestep,
                 final_status[i].timestep_n * timestep / 60.0);
         fprintf(f, "        | Posição final: (%.4f°, %.4f°) | Alt: %.0f m\n",
@@ -671,21 +697,22 @@ static void generate_report(FlightStatus *final_status, int n,
                 final_status[i].distance_m / 1000.0);
     }
     fprintf(f, "----------------------------------------------------------\n");
-     /* US109 — detalhe de cada evento de violação */
-        if (event_count > 0) {
-            fprintf(f, "----------------------------------------------------------\n");
-            fprintf(f, " EVENTOS DE VIOLAÇÃO DE SEGURANÇA\n");
-            fprintf(f, "----------------------------------------------------------\n");
-            for (int i = 0; i < event_count; i++) {
-                ViolationEvent *ev = &events[i];
-                fprintf(f, " [%d] T+%.0fs (passo %d) | Voos %d e %d | Dist: %.0f m\n",
-                        i + 1, ev->timestamp_s, ev->timestep, ev->flight_id_a, ev->flight_id_b, ev->dist3d_m);
-                fprintf(f, "      Voo %d | Pos: (%.4f°, %.4f°) | Alt: %.0f m | Vel: %.1f m/s\n",
-                        ev->flight_id_a, ev->lat_a, ev->lon_a, ev->alt_a, ev->tas_a);
-                fprintf(f, "      Voo %d | Pos: (%.4f°, %.4f°) | Alt: %.0f m | Vel: %.1f m/s\n",
-                        ev->flight_id_b, ev->lat_b, ev->lon_b, ev->alt_b, ev->tas_b);
-            }
+
+    if (event_count > 0) {
+        fprintf(f, "----------------------------------------------------------\n");
+        fprintf(f, " EVENTOS DE VIOLAÇÃO DE SEGURANÇA\n");
+        fprintf(f, "----------------------------------------------------------\n");
+        for (int i = 0; i < event_count; i++) {
+            ViolationEvent *ev = &events[i];
+            fprintf(f, " [%d] T+%.0fs (passo %d) | Voos %d e %d | Dist: %.0f m\n",
+                    i + 1, ev->timestamp_s, ev->timestep,
+                    ev->flight_id_a, ev->flight_id_b, ev->dist3d_m);
+            fprintf(f, "      Voo %d | Pos: (%.4f°, %.4f°) | Alt: %.0f m | Vel: %.1f m/s\n",
+                    ev->flight_id_a, ev->lat_a, ev->lon_a, ev->alt_a, ev->tas_a);
+            fprintf(f, "      Voo %d | Pos: (%.4f°, %.4f°) | Alt: %.0f m | Vel: %.1f m/s\n",
+                    ev->flight_id_b, ev->lat_b, ev->lon_b, ev->alt_b, ev->tas_b);
         }
+    }
     fprintf(f, " Resultado: %s\n",
             (all_ok && violation_count == 0) ? "APROVADO"
           : (all_ok)                         ? "APROVADO COM AVISOS"
@@ -695,25 +722,12 @@ static void generate_report(FlightStatus *final_status, int n,
     printf("\n[Simulador] Relatório guardado em '%s'\n", fname);
 }
 
-/* ──────────────────────────────────── US106 — THREAD DE DETEÇÃO
- *
- * Corre no processo pai. É acordada pelo main após cada ronda de leituras
- * dos pipes (via g_cond_violation com pending_ready=-1 como trigger especial,
- * ou simplesmente pelo main chamar check_violations_thread()).
- *
- * Abordagem: a thread fica num loop bloqueado em cond_wait; o main sinaliza-a
- * após cada passo de leituras, ela executa check_violations() com os dados
- * em g_shared, e volta a dormir.
- *
- * Quando deteta uma violação nova, regista-a em g_shared.pending_event e
- * faz pthread_cond_signal para acordar a thread_report (US107).
- */
+/* ═══════════════════════════════ US106 — THREAD DE DETEÇÃO */
+
 static void *thread_detection_fn(void *arg) {
     (void)arg;
-
     pthread_mutex_lock(&g_thread_mutex);
     while (1) {
-        /* Aguardar sinalização do main (novo passo lido) ou fim de simulação */
         while (!g_shared.pending_ready && !g_shared.sim_done)
             pthread_cond_wait(&g_cond_violation, &g_thread_mutex);
 
@@ -722,59 +736,44 @@ static void *thread_detection_fn(void *arg) {
             break;
         }
 
-        /* pending_ready == -1 significa "novo passo: executar deteção" */
         if (g_shared.pending_ready == -1) {
             g_shared.pending_ready = 0;
             pthread_mutex_unlock(&g_thread_mutex);
 
-            /* check_violations() usa os dados de g_shared sem precisar de lock
-             * extra porque o main está bloqueado à espera que esta thread
-             * termine o passo (ver flag g_detection_done no main).           */
             check_violations(g_shared.current,
                              g_shared.pids,
                              g_shared.num_flights,
-                             &g_shared.violation_count,
+                             g_shared.violation_count,
                              g_shared.history,
                              g_shared.history_counts,
                              g_shared.config,
                              g_shared.events,
-                             &g_shared.event_count);
+                             g_shared.event_count);
 
             pthread_mutex_lock(&g_thread_mutex);
-            /* Sinalizar main que a deteção terminou */
             g_shared.pending_ready = 0;
             pthread_cond_broadcast(&g_cond_violation);
         } else {
-            /* pending_ready == 1: há evento para a thread_report consumir —
-             * não é nosso trabalho, voltar a dormir.                         */
             pthread_cond_wait(&g_cond_violation, &g_thread_mutex);
         }
     }
     return NULL;
 }
 
-/* ──────────────────────────────────── US106/107 — THREAD DE RELATÓRIO
- *
- * Aguarda em pthread_cond_wait. Quando thread_detection deposita um evento
- * (pending_ready == 1), acorda, regista e volta a dormir.
- * Quando sim_done == 1 e não há eventos pendentes, termina e gera o relatório.
- */
+/* ═══════════════════════════════ US106/107 — THREAD DE RELATÓRIO */
+
 static void *thread_report_fn(void *arg) {
     (void)arg;
-
     pthread_mutex_lock(&g_thread_mutex);
     while (1) {
-        /* Aguardar evento de violação ou fim de simulação */
         while (!g_shared.pending_ready && !g_shared.sim_done)
             pthread_cond_wait(&g_cond_violation, &g_thread_mutex);
 
         if (g_shared.pending_ready == 1) {
-            /* Consumir o evento pendente */
             ViolationEvent ev = g_shared.pending_event;
             g_shared.pending_ready = 0;
             pthread_mutex_unlock(&g_thread_mutex);
 
-            /* Log imediato em stdout (async-signal-safe não é requisito aqui) */
             printf("[THREAD RELATÓRIO] Violação registada: Voos %d e %d "
                    "a T+%.0fs (dist=%.0fm)\n",
                    ev.flight_id_a, ev.flight_id_b,
@@ -782,9 +781,7 @@ static void *thread_report_fn(void *arg) {
             fflush(stdout);
 
             pthread_mutex_lock(&g_thread_mutex);
-            /* Sinalizar que consumimos, para desbloquear eventual waiter */
             pthread_cond_broadcast(&g_cond_violation);
-
         } else if (g_shared.sim_done) {
             pthread_mutex_unlock(&g_thread_mutex);
             break;
@@ -795,21 +792,11 @@ static void *thread_report_fn(void *arg) {
     return NULL;
 }
 
-/* ── US106 — helpers chamados pelo main para coordenar com as threads ──
- *
- * trigger_detection(): assinala à thread_detection que há um novo passo
- *                      de dados pronto para verificar, e bloqueia até ela
- *                      terminar (garantindo que check_violations corre antes
- *                      do main avançar para o próximo passo — lockstep).
- *
- * signal_sim_done():   marca o fim da simulação e acorda ambas as threads
- *                      para que possam terminar o seu loop.
- */
+/* Helpers para coordenar o main com as threads */
 static void trigger_detection(void) {
     pthread_mutex_lock(&g_thread_mutex);
-    g_shared.pending_ready = -1;          /* -1 = "executa deteção"  */
+    g_shared.pending_ready = -1;
     pthread_cond_broadcast(&g_cond_violation);
-    /* Aguardar que a thread_detection conclua este passo */
     while (g_shared.pending_ready != 0)
         pthread_cond_wait(&g_cond_violation, &g_thread_mutex);
     pthread_mutex_unlock(&g_thread_mutex);
@@ -822,35 +809,29 @@ static void signal_sim_done(void) {
     pthread_mutex_unlock(&g_thread_mutex);
 }
 
-/* ─────────────────────────────────────────── PROCESSO PAI — main() */
+/* ═══════════════════════════════════════════════════════════ MAIN */
 
 int main(int argc, char *argv[]) {
-    GlobalConfig config = {60.0, 500.0, 3, 1000};
+    GlobalConfig config = {60.0, 500.0, 3, MAX_HISTORY_FIXED};
     const char *csv_file = NULL;
 
     for (int i = 1; i < argc; i++) {
-        if (strcmp(argv[i], "--timestep") == 0 && i + 1 < argc) {
-            config.timestep = atof(argv[++i]);
-        } else if (strcmp(argv[i], "--safety-dist") == 0 && i + 1 < argc) {
-            config.safety_dist = atof(argv[++i]);
-        } else if (strcmp(argv[i], "--max-violations") == 0 && i + 1 < argc) {
-            config.max_violations = atoi(argv[++i]);
-        } else if (strcmp(argv[i], "--max-history") == 0 && i + 1 < argc) {
-            config.max_history = atoi(argv[++i]);
-        } else if (csv_file == NULL) {
-            csv_file = argv[i];
-        }
+        if      (strcmp(argv[i], "--timestep")      == 0 && i + 1 < argc) config.timestep       = atof(argv[++i]);
+        else if (strcmp(argv[i], "--safety-dist")   == 0 && i + 1 < argc) config.safety_dist    = atof(argv[++i]);
+        else if (strcmp(argv[i], "--max-violations")== 0 && i + 1 < argc) config.max_violations = atoi(argv[++i]);
+        else if (strcmp(argv[i], "--max-history")   == 0 && i + 1 < argc) config.max_history    = atoi(argv[++i]);
+        else if (csv_file == NULL) csv_file = argv[i];
     }
 
     if (csv_file == NULL) {
         fprintf(stderr,
-                "Erro: Caminho do ficheiro de voos (CSV) não fornecido.\n"
-                "Uso: %s [opções] <caminho_do_ficheiro.csv>\n"
-                "Opções:\n"
-                "  --timestep <segundos>        (default: 60)\n"
-                "  --safety-dist <metros>       (default: 500)\n"
-                "  --max-violations <n>         (default: 3)\n"
-                "  --max-history <steps>        (default: 1000)\n", argv[0]);
+                "Erro: Caminho do ficheiro CSV não fornecido.\n"
+                "Uso: %s [opções] <ficheiro.csv>\n"
+                "  --timestep <s>         (default: 60)\n"
+                "  --safety-dist <m>      (default: 500)\n"
+                "  --max-violations <n>   (default: 3)\n"
+                "  --max-history <steps>  (ignorado; fixo em %d)\n",
+                argv[0], MAX_HISTORY_FIXED);
         exit(EXIT_FAILURE);
     }
 
@@ -859,59 +840,75 @@ int main(int argc, char *argv[]) {
 
     if (load_flights_from_csv(csv_file, plans, &num_flights) < 0)
         exit(EXIT_FAILURE);
-
     if (num_flights == 0) {
-        fprintf(stderr,
-                "Erro: Nenhum plano de voo válido carregado de '%s'.\n",
-                csv_file);
+        fprintf(stderr, "Erro: Nenhum plano de voo válido em '%s'.\n", csv_file);
         exit(EXIT_FAILURE);
     }
+
+    /* ── US105 — Criar/mapear o segmento de memória partilhada ───── */
+    shm_unlink(SHM_NAME);   /* limpar eventual lixo de execução anterior */
+
+    int shm_fd = shm_open(SHM_NAME, O_CREAT | O_RDWR, 0666);
+    if (shm_fd < 0) { perror("shm_open"); exit(EXIT_FAILURE); }
+
+    if (ftruncate(shm_fd, sizeof(ShmData)) < 0) {
+        perror("ftruncate"); exit(EXIT_FAILURE);
+    }
+
+    ShmData *shm = mmap(NULL, sizeof(ShmData),
+                        PROT_READ | PROT_WRITE, MAP_SHARED, shm_fd, 0);
+    if (shm == MAP_FAILED) { perror("mmap"); exit(EXIT_FAILURE); }
+
+    /* Guardar globais para cleanup em SIGINT */
+    g_shm    = shm;
+    g_shm_fd = shm_fd;
+
+    /* Zerar e inicializar semáforos pshared (pshared=1 → visíveis entre processos) */
+    memset(shm, 0, sizeof(ShmData));
+    for (int i = 0; i < num_flights; i++) {
+        if (sem_init(&shm->sem_go[i],   1, 0) < 0) { perror("sem_init go");   exit(EXIT_FAILURE); }
+        if (sem_init(&shm->sem_done[i], 1, 0) < 0) { perror("sem_init done"); exit(EXIT_FAILURE); }
+    }
+
+    printf("[US105] Segmento SHM '%s' alocado (%.1f MB)\n",
+           SHM_NAME, (double)sizeof(ShmData) / (1024*1024));
 
     /* Registar sinais do pai */
     struct sigaction sa_int, sa_usr1;
     memset(&sa_int,  0, sizeof(sa_int));
     memset(&sa_usr1, 0, sizeof(sa_usr1));
-    sa_int.sa_handler  = handle_sigint;
+    sa_int.sa_handler  = handle_sigint_parent;
     sa_usr1.sa_handler = handle_sigusr1;
     sa_int.sa_flags    = SA_RESTART;
     sa_usr1.sa_flags   = SA_RESTART;
     sigaction(SIGINT,  &sa_int,  NULL);
     sigaction(SIGUSR1, &sa_usr1, NULL);
-    signal(SIGPIPE, SIG_IGN); /* Ignorar SIGPIPE para evitar crashes se um filho morrer */
+    signal(SIGPIPE, SIG_IGN);
 
-    int   fd_data[MAX_FLIGHTS][2];
-    sem_t *sem_sync[MAX_FLIGHTS];
-    char   sem_names[MAX_FLIGHTS][64];
-    pid_t pids   [MAX_FLIGHTS];
-
-    /* ── US106 — Alocar estruturas de estado antes de lançar as threads ── */
-    FlightStatus current_arr[MAX_FLIGHTS];
+    pid_t pids[MAX_FLIGHTS];
     FlightStatus final_status[MAX_FLIGHTS];
-    memset(current_arr,   0, sizeof(current_arr));
-    memset(final_status,  0, sizeof(final_status));
+    memset(final_status, 0, sizeof(final_status));
+
     for (int i = 0; i < num_flights; i++) {
-        current_arr[i].flight_id      = plans[i].flight_id;
-        current_arr[i].phase          = -1;
-        final_status[i].flight_id     = plans[i].flight_id;
-        final_status[i].phase         = -1;
+        shm->flight_status[i].flight_id = plans[i].flight_id;
+        shm->flight_status[i].phase     = -1;
+        final_status[i].flight_id       = plans[i].flight_id;
+        final_status[i].phase           = -1;
     }
 
-    FlightStatus **history = malloc(MAX_FLIGHTS * sizeof(FlightStatus *));
-    for (int i = 0; i < MAX_FLIGHTS; i++)
-        history[i] = malloc(config.max_history * sizeof(FlightStatus));
-    int history_counts[MAX_FLIGHTS];
-    memset(history_counts, 0, sizeof(history_counts));
-
-    /* Preencher g_shared — as threads acedem a estes ponteiros */
+    /* Preencher g_shared — threads do pai apontam para dentro do shm */
     memset(&g_shared, 0, sizeof(g_shared));
-    g_shared.current        = current_arr;
-    g_shared.pids           = pids;
-    g_shared.num_flights    = num_flights;
-    g_shared.history        = history;
-    g_shared.history_counts = history_counts;
-    g_shared.config         = &config;
-    g_shared.sim_done       = 0;
-    g_shared.pending_ready  = 0;
+    g_shared.current         = shm->flight_status;
+    g_shared.pids            = pids;
+    g_shared.num_flights     = num_flights;
+    g_shared.history         = shm->history;
+    g_shared.history_counts  = shm->history_counts;
+    g_shared.config          = &config;
+    g_shared.events          = shm->events;
+    g_shared.event_count     = &shm->event_count;
+    g_shared.violation_count = &shm->violation_count;
+    g_shared.sim_done        = 0;
+    g_shared.pending_ready   = 0;
 
     /* ── US106 — Lançar threads ANTES dos forks ── */
     pthread_t tid_detection, tid_report;
@@ -924,141 +921,111 @@ int main(int argc, char *argv[]) {
     printf("[Simulador] Threads de deteção e relatório iniciadas.\n\n");
 
     printf("╔══════════════════════════════════════════════════════╗\n");
-    printf("║   AISafe Flight Simulator — Sprint 3 US106/107/109   ║\n");
+    printf("║   AISafe Flight Simulator — Sprint 3 US105/106/107   ║\n");
     printf("║      A ler dados de: %-31s ║\n", csv_file);
     printf("║      Voos a simular: %-31d ║\n", num_flights);
     printf("╚══════════════════════════════════════════════════════╝\n\n");
     fflush(stdout);
 
+    /* ── US105 — Fork: filho mapeia o mesmo shm ── */
     for (int i = 0; i < num_flights; i++) {
-        if (pipe(fd_data[i]) < 0) { perror("pipe data"); exit(EXIT_FAILURE); }
-        
-        /* US108: Criar semáforo com nome único para este voo */
-        snprintf(sem_names[i], sizeof(sem_names[i]), "/sim_step_sync_%d", plans[i].flight_id);
-        sem_unlink(sem_names[i]); /* Garantir que não existe lixo */
-        sem_sync[i] = sem_open(sem_names[i], O_CREAT, 0666, 0);
-        if (sem_sync[i] == SEM_FAILED) {
-            perror("sem_open"); exit(EXIT_FAILURE);
-        }
-
         pids[i] = fork();
         if (pids[i] < 0) { perror("fork"); exit(EXIT_FAILURE); }
 
         if (pids[i] == 0) {
-            /* Filho — fechar extremidades não usadas */
-            close(fd_data[i][0]);
-            /* Fechar pipes de outros voos */
-            for (int j = 0; j < i; j++) {
-                close(fd_data[j][0]); close(fd_data[j][1]);
-            }
-            execute_flight(&plans[i], fd_data[i][1], sem_sync[i], &config);
+            /*
+             * Filho: o fd shm_fd é herdado.
+             * O mapeamento mmap MAP_SHARED também é herdado — o filho
+             * usa o mesmo ponteiro shm. Fechar o fd não destrói o mapeamento.
+             */
+            close(shm_fd);  /* fd não precisa ficar aberto após mmap */
+            execute_flight(&plans[i], shm, i, &config);
             exit(EXIT_SUCCESS);
         }
 
-        /* Pai — fechar extremidades não usadas */
-        close(fd_data[i][1]); fd_data[i][1] = -1;
-        printf("[Simulador] Voo %d iniciado (PID %d)\n",
-               plans[i].flight_id, pids[i]);
+        printf("[Simulador] Voo %d iniciado (PID %d, slot %d)\n",
+               plans[i].flight_id, pids[i], i);
     }
     printf("\n");
 
-    int    finished     = 0;
-    int    violation_ct = 0;
-    int    violation_event_count = 0;
-  
+    int finished     = 0;
+    int violation_ct = 0;
 
     while (g_running && finished < num_flights) {
 
-        /* --- Fase 1: assinalar semáforo de avanço (US108) --- */
+        /* --- Fase 1: autorizar todos os filhos ainda activos (US108) --- */
         for (int i = 0; i < num_flights; i++) {
-            if (fd_data[i][0] < 0) continue;
-            sem_post(sem_sync[i]);
+            if (shm->flight_done[i]) continue;
+            sem_post(&shm->sem_go[i]);
         }
 
-        /* --- Fase 2: ler FlightStatus --- */
+        /* --- Fase 2: aguardar que cada filho escreva o seu passo --- */
         for (int i = 0; i < num_flights; i++) {
-            if (fd_data[i][0] < 0) continue;
+            if (shm->flight_done[i]) continue;
 
-            FlightStatus s;
-            ssize_t n = read(fd_data[i][0], &s, sizeof(FlightStatus));
+            /* sem_done bloqueia até o filho ter escrito flight_status[i] */
+            while (sem_wait(&shm->sem_done[i]) == -1) {
+                if (!g_running) break;
+            }
+            if (!g_running) break;
 
-            if (n == (ssize_t)sizeof(FlightStatus)) {
-                current_arr[i] = s;
+            FlightStatus s = shm->flight_status[i];
 
-                if (history_counts[i] < config.max_history) {
-                    history[i][history_counts[i]] = s;
-                    history_counts[i]++;
-                }
+            /* Guardar no histórico */
+            if (shm->history_counts[i] < MAX_HISTORY_FIXED) {
+                shm->history[i][shm->history_counts[i]] = s;
+                shm->history_counts[i]++;
+            }
 
-                const char *fase[] = {"SUBIDA","CRUZEIRO","DESCIDA","FIM"};
-                printf("[Voo %d | passo %3d | %s] "
-                       "Pos(%.3f°,%.3f°) Alt=%.0fm "
-                       "IAS=%.0fkt TAS=%.0fm/s Fuel=%.0fkg\n",
-                       s.flight_id, s.timestep_n,
-                       (s.phase >= 0 && s.phase <= 3) ? fase[s.phase] : "?",
-                       s.latitude, s.longitude, s.altitude_m,
-                       s.ias_knots, s.tas_ms, s.remaining_fuel_kg);
-                fflush(stdout);
+            const char *fase[] = {"SUBIDA","CRUZEIRO","DESCIDA","FIM"};
+            printf("[Voo %d | passo %3d | %s] "
+                   "Pos(%.3f°,%.3f°) Alt=%.0fm "
+                   "IAS=%.0fkt TAS=%.0fm/s Fuel=%.0fkg\n",
+                   s.flight_id, s.timestep_n,
+                   (s.phase >= 0 && s.phase <= 3) ? fase[s.phase] : "?",
+                   s.latitude, s.longitude, s.altitude_m,
+                   s.ias_knots, s.tas_ms, s.remaining_fuel_kg);
+            fflush(stdout);
 
-                if (s.phase == 3 || s.phase == -2) {
-                    final_status[i] = s;
-                    if (s.phase == 3)
-                        printf("[Voo %d]  Chegou ao destino. "
-                               "Combustível restante: %.1f kg\n\n",
-                               s.flight_id, s.remaining_fuel_kg);
-                    else
-                        printf("[Voo %d] ⚠ Voo abortado de emergência.\n\n",
-                               s.flight_id);
-
-                    close(fd_data[i][0]); fd_data[i][0] = -1;
-                    finished++;
-                }
-
-            } else {
-                if (current_arr[i].phase != 3 && current_arr[i].phase != -2) {
-                    printf("[Voo %d] Processo filho terminou inesperadamente.\n",
-                           plans[i].flight_id);
-                    final_status[i] = current_arr[i];
-                    final_status[i].phase = -2;
-                }
-                close(fd_data[i][0]); fd_data[i][0] = -1;
+            if (s.phase == 3 || s.phase == -2) {
+                final_status[i]       = s;
+                shm->flight_done[i]   = 1;
                 finished++;
+
+                if (s.phase == 3)
+                    printf("[Voo %d]  Chegou ao destino. "
+                           "Combustível restante: %.1f kg\n\n",
+                           s.flight_id, s.remaining_fuel_kg);
+                else
+                    printf("[Voo %d] ⚠ Voo abortado de emergência.\n\n",
+                           s.flight_id);
             }
         }
+        if (!g_running) break;
 
         /* --- Fase 3: deteção de violações via thread_detection (US106) --- */
         trigger_detection();
-        /* Ler contadores actualizados por check_violations via g_shared */
-        violation_ct          = g_shared.violation_count;
-        violation_event_count = g_shared.event_count;
+        violation_ct = shm->violation_count;
 
-        /* --- Fase 4: terminação antecipada (BUG-2 corrigido) --- */
+        /* --- Fase 4: terminação antecipada --- */
         if (violation_ct >= config.max_violations) {
             printf("\n[SISTEMA] LIMITE DE VIOLAÇÕES EXCEDIDO (%d)! "
                    "A abortar simulação...\n", config.max_violations);
-            
-            /* a) Libertar semáforos (desbloqueia filhos) */
+
+            /* Desbloquear filhos e enviar SIGTERM */
             for (int k = 0; k < num_flights; k++) {
-                if (fd_data[k][0] >= 0) {
-                    sem_post(sem_sync[k]);
-                }
-            }
-            
-            /* b) Enviar SIGTERM */
-            for (int k = 0; k < num_flights; k++) {
-                if (fd_data[k][0] >= 0) {
+                if (!shm->flight_done[k]) {
+                    sem_post(&shm->sem_go[k]);
                     kill(pids[k], SIGTERM);
                 }
             }
-            
-            /* c/d) Drenar e fechar fd_data */
+            /* Drenar sem_done para não deixar filhos bloqueados no post */
             for (int k = 0; k < num_flights; k++) {
-                if (fd_data[k][0] >= 0) {
-                    int flags = fcntl(fd_data[k][0], F_GETFL, 0);
-                    fcntl(fd_data[k][0], F_SETFL, flags | O_NONBLOCK);
-                    char buf[256];
-                    while (read(fd_data[k][0], buf, sizeof(buf)) > 0) {}
-                    close(fd_data[k][0]); fd_data[k][0] = -1;
+                if (!shm->flight_done[k]) {
+                    /* Filho pode ou não ter feito post; tentativa não-bloqueante */
+                    sem_trywait(&shm->sem_done[k]);
+                    shm->flight_done[k] = 1;
+                    finished++;
                 }
             }
             break;
@@ -1069,10 +1036,10 @@ int main(int argc, char *argv[]) {
 
     if (!g_running) {
         for (int i = 0; i < num_flights; i++) {
-            kill(pids[i], SIGTERM);
-            sem_post(sem_sync[i]);
-            if (fd_data[i][0] >= 0) {
-                close(fd_data[i][0]); fd_data[i][0] = -1;
+            if (!shm->flight_done[i]) {
+                kill(pids[i], SIGTERM);
+                sem_post(&shm->sem_go[i]);
+                sem_trywait(&shm->sem_done[i]);
             }
         }
     }
@@ -1084,34 +1051,37 @@ int main(int argc, char *argv[]) {
             printf("[Simulador] Voo %d (PID %d) terminou com código %d.\n",
                    plans[i].flight_id, pids[i], WEXITSTATUS(wstatus));
         if (final_status[i].phase == -1)
-            final_status[i] = current_arr[i];
+            final_status[i] = shm->flight_status[i];
     }
 
-    /* ── US106 — Terminar as threads antes de gerar o relatório ── */
+    /* ── US106 — Terminar threads ── */
     signal_sim_done();
     pthread_join(tid_detection, NULL);
-    pthread_join(tid_report, NULL);
+    pthread_join(tid_report,    NULL);
     printf("[Simulador] Threads terminadas.\n");
 
-    /* Sincronizar contadores finais a partir de g_shared */
-    violation_ct          = g_shared.violation_count;
-    violation_event_count = g_shared.event_count;
+    int final_violation_count = shm->violation_count;
+    int final_event_count     = shm->event_count;
 
-    for (int i = 0; i < MAX_FLIGHTS; i++) {
-        free(history[i]);
-    }
-    free(history);
+    /* Copiar eventos do shm para stack antes do munmap */
+    ViolationEvent events_copy[MAX_VIOLATION_EVENTS];
+    memcpy(events_copy, shm->events,
+           final_event_count * sizeof(ViolationEvent));
 
-    /* US108: Limpeza dos semáforos */
+    generate_report(final_status, num_flights, final_violation_count,
+                    events_copy, final_event_count, config.timestep);
+
+    /* ── US105 — Destruir semáforos e libertar shm ── */
     for (int i = 0; i < num_flights; i++) {
-        sem_close(sem_sync[i]);
-        sem_unlink(sem_names[i]);
+        sem_destroy(&shm->sem_go[i]);
+        sem_destroy(&shm->sem_done[i]);
     }
+    munmap(shm,  sizeof(ShmData));
+    close(shm_fd);
+    shm_unlink(SHM_NAME);
 
-    generate_report(final_status, num_flights, violation_ct,
-                    g_shared.events, violation_event_count, config.timestep);
-
+    printf("[Simulador] Memória partilhada libertada.\n");
     printf("[Simulador] Simulação concluída. Violações detectadas: %d\n",
-           violation_ct);
+           final_violation_count);
     return 0;
 }
