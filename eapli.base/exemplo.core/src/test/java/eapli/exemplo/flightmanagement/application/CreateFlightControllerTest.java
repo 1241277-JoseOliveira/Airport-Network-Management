@@ -1,12 +1,15 @@
 package eapli.exemplo.flightmanagement.application;
 
+import eapli.exemplo.aircontrolarea.domain.AreaCode;
 import eapli.exemplo.aircraftmanagement.domain.*;
 import eapli.exemplo.aircraftmanagement.repositories.AircraftRepository;
-import eapli.exemplo.airportmanagement.domain.CountryCode;
+import eapli.exemplo.airportmanagement.domain.*;
 import eapli.exemplo.companymanagement.domain.AirTransportCompany;
 import eapli.exemplo.flightmanagement.domain.Flight;
 import eapli.exemplo.flightmanagement.domain.FlightStatus;
 import eapli.exemplo.flightmanagement.repositories.FlightRepository;
+import eapli.exemplo.flightplanmanagement.domain.FlightRoute;
+import eapli.exemplo.flightplanmanagement.domain.RouteDesignator;
 import eapli.exemplo.usermanagement.domain.AlSafeRoles;
 import eapli.framework.infrastructure.authz.application.AuthorizationService;
 import org.junit.jupiter.api.BeforeEach;
@@ -34,6 +37,24 @@ class CreateFlightControllerTest {
     private Aircraft retiredAircraft;
     private final AircraftRegistration registration = new AircraftRegistration("CS-TQM");
 
+    private final Airport startAirport = new Airport(
+            new IataCode("POR"),
+            new IcaoCode("PORT"),
+            new AirportLocation("Aeroporto", "Porto", new CountryCode("PT")),
+            new Coordinates(40, -5),
+            new Elevation(10),
+            new AreaCode("EUR01"));
+
+    private final Airport endAirport = new Airport(
+            new IataCode("PAR"),
+            new IcaoCode("PART"),
+            new AirportLocation("Aeroporto 2", "Porto", new CountryCode("PT")),
+            new Coordinates(10, -20),
+            new Elevation(15),
+            new AreaCode("EUR01"));
+
+    private final FlightRoute route = new FlightRoute(new RouteDesignator("TP12"), startAirport, endAirport);
+
     @BeforeEach
     void setUp() {
         MockitoAnnotations.openMocks(this);
@@ -53,7 +74,7 @@ class CreateFlightControllerTest {
         when(aircraftRepository.ofIdentity(registration)).thenReturn(Optional.of(activeAircraft));
         when(flightRepository.save(any(Flight.class))).thenAnswer(i -> i.getArgument(0));
 
-        final Flight flight = controller.createFlight(registration, LocalDateTime.of(2026, 6, 1, 10, 0));
+        final Flight flight = controller.createFlight(registration, route, LocalDateTime.of(2026, 6, 1, 10, 0));
 
         assertEquals(FlightStatus.PENDING, flight.status());
         verify(authz).ensureAuthenticatedUserHasAnyOf(
@@ -65,7 +86,7 @@ class CreateFlightControllerTest {
         when(aircraftRepository.ofIdentity(registration)).thenReturn(Optional.of(retiredAircraft));
 
         assertThrows(IllegalStateException.class,
-                () -> controller.createFlight(registration, LocalDateTime.of(2026, 6, 1, 10, 0)));
+                () -> controller.createFlight(registration, route, LocalDateTime.of(2026, 6, 1, 10, 0)));
         verify(flightRepository, never()).save(any());
     }
 }

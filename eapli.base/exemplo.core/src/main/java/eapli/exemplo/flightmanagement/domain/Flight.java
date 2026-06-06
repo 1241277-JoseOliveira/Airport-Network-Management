@@ -1,6 +1,7 @@
 package eapli.exemplo.flightmanagement.domain;
 
 import eapli.exemplo.aircraftmanagement.domain.Aircraft;
+import eapli.exemplo.flightplanmanagement.domain.FlightRoute;
 import eapli.framework.domain.model.AggregateRoot;
 import jakarta.persistence.*;
 
@@ -23,15 +24,21 @@ public class Flight implements AggregateRoot<Long> {
     private FlightStatus status;
 
     @Column(nullable = false)
+    private FlightRoute route;
+
+    @Column(nullable = false)
     private LocalDateTime scheduledDeparture;
 
     protected Flight() {
         // for ORM
     }
 
-    public Flight(final Aircraft aircraft, final LocalDateTime scheduledDeparture) {
+    public Flight(final Aircraft aircraft, final FlightRoute route, final LocalDateTime scheduledDeparture) {
         if (aircraft == null) {
             throw new IllegalArgumentException("Aircraft is required.");
+        }
+        if (route == null) {
+            throw new IllegalArgumentException("Route is required.");
         }
         if (scheduledDeparture == null) {
             throw new IllegalArgumentException("Scheduled departure is required.");

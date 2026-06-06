@@ -6,6 +6,7 @@ import eapli.exemplo.aircraftmanagement.domain.OperationalStatus;
 import eapli.exemplo.aircraftmanagement.repositories.AircraftRepository;
 import eapli.exemplo.flightmanagement.domain.Flight;
 import eapli.exemplo.flightmanagement.repositories.FlightRepository;
+import eapli.exemplo.flightplanmanagement.domain.FlightRoute;
 import eapli.exemplo.infrastructure.persistence.PersistenceContext;
 import eapli.exemplo.usermanagement.domain.AlSafeRoles;
 import eapli.framework.application.UseCaseController;
@@ -50,14 +51,14 @@ public class CreateFlightController {
         return assignable;
     }
 
-    public Flight createFlight(final AircraftRegistration registration, final LocalDateTime scheduledDeparture) {
+    public Flight createFlight(final AircraftRegistration registration, final FlightRoute route, final LocalDateTime scheduledDeparture) {
         authz.ensureAuthenticatedUserHasAnyOf(
                 AlSafeRoles.ADMIN, AlSafeRoles.AIR_TRANSPORT_COMPANY_COLLABORATOR);
 
         final Aircraft aircraft = aircraftRepository.ofIdentity(registration)
                 .orElseThrow(() -> new IllegalArgumentException("Aircraft not found: " + registration));
 
-        final Flight flight = new Flight(aircraft, scheduledDeparture);
+        final Flight flight = new Flight(aircraft, route, scheduledDeparture);
         return flightRepository.save(flight);
     }
 }

@@ -20,8 +20,15 @@ public class CreateFlightUI extends AbstractUI {
     @Override
     protected boolean doShow() {
         final Iterable<Aircraft> aircraft = controller.assignableAircraft();
+        Iterable<FlightRoute> routes = PersistenceContext.repositories().flightRoutes().findAll();
+
         if (!aircraft.iterator().hasNext()) {
             System.out.println("No assignable aircraft in the fleet.");
+            return true;
+        }
+
+        if (!routes.iterator().hasNext()) {
+            System.out.println("No available flight route.");
             return true;
         }
 
@@ -40,12 +47,11 @@ public class CreateFlightUI extends AbstractUI {
             final String designation = Console.readLine("Flight Route Designation: ");
 
             FlightRoute route = null;
-            Iterable<FlightRoute> routes = PersistenceContext.repositories().flightRoutes().findAll();
             for(FlightRoute r : routes)
                 if(r.getDesignator().route().equals(designation))
                     route = r;
 
-            final Flight flight = controller.createFlight(selected.registration(), departure);
+            final Flight flight = controller.createFlight(selected.registration(), route, departure);
             System.out.println("\n>>> Flight created successfully (id=" + flight.identity()
                     + ", status=" + flight.status() + ") <<<");
         } catch (final Exception e) {
