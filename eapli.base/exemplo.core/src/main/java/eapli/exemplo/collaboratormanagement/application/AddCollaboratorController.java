@@ -24,6 +24,8 @@ public class AddCollaboratorController {
     private final UserManagementService userSvc;
     private final CollaboratorRepository repo;
     private final eapli.framework.infrastructure.authz.domain.repositories.UserRepository userRepo;
+    private final eapli.exemplo.companymanagement.repositories.AirTransportCompanyRepository airTransportCompanyRepo;
+    private final eapli.exemplo.aircontrolarea.repositories.AirControlAreaRepository airControlAreaRepo;
  
     // Construtor vazio usado pela UI (vai buscar os serviços reais)
     public AddCollaboratorController() {
@@ -31,14 +33,18 @@ public class AddCollaboratorController {
         this.userSvc = AuthzRegistry.userService();
         this.repo = PersistenceContext.repositories().collaborators();
         this.userRepo = PersistenceContext.repositories().users();
+        this.airTransportCompanyRepo = PersistenceContext.repositories().companies();
+        this.airControlAreaRepo = PersistenceContext.repositories().airControlAreas();
     }
- 
+  
     // Construtor com parâmetros usado pelos Testes (permite injetar os Mocks)
-    public AddCollaboratorController(AuthorizationService authz, UserManagementService userSvc, CollaboratorRepository repo, eapli.framework.infrastructure.authz.domain.repositories.UserRepository userRepo) {
+    public AddCollaboratorController(AuthorizationService authz, UserManagementService userSvc, CollaboratorRepository repo, eapli.framework.infrastructure.authz.domain.repositories.UserRepository userRepo, eapli.exemplo.companymanagement.repositories.AirTransportCompanyRepository airTransportCompanyRepo, eapli.exemplo.aircontrolarea.repositories.AirControlAreaRepository airControlAreaRepo) {
         this.authz = authz;
         this.userSvc = userSvc;
         this.repo = repo;
         this.userRepo = userRepo;
+        this.airTransportCompanyRepo = airTransportCompanyRepo;
+        this.airControlAreaRepo = airControlAreaRepo;
     }
  
     public Collaborator addCollaborator(String username, String password, String firstName, String lastName,
@@ -81,7 +87,20 @@ public class AddCollaboratorController {
         }
  
         Set<Role> roles = new HashSet<>();
-        roles.add(AlSafeRoles.CUSTOMER_COLLABORATOR);
+        
+        if (positionTitle != null && (positionTitle.equalsIgnoreCase("Pilot") || positionTitle.equalsIgnoreCase("Senior Pilot"))) {
+            roles.add(AlSafeRoles.PILOT);
+        } else if (positionTitle != null && positionTitle.equalsIgnoreCase("Flight Control Operator")) {
+            roles.add(AlSafeRoles.FLIGHT_CONTROL_OPERATOR);
+        } else if (positionTitle != null && positionTitle.equalsIgnoreCase("Weather Specialist")) {
+            roles.add(AlSafeRoles.WEATHER_PERSON);
+        } else if (type == CustomerType.AIR_TRANSPORT_COMPANY) {
+            roles.add(AlSafeRoles.AIR_TRANSPORT_COMPANY_COLLABORATOR);
+        } else if (type == CustomerType.AIR_CONTROL_AREA) {
+            roles.add(AlSafeRoles.FLIGHT_CONTROL_OPERATOR);
+        } else {
+            roles.add(AlSafeRoles.CUSTOMER_COLLABORATOR);
+        }
  
         final var userBuilder = eapli.exemplo.usermanagement.domain.UserBuilderHelper.builder();
         userBuilder.withUsername(cleanUsername).withPassword(password).withName(firstName, lastName)
@@ -169,5 +188,21 @@ public class AddCollaboratorController {
             }
         }
         return positions;
+    }
+
+    public Iterable<eapli.exemplo.collaboratormanagement.dto.CustomerDTO> getAirTransportCompanies() {
+        java.util.List<eapli.exemplo.collaboratormanagement.dto.CustomerDTO> dtos = new java.util.ArrayList<>();
+        for (var c : airTransportCompanyRepo.findAll()) {
+            dtos.add(new eapli.exemplo.collaboratormanagement.dto.CustomerDTO(c.identity().toString()));
+        }
+        return dtos;
+    }
+
+    public Iterable<eapli.exemplo.collaboratormanagement.dto.CustomerDTO> getAirControlAreas() {
+        java.util.List<eapli.exemplo.collaboratormanagement.dto.CustomerDTO> dtos = new java.util.ArrayList<>();
+        for (var a : airControlAreaRepo.findAll()) {
+            dtos.add(new eapli.exemplo.collaboratormanagement.dto.CustomerDTO(a.areaCode().toString()));
+        }
+        return dtos;
     }
 }

@@ -118,15 +118,26 @@ public class AddCollaboratorUI extends AbstractUI {
         CustomerType type = (opt == 1) ? CustomerType.AIR_TRANSPORT_COMPANY : CustomerType.AIR_CONTROL_AREA;
 
         String employerId = "";
-        while (true) {
-            employerId = Console.readLine("Employer ID/Code (e.g., TAP or A-123): ");
-            if (employerId == null || employerId.trim().isEmpty()) {
-                System.out.println("Employer ID/Code is required.");
-                continue;
-            }
-            employerId = employerId.trim();
-            break;
+        Iterable<eapli.exemplo.collaboratormanagement.dto.CustomerDTO> customers = (type == CustomerType.AIR_TRANSPORT_COMPANY) 
+                ? controller.getAirTransportCompanies() 
+                : controller.getAirControlAreas();
+
+        if (!customers.iterator().hasNext()) {
+            System.out.println("\nNão existem clientes (Customer) registados para a opção selecionada.");
+            return false;
         }
+
+        final eapli.framework.presentation.console.SelectWidget<eapli.exemplo.collaboratormanagement.dto.CustomerDTO> selector = 
+                new eapli.framework.presentation.console.SelectWidget<>("Selecione o Cliente:", customers);
+        selector.show();
+        
+        final eapli.exemplo.collaboratormanagement.dto.CustomerDTO selectedCustomer = selector.selectedElement();
+        if (selectedCustomer == null) {
+            System.out.println("Seleção cancelada.");
+            return false;
+        }
+        
+        employerId = selectedCustomer.referenceId;
 
         final Set<String> availablePositions = controller.getExistingPositions();
         final List<String> positionsList = new ArrayList<>(availablePositions);
