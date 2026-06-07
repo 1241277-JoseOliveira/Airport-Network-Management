@@ -4,11 +4,13 @@ import eapli.exemplo.tcpserver.handlers.AddAircraftHandler;
 import eapli.exemplo.tcpserver.handlers.AddPilotHandler;
 import eapli.exemplo.tcpserver.handlers.CreateFlightRouteHandler;
 import eapli.exemplo.tcpserver.handlers.DeleteFlightRouteHandler;
+import eapli.exemplo.tcpserver.handlers.InsertWeatherDataHandler;
 import eapli.exemplo.tcpserver.handlers.ListFleetHandler;
 import eapli.exemplo.tcpserver.handlers.ListPilotRosterHandler;
 import eapli.exemplo.tcpserver.handlers.LoginHandler;
 import eapli.exemplo.tcpserver.handlers.LogoutHandler;
 import eapli.exemplo.tcpserver.handlers.RetireAircraftHandler;
+import eapli.exemplo.tcpserver.handlers.ValidateFlightPlanHandler;
 import eapli.exemplo.tcpserver.protocol.TcpRequest;
 import eapli.exemplo.tcpserver.protocol.TcpResponse;
 
@@ -45,6 +47,11 @@ public class MessageDispatcher {
     private final AddPilotHandler        addPilotHandler       = new AddPilotHandler();
     private final ListPilotRosterHandler listPilotsHandler     = new ListPilotRosterHandler();
 
+    private final eapli.exemplo.tcpserver.handlers.CreateFlightPlanHandler createFlightPlanHandler = new eapli.exemplo.tcpserver.handlers.CreateFlightPlanHandler();
+    private final eapli.exemplo.tcpserver.handlers.CreateFlightPlanFromFileHandler createFlightPlanFromFileHandler = new eapli.exemplo.tcpserver.handlers.CreateFlightPlanFromFileHandler();
+    private final InsertWeatherDataHandler insertWeatherDataHandler = new InsertWeatherDataHandler();
+    private final ValidateFlightPlanHandler validateFlightPlanHandler = new ValidateFlightPlanHandler();
+
     /**
      * Dispatches the request to the correct handler.
      *
@@ -68,9 +75,11 @@ public class MessageDispatcher {
             case "ADD_PILOT"      -> addPilotHandler.handle(request);
             case "LIST_PILOTS"    -> listPilotsHandler.handle(request);
 
-            // ── Future handlers (US44 Weather Person, US86 Pilot) ────────────
-            // case "SUBMIT_WEATHER" -> new SubmitWeatherHandler().handle(request);
-            // case "LIST_FLIGHTS"   -> new ListPilotFlightsHandler().handle(request);
+            // ── Pilot (US86) ────────────
+            case "CREATE_FLIGHT_PLAN"      -> createFlightPlanHandler.handle(request);
+            case "CREATE_FLIGHT_PLAN_FILE" -> createFlightPlanFromFileHandler.handle(request);
+            case "INSERT_WEATHER"          -> insertWeatherDataHandler.handle(request);
+            case "VALIDATE_FLIGHT_PLAN"    -> validateFlightPlanHandler.handle(request);
 
             default -> TcpResponse.error("Unknown action: " + request.action());
         };
