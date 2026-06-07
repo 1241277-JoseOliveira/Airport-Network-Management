@@ -73,6 +73,12 @@ public class AddPilotController {
                           final Set<Long> certifiedModelIds) {
 
         authz.ensureAuthenticatedUserHasAnyOf(AlSafeRoles.AIR_TRANSPORT_COMPANY_COLLABORATOR, AlSafeRoles.ADMIN, AlSafeRoles.POWER_USER);
+        return addPilotForUser(username, password, firstName, lastName, email, phoneNumber, companyIata, certifiedModelIds);
+    }
+
+    public Pilot addPilotForUser(final String username, final String password, final String firstName, final String lastName,
+                          final String email, final String phoneNumber, final String companyIata,
+                          final Set<Long> certifiedModelIds) {
 
         if (username == null || username.trim().isEmpty()) {
             throw new IllegalArgumentException("Pilot username is required.");

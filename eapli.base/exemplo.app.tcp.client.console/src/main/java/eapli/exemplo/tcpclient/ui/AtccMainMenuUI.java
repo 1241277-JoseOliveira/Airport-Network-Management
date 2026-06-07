@@ -18,11 +18,13 @@ import java.util.Scanner;
  * <h3>Action→Handler mapping (server side)</h3>
  * <table border="1">
  *   <tr><th>Menu option</th><th>Action sent</th></tr>
- *   <tr><td>1. List Fleet</td><td>LIST_FLEET</td></tr>
- *   <tr><td>2. Retire Aircraft</td><td>RETIRE_AIRCRAFT</td></tr>
- *   <tr><td>3. Create Flight Route</td><td>CREATE_ROUTE</td></tr>
- *   <tr><td>4. Delete Flight Routes</td><td>DELETE_ROUTES</td></tr>
+ *   <tr><td>1. Add Aircraft</td><td>ADD_AIRCRAFT</td></tr>
+ *   <tr><td>2. List Fleet</td><td>LIST_FLEET</td></tr>
+ *   <tr><td>3. Retire Aircraft</td><td>RETIRE_AIRCRAFT</td></tr>
+ *   <tr><td>4. Add Pilot</td><td>ADD_PILOT</td></tr>
  *   <tr><td>5. List Pilots</td><td>LIST_PILOTS</td></tr>
+ *   <tr><td>6. Create Flight Route</td><td>CREATE_ROUTE</td></tr>
+ *   <tr><td>7. Delete Flight Routes</td><td>DELETE_ROUTES</td></tr>
  *   <tr><td>0. Logout</td><td>LOGOUT</td></tr>
  * </table>
  */
@@ -31,11 +33,13 @@ public class AtccMainMenuUI {
     private static final String SEPARATOR  = "=============================================";
     private static final String SEPARATOR2 = "---------------------------------------------";
 
-    private static final int OPT_LIST_FLEET    = 1;
-    private static final int OPT_RETIRE        = 2;
-    private static final int OPT_CREATE_ROUTE  = 3;
-    private static final int OPT_DELETE_ROUTES = 4;
+    private static final int OPT_ADD_AIRCRAFT  = 1;
+    private static final int OPT_LIST_FLEET    = 2;
+    private static final int OPT_RETIRE        = 3;
+    private static final int OPT_ADD_PILOT     = 4;
     private static final int OPT_LIST_PILOTS   = 5;
+    private static final int OPT_CREATE_ROUTE  = 6;
+    private static final int OPT_DELETE_ROUTES = 7;
     private static final int OPT_LOGOUT        = 0;
 
     private final TcpClientSession session;
@@ -53,11 +57,13 @@ public class AtccMainMenuUI {
             printMenu();
             final int choice = readInt();
             running = switch (choice) {
+                case OPT_ADD_AIRCRAFT  -> { doAddAircraft();  yield true; }
                 case OPT_LIST_FLEET    -> { doListFleet();    yield true; }
                 case OPT_RETIRE        -> { doRetireAircraft(); yield true; }
+                case OPT_ADD_PILOT     -> { doAddPilot();     yield true; }
+                case OPT_LIST_PILOTS   -> { doListPilots();   yield true; }
                 case OPT_CREATE_ROUTE  -> { doCreateRoute();  yield true; }
                 case OPT_DELETE_ROUTES -> { doDeleteRoutes(); yield true; }
-                case OPT_LIST_PILOTS   -> { doListPilots();   yield true; }
                 case OPT_LOGOUT        -> { doLogout();       yield false; }
                 default -> {
                     System.out.println("[!] Invalid option. Please try again.");
@@ -73,11 +79,13 @@ public class AtccMainMenuUI {
         System.out.println("\n" + SEPARATOR);
         System.out.println("  Air Transport Company — Remote Menu");
         System.out.println(SEPARATOR);
+        System.out.println("  " + OPT_ADD_AIRCRAFT  + ". Add Aircraft");
         System.out.println("  " + OPT_LIST_FLEET    + ". List Company Fleet");
         System.out.println("  " + OPT_RETIRE        + ". Retire Aircraft");
+        System.out.println("  " + OPT_ADD_PILOT     + ". Add Pilot");
+        System.out.println("  " + OPT_LIST_PILOTS   + ". List Pilot Roster");
         System.out.println("  " + OPT_CREATE_ROUTE  + ". Create Flight Route");
         System.out.println("  " + OPT_DELETE_ROUTES + ". Delete Flight Routes (by cutoff date)");
-        System.out.println("  " + OPT_LIST_PILOTS   + ". List Pilot Roster");
         System.out.println(SEPARATOR);
         System.out.println("  " + OPT_LOGOUT        + ". Logout");
         System.out.println(SEPARATOR);
@@ -85,6 +93,45 @@ public class AtccMainMenuUI {
     }
 
     // ── private: action implementations ──────────────────────────────────────
+
+    private void doAddAircraft() {
+        System.out.print("Registration number (e.g. CS-TPA): ");
+        final String reg = scanner.nextLine().trim();
+        System.out.print("Aircraft Model ID: ");
+        final long modelId = readInt();
+        System.out.print("Company IATA code: ");
+        final String companyIata = scanner.nextLine().trim();
+        System.out.print("Engine Model: ");
+        final String engine = scanner.nextLine().trim();
+        System.out.print("First Class Seats: ");
+        final int firstClass = readInt();
+        System.out.print("Business Class Seats: ");
+        final int businessClass = readInt();
+        System.out.print("Economy Class Seats: ");
+        final int economyClass = readInt();
+        System.out.print("Registration Country Code (e.g. PT): ");
+        final String country = scanner.nextLine().trim();
+        System.out.print("Operational Status (ACTIVE, IN_MAINTENANCE, RETIRED): ");
+        final String status = scanner.nextLine().trim();
+
+        if (reg.isBlank() || companyIata.isBlank() || engine.isBlank() || country.isBlank() || status.isBlank()) {
+            System.out.println("[!] All fields are required.");
+            return;
+        }
+
+        final String json = buildJson("ADD_AIRCRAFT", String.format(
+                "{\"regNumber\":\"%s\",\"modelId\":%d,\"companyIata\":\"%s\",\"engine\":\"%s\",\"firstClass\":%d,\"businessClass\":%d,\"economyClass\":%d,\"countryCode\":\"%s\",\"status\":\"%s\"}",
+                escape(reg), modelId, escape(companyIata), escape(engine), firstClass, businessClass, economyClass, escape(country), escape(status)
+        ));
+        final TcpResponse resp = sendRequest(json);
+        if (resp == null) return;
+
+        if ("OK".equals(resp.status())) {
+            System.out.println("[OK] " + resp.message());
+        } else {
+            printError(resp);
+        }
+    }
 
     private void doListFleet() {
         System.out.print("Company IATA code: ");
@@ -159,6 +206,52 @@ public class AtccMainMenuUI {
 
         final String json = buildJson("DELETE_ROUTES",
                 "{\"beforeDateTime\":\"" + escape(dt) + "\"}");
+        final TcpResponse resp = sendRequest(json);
+        if (resp == null) return;
+
+        if ("OK".equals(resp.status())) {
+            System.out.println("[OK] " + resp.message());
+        } else {
+            printError(resp);
+        }
+    }
+
+    private void doAddPilot() {
+        System.out.print("System Username: ");
+        final String username = scanner.nextLine().trim();
+        System.out.print("Password: ");
+        final String password = scanner.nextLine().trim();
+        System.out.print("First Name: ");
+        final String firstName = scanner.nextLine().trim();
+        System.out.print("Last Name: ");
+        final String lastName = scanner.nextLine().trim();
+        System.out.print("Email: ");
+        final String email = scanner.nextLine().trim();
+        System.out.print("Phone Number: ");
+        final String phone = scanner.nextLine().trim();
+        System.out.print("Company IATA code: ");
+        final String companyIata = scanner.nextLine().trim();
+
+        System.out.print("Certified Aircraft Model IDs (comma-separated): ");
+        final String modelsStr = scanner.nextLine().trim();
+
+        if (username.isBlank() || password.isBlank() || firstName.isBlank() || lastName.isBlank() || email.isBlank() || phone.isBlank() || companyIata.isBlank() || modelsStr.isBlank()) {
+            System.out.println("[!] All fields are required.");
+            return;
+        }
+
+        StringBuilder modelsJsonArray = new StringBuilder("[");
+        String[] parts = modelsStr.split(",");
+        for (int i = 0; i < parts.length; i++) {
+            modelsJsonArray.append(parts[i].trim());
+            if (i < parts.length - 1) modelsJsonArray.append(",");
+        }
+        modelsJsonArray.append("]");
+
+        final String json = buildJson("ADD_PILOT", String.format(
+                "{\"username\":\"%s\",\"password\":\"%s\",\"firstName\":\"%s\",\"lastName\":\"%s\",\"email\":\"%s\",\"phoneNumber\":\"%s\",\"companyIata\":\"%s\",\"certifiedModelIds\":%s}",
+                escape(username), escape(password), escape(firstName), escape(lastName), escape(email), escape(phone), escape(companyIata), modelsJsonArray.toString()
+        ));
         final TcpResponse resp = sendRequest(json);
         if (resp == null) return;
 

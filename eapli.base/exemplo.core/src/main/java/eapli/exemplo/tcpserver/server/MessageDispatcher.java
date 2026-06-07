@@ -1,5 +1,7 @@
 package eapli.exemplo.tcpserver.server;
 
+import eapli.exemplo.tcpserver.handlers.AddAircraftHandler;
+import eapli.exemplo.tcpserver.handlers.AddPilotHandler;
 import eapli.exemplo.tcpserver.handlers.CreateFlightRouteHandler;
 import eapli.exemplo.tcpserver.handlers.DeleteFlightRouteHandler;
 import eapli.exemplo.tcpserver.handlers.ListFleetHandler;
@@ -19,10 +21,12 @@ import eapli.exemplo.tcpserver.protocol.TcpResponse;
  *   <tr><th>Action</th><th>Handler</th><th>Role required</th></tr>
  *   <tr><td>LOGIN</td><td>{@link LoginHandler}</td><td>ATCC or PILOT</td></tr>
  *   <tr><td>LOGOUT</td><td>{@link LogoutHandler}</td><td>any authenticated</td></tr>
+ *   <tr><td>ADD_AIRCRAFT</td><td>{@link AddAircraftHandler}</td><td>ATCC</td></tr>
  *   <tr><td>LIST_FLEET</td><td>{@link ListFleetHandler}</td><td>ATCC</td></tr>
  *   <tr><td>RETIRE_AIRCRAFT</td><td>{@link RetireAircraftHandler}</td><td>ATCC</td></tr>
  *   <tr><td>CREATE_ROUTE</td><td>{@link CreateFlightRouteHandler}</td><td>ATCC</td></tr>
  *   <tr><td>DELETE_ROUTES</td><td>{@link DeleteFlightRouteHandler}</td><td>ATCC</td></tr>
+ *   <tr><td>ADD_PILOT</td><td>{@link AddPilotHandler}</td><td>ATCC</td></tr>
  *   <tr><td>LIST_PILOTS</td><td>{@link ListPilotRosterHandler}</td><td>ATCC</td></tr>
  * </table>
  *
@@ -33,10 +37,12 @@ public class MessageDispatcher {
 
     private final LoginHandler           loginHandler          = new LoginHandler();
     private final LogoutHandler          logoutHandler         = new LogoutHandler();
+    private final AddAircraftHandler     addAircraftHandler    = new AddAircraftHandler();
     private final ListFleetHandler       listFleetHandler      = new ListFleetHandler();
     private final RetireAircraftHandler  retireAircraftHandler = new RetireAircraftHandler();
     private final CreateFlightRouteHandler createRouteHandler  = new CreateFlightRouteHandler();
     private final DeleteFlightRouteHandler deleteRouteHandler  = new DeleteFlightRouteHandler();
+    private final AddPilotHandler        addPilotHandler       = new AddPilotHandler();
     private final ListPilotRosterHandler listPilotsHandler     = new ListPilotRosterHandler();
 
     /**
@@ -54,10 +60,12 @@ public class MessageDispatcher {
             case "LOGOUT"         -> logoutHandler.handle(request);
 
             // ── Air Transport Company Collaborator (US78 / #148) ─────────────
+            case "ADD_AIRCRAFT"   -> addAircraftHandler.handle(request);
             case "LIST_FLEET"     -> listFleetHandler.handle(request);
             case "RETIRE_AIRCRAFT"-> retireAircraftHandler.handle(request);
             case "CREATE_ROUTE"   -> createRouteHandler.handle(request);
             case "DELETE_ROUTES"  -> deleteRouteHandler.handle(request);
+            case "ADD_PILOT"      -> addPilotHandler.handle(request);
             case "LIST_PILOTS"    -> listPilotsHandler.handle(request);
 
             // ── Future handlers (US44 Weather Person, US86 Pilot) ────────────

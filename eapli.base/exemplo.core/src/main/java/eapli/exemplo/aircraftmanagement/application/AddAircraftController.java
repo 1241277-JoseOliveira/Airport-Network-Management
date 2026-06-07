@@ -101,6 +101,19 @@ public class AddAircraftController {
 
         authz.ensureAuthenticatedUserHasAnyOf(AlSafeRoles.ADMIN, AlSafeRoles.AIR_TRANSPORT_COMPANY_COLLABORATOR);
 
+        String username = null;
+        final Optional<SystemUser> sessionUser = authz.session().map(s -> s.authenticatedUser());
+        if (sessionUser.isPresent()) {
+            username = sessionUser.get().username().toString();
+        }
+
+        return addAircraftForUser(username, regNumber, model, company, engine, firstClass, businessClass, economyClass, countryStr, operationalStatus);
+    }
+
+    public Aircraft addAircraftForUser(String username, String regNumber, AircraftModel model, AirTransportCompany company, String engine,
+                                int firstClass, int businessClass, int economyClass, String countryStr,
+                                OperationalStatus operationalStatus) {
+
         if (regNumber == null || regNumber.trim().isEmpty()) {
             throw new IllegalArgumentException("Aircraft registration number is required.");
         }
@@ -126,22 +139,17 @@ public class AddAircraftController {
         }
 
         // 3. Validate ATCC can only add to their own company
-        if (collaboratorRepo != null) {
-            final Optional<SystemUser> sessionUser = authz.session()
-                    .map(s -> s.authenticatedUser());
-            if (sessionUser.isPresent()) {
-                final String username = sessionUser.get().username().toString();
-                for (final Collaborator c : collaboratorRepo.findAll()) {
-                    if (c.systemUsername().equals(username)) {
-                        final String employerRef = c.customerReferenceId();
-                        final String companyIata = company.identity().toString();
-                        if (!employerRef.equals(companyIata)) {
-                            throw new IllegalArgumentException(
-                                "You can only add aircraft to your own company ('" + employerRef + "'). " +
-                                "Selected company: '" + companyIata + "'.");
-                        }
-                        break;
+        if (collaboratorRepo != null && username != null) {
+            for (final Collaborator c : collaboratorRepo.findAll()) {
+                if (c.systemUsername().equals(username)) {
+                    final String employerRef = c.customerReferenceId();
+                    final String companyIata = company.identity().toString();
+                    if (!employerRef.equals(companyIata)) {
+                        throw new IllegalArgumentException(
+                            "You can only add aircraft to your own company ('" + employerRef + "'). " +
+                            "Selected company: '" + companyIata + "'.");
                     }
+                    break;
                 }
             }
         }
