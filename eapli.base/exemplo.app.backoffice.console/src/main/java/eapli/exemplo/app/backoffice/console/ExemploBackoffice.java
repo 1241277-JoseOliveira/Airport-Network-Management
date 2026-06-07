@@ -28,6 +28,7 @@ import eapli.exemplo.app.common.console.BaseApp;
 import eapli.exemplo.app.common.console.presentation.authz.LoginUI;
 import eapli.exemplo.infrastructure.authz.AuthenticationCredentialHandler;
 import eapli.exemplo.infrastructure.persistence.PersistenceContext;
+import eapli.exemplo.tcpserver.server.TcpServer;
 import eapli.exemplo.usermanagement.application.eventhandlers.SignupAcceptedWatchDog;
 import eapli.exemplo.usermanagement.domain.ExemploPasswordPolicy;
 import eapli.exemplo.utentemanagement.application.eventhandlers.NewUserRegisteredFromSignupWatchDog;
@@ -57,6 +58,15 @@ public final class ExemploBackoffice extends BaseApp {
 
 		AuthzRegistry.configure(PersistenceContext.repositories().users(), new ExemploPasswordPolicy(),
 				new PlainTextEncoder());
+
+		// Start the embedded TCP server for remote ATC collaborator access (US078).
+		// It runs on a daemon thread and accepts one client at a time.
+		final TcpServer tcpServer = new TcpServer();
+		tcpServer.start();
+
+		// Register a shutdown hook so the server socket is closed cleanly when the
+		// JVM exits (e.g. via Ctrl-C or System.exit in BaseApp.run()).
+		Runtime.getRuntime().addShutdownHook(new Thread(tcpServer::stop, "tcp-server-shutdown"));
 
 		new ExemploBackoffice().run(args);
 	}

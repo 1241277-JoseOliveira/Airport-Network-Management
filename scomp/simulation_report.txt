@@ -1,0 +1,18 @@
+==========================================================
+ RELATÓRIO DE SIMULAÇÃO — AISafe Flight Simulator
+==========================================================
+ Voos simulados: 2
+ Timestep       : 60 s
+ Violações     : 0
+----------------------------------------------------------
+ Voo 1234 | Estado: CONCLUÍDO | Combustível restante: 21158.1 kg
+        | Tempo simulado: 780 s (13.0 min)
+        | Posição final: (40.1701°, -8.2037°) | Alt: 0 m
+        | Passos: 13 | Distância: 119 km
+ Voo 5678 | Estado: CONCLUÍDO | Combustível restante: 52965.9 kg
+        | Tempo simulado: 840 s (14.0 min)
+        | Posição final: (40.0200°, -8.5768°) | Alt: 0 m
+        | Passos: 14 | Distância: 109 km
+----------------------------------------------------------
+ Resultado: APROVADO
+==========================================================
