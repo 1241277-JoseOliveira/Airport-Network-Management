@@ -21,7 +21,7 @@ public class CreateFlightRouteController {
 
     public FlightRoute registerFlightRoute(RouteDesignator designator, Airport startAirport, Airport endAirport){
 
-        authz.ensureAuthenticatedUserHasAnyOf(AlSafeRoles.BACKOFFICE_OPERATOR, AlSafeRoles.POWER_USER);
+        authz.ensureAuthenticatedUserHasAnyOf(AlSafeRoles.AIR_TRANSPORT_COMPANY_COLLABORATOR);
 
         FlightRoute route = new FlightRoute(designator, startAirport, endAirport);
 

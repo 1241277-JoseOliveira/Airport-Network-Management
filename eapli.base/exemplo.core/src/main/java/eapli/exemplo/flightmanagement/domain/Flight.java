@@ -57,6 +57,8 @@ public class Flight implements AggregateRoot<Long> {
         return status;
     }
 
+    public FlightRoute flightRoute() {return route;}
+
     public LocalDateTime scheduledDeparture() {
         return scheduledDeparture;
     }
