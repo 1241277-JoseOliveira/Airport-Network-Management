@@ -36,6 +36,7 @@ import eapli.exemplo.app.backoffice.console.presentation.company.ListCompanyFlee
 import eapli.exemplo.app.backoffice.console.presentation.company.RegisterAirTransportCompanyUI;
 // import eapli.exemplo.app.backoffice.console.presentation.flightplan.CreateFlightRouteUI;
 import eapli.exemplo.app.backoffice.console.presentation.flightplan.CreateFlightRouteUI;
+import eapli.exemplo.app.backoffice.console.presentation.flightplan.DeleteFlightRouteUI;
 import eapli.exemplo.app.backoffice.console.presentation.flightplan.ImportFlightPlanUI;
 import eapli.exemplo.app.backoffice.console.presentation.authz.AddUserUI;
 import eapli.exemplo.app.backoffice.console.presentation.authz.DeactivateUserAction;
@@ -260,7 +261,7 @@ public class MainMenu extends AbstractUI {
         menu.addItem(3, "Edit Customer's Collaborator (US063)", new EditCustomerCollaboratorAction());
         menu.addItem(4, "Disable Customer's Collaborator", new DisableCustomerCollaboratorUI()::show);
         menu.addItem(5, "Create Flight Route", new CreateFlightRouteUI()::show);
-        // menu.addItem(5, "Create Flight Route", new CreateFlightRouteUI()::show);
+        menu.addItem(6, "Delete Flight Route", new DeleteFlightRouteUI()::show);
         menu.addItem(EXIT_OPTION, RETURN_LABEL, Actions.SUCCESS);
         return menu;
     }
