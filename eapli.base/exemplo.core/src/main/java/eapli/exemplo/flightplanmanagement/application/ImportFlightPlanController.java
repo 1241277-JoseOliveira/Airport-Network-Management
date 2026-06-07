@@ -62,10 +62,21 @@ public class ImportFlightPlanController {
      *         (todos acumulados e reportados numa única execução)
      */
     public FlightPlan importFlightPlan(final String filePath) throws IOException {
-
         // Verificação de autorização — apenas Pilotos podem importar planos de voo
         authz.ensureAuthenticatedUserHasAnyOf(AlSafeRoles.PILOT);
+        return doImport(filePath);
+    }
 
+    /**
+     * Importa um plano de voo a partir do caminho para um ficheiro DSL,
+     * ignorando a verificação do AuthzRegistry (usado por Handlers TCP que
+     * já validaram o token e a role).
+     */
+    public FlightPlan importFlightPlanForTcp(final String filePath) throws IOException {
+        return doImport(filePath);
+    }
+
+    private FlightPlan doImport(final String filePath) throws IOException {
         // ====================================================================
         // PASSO 1: ANÁLISE LÉXICA
         // Instanciar o CharStream a partir do ficheiro de texto.

@@ -76,7 +76,9 @@ public class LoginHandler {
 
             return TcpResponse.ok(
                     "Login successful. Welcome, " + username + "!",
-                    MAPPER.createObjectNode().put("token", token)
+                    MAPPER.createObjectNode()
+                          .put("token", token)
+                          .put("role", roleStr)
             );
         }
 
