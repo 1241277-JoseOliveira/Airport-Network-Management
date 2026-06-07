@@ -1,7 +1,12 @@
 package eapli.exemplo.tcpserver.server;
 
+import eapli.exemplo.tcpserver.handlers.CreateFlightRouteHandler;
+import eapli.exemplo.tcpserver.handlers.DeleteFlightRouteHandler;
+import eapli.exemplo.tcpserver.handlers.ListFleetHandler;
+import eapli.exemplo.tcpserver.handlers.ListPilotRosterHandler;
 import eapli.exemplo.tcpserver.handlers.LoginHandler;
 import eapli.exemplo.tcpserver.handlers.LogoutHandler;
+import eapli.exemplo.tcpserver.handlers.RetireAircraftHandler;
 import eapli.exemplo.tcpserver.protocol.TcpRequest;
 import eapli.exemplo.tcpserver.protocol.TcpResponse;
 
@@ -9,14 +14,30 @@ import eapli.exemplo.tcpserver.protocol.TcpResponse;
  * Routes an incoming {@link TcpRequest} to the appropriate handler based on
  * the {@code action} field.
  *
- * <p>This is intentionally kept as a <em>stub</em> — only LOGIN and LOGOUT are
- * wired for now. Additional handlers for domain operations (aircraft, routes,
- * pilots …) will be registered here in subsequent sprints.</p>
+ * <h3>Registered actions</h3>
+ * <table border="1">
+ *   <tr><th>Action</th><th>Handler</th><th>Role required</th></tr>
+ *   <tr><td>LOGIN</td><td>{@link LoginHandler}</td><td>ATCC or PILOT</td></tr>
+ *   <tr><td>LOGOUT</td><td>{@link LogoutHandler}</td><td>any authenticated</td></tr>
+ *   <tr><td>LIST_FLEET</td><td>{@link ListFleetHandler}</td><td>ATCC</td></tr>
+ *   <tr><td>RETIRE_AIRCRAFT</td><td>{@link RetireAircraftHandler}</td><td>ATCC</td></tr>
+ *   <tr><td>CREATE_ROUTE</td><td>{@link CreateFlightRouteHandler}</td><td>ATCC</td></tr>
+ *   <tr><td>DELETE_ROUTES</td><td>{@link DeleteFlightRouteHandler}</td><td>ATCC</td></tr>
+ *   <tr><td>LIST_PILOTS</td><td>{@link ListPilotRosterHandler}</td><td>ATCC</td></tr>
+ * </table>
+ *
+ * <p>Future handlers for US44 (Weather Person) and US86 (Pilot) must be
+ * added here without modifying any existing case.</p>
  */
 public class MessageDispatcher {
 
-    private final LoginHandler loginHandler = new LoginHandler();
-    private final LogoutHandler logoutHandler = new LogoutHandler();
+    private final LoginHandler           loginHandler          = new LoginHandler();
+    private final LogoutHandler          logoutHandler         = new LogoutHandler();
+    private final ListFleetHandler       listFleetHandler      = new ListFleetHandler();
+    private final RetireAircraftHandler  retireAircraftHandler = new RetireAircraftHandler();
+    private final CreateFlightRouteHandler createRouteHandler  = new CreateFlightRouteHandler();
+    private final DeleteFlightRouteHandler deleteRouteHandler  = new DeleteFlightRouteHandler();
+    private final ListPilotRosterHandler listPilotsHandler     = new ListPilotRosterHandler();
 
     /**
      * Dispatches the request to the correct handler.
@@ -28,12 +49,21 @@ public class MessageDispatcher {
         final String action = request.action() == null ? "" : request.action().toUpperCase();
 
         return switch (action) {
-            case "LOGIN"  -> loginHandler.handle(request);
-            case "LOGOUT" -> logoutHandler.handle(request);
-            // ─── Future handlers go here ─────────────────────────────────────
-            // case "LIST_AIRCRAFT"  -> new ListAircraftHandler().handle(request);
-            // case "LIST_ROUTES"    -> new ListFlightRoutesHandler().handle(request);
-            // ─────────────────────────────────────────────────────────────────
+            // ── Session ──────────────────────────────────────────────────────
+            case "LOGIN"          -> loginHandler.handle(request);
+            case "LOGOUT"         -> logoutHandler.handle(request);
+
+            // ── Air Transport Company Collaborator (US78 / #148) ─────────────
+            case "LIST_FLEET"     -> listFleetHandler.handle(request);
+            case "RETIRE_AIRCRAFT"-> retireAircraftHandler.handle(request);
+            case "CREATE_ROUTE"   -> createRouteHandler.handle(request);
+            case "DELETE_ROUTES"  -> deleteRouteHandler.handle(request);
+            case "LIST_PILOTS"    -> listPilotsHandler.handle(request);
+
+            // ── Future handlers (US44 Weather Person, US86 Pilot) ────────────
+            // case "SUBMIT_WEATHER" -> new SubmitWeatherHandler().handle(request);
+            // case "LIST_FLIGHTS"   -> new ListPilotFlightsHandler().handle(request);
+
             default -> TcpResponse.error("Unknown action: " + request.action());
         };
     }

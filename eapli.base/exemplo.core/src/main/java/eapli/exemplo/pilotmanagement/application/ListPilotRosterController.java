@@ -107,16 +107,36 @@ public class ListPilotRosterController {
                 .orElseThrow(() -> new IllegalStateException(
                         "No authenticated session found."));
 
-        // 3. Find the Collaborator entity to determine their employer (company)
-        final Collaborator collaborator = findCollaboratorByUsername(loggedUsername);
+        // 3–6. Delegate to the shared implementation
+        return listPilotRosterForUser(loggedUsername);
+    }
 
-        // 4. Extract the company IATA code as a Value Object (not a primitive)
+    /**
+     * Lists the pilot roster for the company of the given collaborator username.
+     *
+     * <p>This overload is intended for contexts where there is no active
+     * {@link eapli.framework.infrastructure.authz.application.AuthzRegistry} session
+     * — for example, the embedded TCP server (US078) which maintains its own
+     * session via {@link eapli.exemplo.tcpserver.session.SessionManager}.</p>
+     *
+     * <p>The caller is responsible for having already verified that the
+     * {@code username} holds the required role before invoking this method.</p>
+     *
+     * @param username the system username of the authenticated collaborator
+     * @return an iterable of PilotDTO representing the company's pilot roster
+     * @throws IllegalArgumentException if no collaborator is found for {@code username}
+     */
+    public Iterable<PilotDTO> listPilotRosterForUser(final String username) {
+        // Locate the Collaborator entity to determine their employer (company)
+        final Collaborator collaborator = findCollaboratorByUsername(username);
+
+        // Extract the company IATA code as a Value Object (not a primitive)
         final IataCode companyIataCode = IataCode.valueOf(collaborator.customerReferenceId());
 
-        // 5. Delegate to the repository's specialized finder (Ubiquitous Language)
+        // Delegate to the repository's specialized finder (Ubiquitous Language)
         final Iterable<Pilot> pilots = pilotRepo.findByCompanyIataCode(companyIataCode);
 
-        // 6. Convert domain entities to DTOs — anti-corruption layer
+        // Convert domain entities to DTOs — anti-corruption layer
         return assembler.toDTOList(pilots);
     }
 
