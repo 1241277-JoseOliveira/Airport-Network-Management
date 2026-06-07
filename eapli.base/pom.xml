@@ -34,6 +34,7 @@
 		<module>exemplo.app.common.console</module>
 		<module>exemplo.app.bootstrap</module>
 		<module>exemplo.app.tcp.client.console</module>
+		<module>exemplo.app.tcp.pilot.console</module>
 		<module>exemplo.bootstrappers</module>
 		<module>exemplo.core</module>
 		<module>exemplo.infrastructure.application</module>
