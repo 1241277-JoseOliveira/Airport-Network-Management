@@ -37,6 +37,7 @@ import eapli.exemplo.app.backoffice.console.presentation.company.RegisterAirTran
 // import eapli.exemplo.app.backoffice.console.presentation.flightplan.CreateFlightRouteUI;
 import eapli.exemplo.app.backoffice.console.presentation.flightplan.CreateFlightRouteUI;
 import eapli.exemplo.app.backoffice.console.presentation.flightplan.DeleteFlightRouteUI;
+import eapli.exemplo.app.backoffice.console.presentation.flightplan.CreateFlightPlanUI;
 import eapli.exemplo.app.backoffice.console.presentation.flightplan.ImportFlightPlanUI;
 import eapli.exemplo.app.backoffice.console.presentation.authz.AddUserUI;
 import eapli.exemplo.app.backoffice.console.presentation.authz.DeactivateUserAction;
@@ -249,7 +250,8 @@ public class MainMenu extends AbstractUI {
 
     private Menu buildPilotMenu() {
         final var menu = new Menu("Flight Plans >");
-        menu.addItem(1, "Importar Plano de Voo (US81)", new ImportFlightPlanUI()::show);
+        menu.addItem(1, "Create flight plan", new CreateFlightPlanUI()::show);
+        menu.addItem(2, "Importar Plano de Voo (US81)", new ImportFlightPlanUI()::show);
         menu.addItem(EXIT_OPTION, RETURN_LABEL, Actions.SUCCESS);
         return menu;
     }
