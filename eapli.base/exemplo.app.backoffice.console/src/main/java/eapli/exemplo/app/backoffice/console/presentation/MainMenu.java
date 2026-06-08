@@ -254,6 +254,7 @@ public class MainMenu extends AbstractUI {
         menu.addItem(1, "Create flight plan", new CreateFlightPlanUI()::show);
         menu.addItem(2, "Import Flight Plan (US81)", new ImportFlightPlanUI()::show);
         menu.addItem(3, "Insert Flight Weather Data in a Flight Plan", new InsertFlightWeatherDataUI()::show);
+        menu.addItem(4, "Validate/Simulate flight plan (US085)", new eapli.exemplo.app.backoffice.console.presentation.flightplan.ValidateFlightPlanUI()::show);
         menu.addItem(EXIT_OPTION, RETURN_LABEL, Actions.SUCCESS);
         return menu;
     }
