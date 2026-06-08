@@ -43,6 +43,7 @@ import eapli.exemplo.app.backoffice.console.presentation.authz.AddUserUI;
 import eapli.exemplo.app.backoffice.console.presentation.authz.DeactivateUserAction;
 import eapli.exemplo.app.backoffice.console.presentation.authz.ActivateUserAction;
 import eapli.exemplo.app.backoffice.console.presentation.authz.ListBackofficeUsersAction;
+import eapli.exemplo.app.backoffice.console.presentation.flightplan.InsertFlightWeatherDataUI;
 import eapli.exemplo.app.backoffice.console.presentation.utente.AcceptRefuseSignupRequestAction;
 import eapli.exemplo.app.backoffice.console.presentation.weather.ImportBulkWeatherDataAction;
 import eapli.exemplo.app.backoffice.console.presentation.weather.RegisterWeatherDataAction;
@@ -251,7 +252,8 @@ public class MainMenu extends AbstractUI {
     private Menu buildPilotMenu() {
         final var menu = new Menu("Flight Plans >");
         menu.addItem(1, "Create flight plan", new CreateFlightPlanUI()::show);
-        menu.addItem(2, "Importar Plano de Voo (US81)", new ImportFlightPlanUI()::show);
+        menu.addItem(2, "Import Flight Plan (US81)", new ImportFlightPlanUI()::show);
+        menu.addItem(3, "Insert Flight Weather Data in a Flight Plan", new InsertFlightWeatherDataUI()::show);
         menu.addItem(EXIT_OPTION, RETURN_LABEL, Actions.SUCCESS);
         return menu;
     }
