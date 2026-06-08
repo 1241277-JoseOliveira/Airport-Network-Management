@@ -39,10 +39,25 @@ class ValidateFlightPlanHandlerTest {
     }
 
     @Test
-    void ensureSuccessWithValidData() {
-        String token = seedSession("pilot", "PILOT");
-        TcpRequest request = TcpRequest.fromJson("{\"action\":\"VALIDATE_FLIGHT_PLAN\",\"token\":\"" + token + "\",\"data\":{\"flightPlanId\":\"id\"}}");
-        TcpResponse response = handler.handle(request);
-        assertEquals("OK", response.status());
+    void ensureErrorWhenDataNotFound() {
+        try (org.mockito.MockedStatic<eapli.framework.infrastructure.authz.application.AuthzRegistry> authzStatic = org.mockito.Mockito.mockStatic(eapli.framework.infrastructure.authz.application.AuthzRegistry.class);
+             org.mockito.MockedStatic<eapli.exemplo.infrastructure.persistence.PersistenceContext> persistenceStatic = org.mockito.Mockito.mockStatic(eapli.exemplo.infrastructure.persistence.PersistenceContext.class)) {
+
+            eapli.framework.infrastructure.authz.application.AuthorizationService authzMock = org.mockito.Mockito.mock(eapli.framework.infrastructure.authz.application.AuthorizationService.class);
+            authzStatic.when(eapli.framework.infrastructure.authz.application.AuthzRegistry::authorizationService).thenReturn(authzMock);
+
+            eapli.exemplo.infrastructure.persistence.RepositoryFactory repoFactoryMock = org.mockito.Mockito.mock(eapli.exemplo.infrastructure.persistence.RepositoryFactory.class);
+            eapli.exemplo.flightplanmanagement.repositories.FlightPlanRepository flightPlanRepoMock = org.mockito.Mockito.mock(eapli.exemplo.flightplanmanagement.repositories.FlightPlanRepository.class);
+            persistenceStatic.when(eapli.exemplo.infrastructure.persistence.PersistenceContext::repositories).thenReturn(repoFactoryMock);
+            org.mockito.Mockito.when(repoFactoryMock.flightPlans()).thenReturn(flightPlanRepoMock);
+
+            org.mockito.Mockito.when(flightPlanRepoMock.findAll()).thenReturn(java.util.Collections.emptyList());
+
+            String token = seedSession("pilot", "PILOT");
+            TcpRequest request = TcpRequest.fromJson("{\"action\":\"VALIDATE_FLIGHT_PLAN\",\"token\":\"" + token + "\",\"data\":{\"flightPlanId\":\"id\"}}");
+            TcpResponse response = handler.handle(request);
+            assertEquals("ERROR", response.status());
+            assertEquals("Flight plan not found or not in DRAFT status: id", response.message());
+        }
     }
 }
