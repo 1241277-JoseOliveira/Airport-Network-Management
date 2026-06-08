@@ -1,0 +1,45 @@
+@startuml
+autonumber
+skinparam packageStyle rect
+
+actor "Pilot" as Pilot
+participant "PilotUI" as UI
+participant "TcpClientSession" as Session
+participant "TcpClientConnection" as Connection
+participant "MessageDispatcher" as Dispatcher
+participant "CreateFlightPlanHandler" as Handler
+participant "SessionManager" as SessionManager
+participant "ImportFlightPlanController" as Controller
+
+note right of Pilot
+  The diagram illustrates a pilot triggering the
+  "Create Flight Plan from File" action (US081)
+  as part of the overall US86 pilot remote access.
+end note
+
+Pilot -> UI : 1. Selects "Create Flight Plan From File"
+UI -> Pilot : 2. Requests file path
+Pilot -> UI : 3. Inputs file path
+UI -> UI : 4. buildJson("CREATE_FLIGHT_PLAN_FILE", data)
+UI -> Session : 5. connection()
+Session --> UI : 6. returns connection
+UI -> Connection : 7. send(request)
+Connection -> Dispatcher : 8. TCP Socket Send (JSON)
+
+note right of Connection
+  Over TCP via line-by-line JSON
+  { "action": "CREATE_FLIGHT_PLAN_FILE",
+    "token": "uuid", "data": {"filePath": "..."} }
+end note
+
+Dispatcher -> Handler : 9. handle(request)
+Handler -> SessionManager : 10. validate(token)
+SessionManager --> Handler : 11. Optional<UserSession>
+Handler -> Handler : 12. verify Role (AlSafeRoles.PILOT)
+Handler -> Controller : 13. importFlightPlan(filePath)
+Controller --> Handler : 14. returns FlightPlan
+Handler -> Connection : 15. TCP Socket Reply (JSON Response OK)
+Connection --> UI : 16. returns TcpResponse
+UI -> Pilot : 17. Displays success message
+
+@enduml
