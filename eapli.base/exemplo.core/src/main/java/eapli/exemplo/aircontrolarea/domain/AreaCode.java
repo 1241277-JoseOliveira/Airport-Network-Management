@@ -28,6 +28,8 @@ public class AreaCode implements ValueObject, Comparable<AreaCode> {
         this.code = code;
     }
 
+    public String code() {return code;}
+
     @Override
     public int compareTo(final AreaCode other) {
         return this.code.compareTo(other.code);

@@ -1,6 +1,8 @@
 package eapli.exemplo.flightplanmanagement.domain;
 
+import eapli.exemplo.airportmanagement.domain.Airport;
 import eapli.exemplo.airportmanagement.domain.IataCode;
+import eapli.exemplo.infrastructure.persistence.PersistenceContext;
 import eapli.framework.domain.model.ValueObject;
 import eapli.framework.validations.Preconditions;
 import jakarta.persistence.*;
@@ -34,6 +36,15 @@ public class DepartureInfo implements ValueObject {
 
     public IataCode airport() {
         return airport;
+    }
+
+    public Airport fullAirport()
+    {
+        for(Airport a : PersistenceContext.repositories().airports().findAll())
+            if(a.identity().equals(airport))
+                return a;
+
+        return null;
     }
 
     public LocalDateTime dateTime() {

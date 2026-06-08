@@ -1,14 +1,13 @@
 package eapli.exemplo.flightplanmanagement.domain;
 
+import eapli.exemplo.flightmanagement.domain.Flight;
 import eapli.framework.domain.model.AggregateRoot;
 import eapli.framework.domain.model.DomainEntities;
 import eapli.framework.validations.Preconditions;
 import jakarta.persistence.*;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
+
+import java.util.*;
+
 import eapli.exemplo.airportmanagement.domain.IataCode;
 
 /**
@@ -158,6 +157,20 @@ public class FlightPlan implements AggregateRoot<Long> {
 
     public List<FlightLeg> legs() {
         return Collections.unmodifiableList(legs);
+    }
+
+    public void applyWeatherData(Map<FlightSegment, WindCondition> weatherUpdates)
+    {
+        Preconditions.nonNull(weatherUpdates);
+        if(!weatherUpdates.isEmpty())
+        {
+            if(this.status == FlightPlanStatus.VALIDATED)
+                this.status = FlightPlanStatus.DRAFT;
+
+            for(Map.Entry<FlightSegment, WindCondition> entry : weatherUpdates.entrySet())
+                entry.getKey().updateWindCondition(entry.getValue());
+        }
+
     }
 
     @Override

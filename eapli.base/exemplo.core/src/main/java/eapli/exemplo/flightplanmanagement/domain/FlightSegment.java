@@ -88,6 +88,13 @@ public class FlightSegment {
         return windCondition;
     }
 
+    public FlightSegment updateWindCondition(WindCondition newWindCondition)
+    {
+        Preconditions.nonNull(newWindCondition);
+        this.windCondition = newWindCondition;
+        return this;
+    }
+
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
