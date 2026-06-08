@@ -47,6 +47,16 @@ public class ClientSession implements Runnable {
         final String clientAddress = socket.getRemoteSocketAddress().toString();
         LOGGER.info("TCP client connected: " + clientAddress);
 
+        String clientIp = "UNKNOWN";
+        int clientPort = -1;
+        if (socket.getRemoteSocketAddress() instanceof java.net.InetSocketAddress) {
+            java.net.InetSocketAddress addr = (java.net.InetSocketAddress) socket.getRemoteSocketAddress();
+            clientIp = addr.getAddress().getHostAddress();
+            clientPort = addr.getPort();
+        }
+
+        String lastToken = null;
+
         try (
                 final BufferedReader reader = new BufferedReader(
                         new InputStreamReader(socket.getInputStream()));
@@ -63,7 +73,10 @@ public class ClientSession implements Runnable {
                 boolean shouldDisconnect = false;
 
                 try {
-                    final TcpRequest request = TcpRequest.fromJson(trimmed);
+                    TcpRequest request = TcpRequest.fromJson(trimmed).withClientInfo(clientIp, clientPort);
+                    if (request.token() != null && !request.token().isEmpty()) {
+                        lastToken = request.token();
+                    }
                     response = dispatcher.dispatch(request);
 
                     // Signal the loop to terminate after the response is flushed
@@ -87,6 +100,17 @@ public class ClientSession implements Runnable {
         } finally {
             closeQuietly();
             LOGGER.info("TCP client disconnected: " + clientAddress);
+
+            String username = "UNKNOWN";
+            String service = "UNKNOWN";
+            if (lastToken != null) {
+                java.util.Optional<SessionManager.Session> optSession = SessionManager.getInstance().validate(lastToken);
+                if (optSession.isPresent()) {
+                    username = optSession.get().username();
+                    service = eapli.exemplo.tcpserver.logging.UdpLogger.mapRoleToService(optSession.get().role());
+                }
+            }
+            eapli.exemplo.tcpserver.logging.UdpLogger.log("DISCONNECT", username, clientIp, clientPort, service);
         }
     }
 

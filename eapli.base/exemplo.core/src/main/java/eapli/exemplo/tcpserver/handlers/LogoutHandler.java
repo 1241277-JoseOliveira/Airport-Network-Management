@@ -23,11 +23,19 @@ public class LogoutHandler {
     public TcpResponse handle(final TcpRequest request) {
         final String token = request.token();
 
-        if (SessionManager.getInstance().validate(token).isEmpty()) {
+        java.util.Optional<SessionManager.Session> optSession = SessionManager.getInstance().validate(token);
+        if (optSession.isEmpty()) {
             return TcpResponse.unauthorized();
         }
 
+        SessionManager.Session session = optSession.get();
+        String username = session.username();
+        String service = eapli.exemplo.tcpserver.logging.UdpLogger.mapRoleToService(session.role());
+
         SessionManager.getInstance().invalidate(token);
+
+        eapli.exemplo.tcpserver.logging.UdpLogger.log("LOGOUT", username, request.clientIp(), request.clientPort(), service);
+
         return TcpResponse.ok("Logged out successfully");
     }
 }

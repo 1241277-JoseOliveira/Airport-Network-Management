@@ -74,6 +74,8 @@ public class LoginHandler {
 
             final String token = SessionManager.getInstance().createSession(username, roleStr);
 
+            eapli.exemplo.tcpserver.logging.UdpLogger.log("LOGIN_SUCCESS", username, request.clientIp(), request.clientPort(), eapli.exemplo.tcpserver.logging.UdpLogger.mapRoleToService(roleStr));
+
             return TcpResponse.ok(
                     "Login successful. Welcome, " + username + "!",
                     MAPPER.createObjectNode()
@@ -92,9 +94,11 @@ public class LoginHandler {
                                 .isPresent());
 
         if (hasDisallowedRole) {
+            eapli.exemplo.tcpserver.logging.UdpLogger.log("LOGIN_FAIL", username, request.clientIp(), request.clientPort(), "UNKNOWN");
             return TcpResponse.unauthorized();
         }
 
+        eapli.exemplo.tcpserver.logging.UdpLogger.log("LOGIN_FAIL", username, request.clientIp(), request.clientPort(), "UNKNOWN");
         return TcpResponse.error("Invalid credentials");
     }
 }

@@ -16,6 +16,8 @@ public class TcpRequest {
     private final String action;
     private final String token;
     private final JsonNode data;
+    private final String clientIp;
+    private final int clientPort;
 
     @JsonCreator
     public TcpRequest(
@@ -25,6 +27,16 @@ public class TcpRequest {
         this.action = action;
         this.token = token;
         this.data = data;
+        this.clientIp = "UNKNOWN";
+        this.clientPort = -1;
+    }
+
+    private TcpRequest(final String action, final String token, final JsonNode data, final String clientIp, final int clientPort) {
+        this.action = action;
+        this.token = token;
+        this.data = data;
+        this.clientIp = clientIp;
+        this.clientPort = clientPort;
     }
 
     public String action() {
@@ -37,6 +49,25 @@ public class TcpRequest {
 
     public JsonNode data() {
         return data;
+    }
+
+    public String clientIp() {
+        return clientIp;
+    }
+
+    public int clientPort() {
+        return clientPort;
+    }
+
+    /**
+     * Creates a copy of this request, attaching the client connection details.
+     *
+     * @param ip   The client IP
+     * @param port The client port
+     * @return A new TcpRequest instance with the IP and port.
+     */
+    public TcpRequest withClientInfo(final String ip, final int port) {
+        return new TcpRequest(this.action, this.token, this.data, ip, port);
     }
 
     /**
