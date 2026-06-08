@@ -173,6 +173,14 @@ public class FlightPlan implements AggregateRoot<Long> {
 
     }
 
+    public void markAsValidated() {
+        if (this.status != FlightPlanStatus.DRAFT) {
+            throw new IllegalStateException(
+                "Only DRAFT flight plans can be validated. Current status: " + this.status);
+        }
+        this.status = FlightPlanStatus.VALIDATED;
+    }
+
     @Override
     public boolean sameAs(Object other) {
         return DomainEntities.areEqual(this, other);
