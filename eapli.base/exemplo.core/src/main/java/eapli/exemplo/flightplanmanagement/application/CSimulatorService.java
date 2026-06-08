@@ -1,0 +1,60 @@
+package eapli.exemplo.flightplanmanagement.application;
+
+import eapli.exemplo.flightplanmanagement.domain.FlightPlan;
+import eapli.exemplo.flightplanmanagement.domain.SimulationResult;
+
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.util.concurrent.TimeUnit;
+
+public class CSimulatorService {
+
+    public SimulationResult simulate(FlightPlan flightPlan) throws IOException, InterruptedException {
+        String designator = flightPlan.flightDesignator().value();
+        String csvFileName = "flight_plan_" + designator + ".csv";
+        String workingDir = System.getProperty("user.dir");
+        Path csvFilePath = Paths.get(workingDir, csvFileName);
+
+        try {
+            // 1. Generate CSV
+            FlightPlanCsvExporter exporter = new FlightPlanCsvExporter();
+            String csvContent = exporter.export(flightPlan);
+            Files.writeString(csvFilePath, csvContent);
+
+            // 2. Locate binary
+            String simulatorPath = System.getProperty("simulator.path", "scomp/simulador");
+
+            // 3. Launch process
+            ProcessBuilder pb = new ProcessBuilder(simulatorPath, csvFilePath.toString());
+            pb.redirectErrorStream(true);
+            pb.directory(new File(workingDir));
+            Process process = pb.start();
+
+            // 4. Wait
+            boolean finished = process.waitFor(60, TimeUnit.SECONDS);
+            if (!finished) {
+                process.destroyForcibly();
+                throw new IOException("Simulator process timed out after 60 seconds.");
+            }
+
+            // 5. Read report
+            Path reportPath = Paths.get(workingDir, "simulation_report.txt");
+            String reportContent;
+            if (Files.exists(reportPath)) {
+                reportContent = Files.readString(reportPath);
+            } else {
+                reportContent = new String(process.getInputStream().readAllBytes());
+            }
+
+            // 6. Return result
+            return SimulationResult.from(reportContent);
+
+        } finally {
+            // 7. Cleanup
+            Files.deleteIfExists(csvFilePath);
+        }
+    }
+}
