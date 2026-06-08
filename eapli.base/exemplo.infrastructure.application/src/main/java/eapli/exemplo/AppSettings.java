@@ -43,6 +43,8 @@ public class AppSettings {
 	private static final String PERSISTENCE_UNIT_KEY = "persistence.persistenceUnit";
 	private static final String SCHEMA_GENERATION_KEY = "jakarta.persistence.schema-generation.database.action";
 	private static final String HIGH_CALORIES_DISH_LIMIT = "HighCaloriesDishLimit";
+	private static final String UDP_LOGGING_HOST_KEY = "udp.logging.host";
+	private static final String UDP_LOGGING_PORT_KEY = "udp.logging.port";
 
 	private final Properties applicationProperties = new Properties();
 
@@ -70,6 +72,8 @@ public class AppSettings {
 		this.applicationProperties.setProperty(UI_MENU_LAYOUT_KEY, "horizontal");
 		this.applicationProperties.setProperty(PERSISTENCE_UNIT_KEY, "eapli.exemplo");
 		this.applicationProperties.setProperty(HIGH_CALORIES_DISH_LIMIT, "300");
+		this.applicationProperties.setProperty(UDP_LOGGING_HOST_KEY, "localhost");
+		this.applicationProperties.setProperty(UDP_LOGGING_PORT_KEY, "9998");
 	}
 
 	public Boolean isMenuLayoutHorizontal() {
@@ -86,6 +90,14 @@ public class AppSettings {
 
 	public Integer getHighCaloriesDishLimit() {
 		return Integer.valueOf(this.applicationProperties.getProperty(HIGH_CALORIES_DISH_LIMIT));
+	}
+
+	public String getUdpLoggingHost() {
+		return this.applicationProperties.getProperty(UDP_LOGGING_HOST_KEY);
+	}
+
+	public Integer getUdpLoggingPort() {
+		return Integer.valueOf(this.applicationProperties.getProperty(UDP_LOGGING_PORT_KEY));
 	}
 
 	@SuppressWarnings({ "rawtypes", "unchecked" })
