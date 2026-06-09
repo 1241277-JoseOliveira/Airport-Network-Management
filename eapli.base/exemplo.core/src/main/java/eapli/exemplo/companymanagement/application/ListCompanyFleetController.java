@@ -34,7 +34,11 @@ public class ListCompanyFleetController {
         this.companyRepo = companyRepo;
     }
 
-    public Map.Entry<String, List<Aircraft>> ListCompanyFleet(IataCode iataCode)
+    public Map.Entry<String, List<Aircraft>> ListCompanyFleet(IataCode iataCode) {
+        return ListCompanyFleet(iataCode, 0, null);
+    }
+
+    public Map.Entry<String, List<Aircraft>> ListCompanyFleet(IataCode iataCode, int type, Object compare)
     {
         authz.ensureAuthenticatedUserHasAnyOf(AlSafeRoles.AIR_TRANSPORT_COMPANY_COLLABORATOR);
         List<Aircraft> fleet = new ArrayList<>();
@@ -50,8 +54,20 @@ public class ListCompanyFleetController {
             return new AbstractMap.SimpleEntry<>("There are no aircrafts of that company on the fleet!", fleet);
 
         for(Aircraft aircraft : aircrafts)
-            if(aircraft.company().equals(company))
-                fleet.add(aircraft);
+        {
+            if(aircraft.company().sameAs(company))
+            {
+                boolean add = switch (type) {
+                    case 1 -> aircraft.model().sameAs(compare);
+                    case 2 -> aircraft.model().manufacturer().equalsIgnoreCase((String)compare);
+                    case 3 -> aircraft.model().maxPassengerCapacity() == (int) compare;
+                    default -> true;
+                };
+
+                if(add)
+                    fleet.add(aircraft);
+            }
+        }
 
         return new AbstractMap.SimpleEntry<>("Listing fleet...", fleet);
     }

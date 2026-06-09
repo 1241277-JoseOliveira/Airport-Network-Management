@@ -88,6 +88,8 @@ public class Aircraft implements AggregateRoot<AircraftRegistration> {
         return registration;
     }
 
+    public AircraftModel model() {return model;}
+
     public AirTransportCompany company() {
         return company;
     }
