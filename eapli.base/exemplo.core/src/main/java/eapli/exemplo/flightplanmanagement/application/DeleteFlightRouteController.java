@@ -1,11 +1,8 @@
 package eapli.exemplo.flightplanmanagement.application;
 
-import eapli.exemplo.aircontrolarea.domain.AirControlArea;
-import eapli.exemplo.airportmanagement.domain.Airport;
 import eapli.exemplo.flightmanagement.domain.Flight;
 import eapli.exemplo.flightmanagement.repositories.FlightRepository;
 import eapli.exemplo.flightplanmanagement.domain.FlightRoute;
-import eapli.exemplo.flightplanmanagement.domain.RouteDesignator;
 import eapli.exemplo.flightplanmanagement.repositories.FlightRouteRepository;
 import eapli.exemplo.infrastructure.persistence.PersistenceContext;
 import eapli.exemplo.usermanagement.domain.AlSafeRoles;
@@ -14,10 +11,6 @@ import eapli.framework.infrastructure.authz.application.AuthorizationService;
 import eapli.framework.infrastructure.authz.application.AuthzRegistry;
 
 import java.time.LocalDateTime;
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
 
 @UseCaseController
 public class DeleteFlightRouteController {
