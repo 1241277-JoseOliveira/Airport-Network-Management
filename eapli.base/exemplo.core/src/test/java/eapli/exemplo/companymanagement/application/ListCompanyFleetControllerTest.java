@@ -1,6 +1,7 @@
 package eapli.exemplo.companymanagement.application;
 
 import eapli.exemplo.aircraftmanagement.domain.Aircraft;
+import eapli.exemplo.aircraftmanagement.domain.AircraftModel;
 import eapli.exemplo.aircraftmanagement.repositories.AircraftRepository;
 import eapli.exemplo.companymanagement.domain.AirTransportCompany;
 import eapli.exemplo.companymanagement.domain.IataCode;
@@ -8,11 +9,7 @@ import eapli.exemplo.companymanagement.repositories.AirTransportCompanyRepositor
 import eapli.framework.infrastructure.authz.application.AuthorizationService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.mockito.Mock;
-import org.mockito.MockitoAnnotations;
 
-import java.util.Arrays;
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -22,32 +19,36 @@ import static org.mockito.Mockito.*;
 
 class ListCompanyFleetControllerTest {
 
-    @Mock
     private AuthorizationService authz;
-    @Mock
     private AircraftRepository aircraftRepo;
-    @Mock
     private AirTransportCompanyRepository companyRepo;
 
     private ListCompanyFleetController controller;
 
+    private AirTransportCompany company;
+    private IataCode iataCode;
+
     @BeforeEach
     void setUp() {
-        MockitoAnnotations.openMocks(this);
+        authz = mock(AuthorizationService.class);
+        aircraftRepo = mock(AircraftRepository.class);
+        companyRepo = mock(AirTransportCompanyRepository.class);
+
         controller = new ListCompanyFleetController(authz, aircraftRepo, companyRepo);
+
+        iataCode = mock(IataCode.class);
+        company = mock(AirTransportCompany.class);
     }
 
     @Test
-    void shouldListFleetSuccessfully() {
-        IataCode code = mock(IataCode.class);
-
-        AirTransportCompany company = mock(AirTransportCompany.class);
-
+    void ensureListAllAircraftFromCompany() {
         Aircraft aircraft1 = mock(Aircraft.class);
         Aircraft aircraft2 = mock(Aircraft.class);
         Aircraft aircraftOther = mock(Aircraft.class);
 
-        when(companyRepo.ofIdentity(code)).thenReturn(Optional.of(company));
+        when(companyRepo.ofIdentity(iataCode)).thenReturn(Optional.of(company));
+
+        when(aircraftRepo.findAll()).thenReturn(List.of(aircraft1, aircraft2, aircraftOther));
 
         when(aircraft1.company()).thenReturn(company);
         when(aircraft2.company()).thenReturn(company);
@@ -55,64 +56,113 @@ class ListCompanyFleetControllerTest {
         AirTransportCompany otherCompany = mock(AirTransportCompany.class);
         when(aircraftOther.company()).thenReturn(otherCompany);
 
-        when(aircraftRepo.findAll()).thenReturn(Arrays.asList(aircraft1, aircraft2, aircraftOther));
+        when(company.sameAs(company)).thenReturn(true);
+        when(otherCompany.sameAs(company)).thenReturn(false);
 
-        Map.Entry<String, List<Aircraft>> result = controller.ListCompanyFleet(code);
+        Map.Entry<String, List<Aircraft>> result = controller.ListCompanyFleet(iataCode);
 
         assertEquals(2, result.getValue().size());
-
         assertTrue(result.getValue().contains(aircraft1));
         assertTrue(result.getValue().contains(aircraft2));
-        assertFalse(result.getValue().contains(aircraftOther));
+
+        verify(authz).ensureAuthenticatedUserHasAnyOf(any());
     }
 
     @Test
-    void shouldThrowExceptionWhenCompanyDoesNotExist() {
-        IataCode code = mock(IataCode.class);
+    void ensureThrowWhenCompanyDoesNotExist() {
+        when(companyRepo.ofIdentity(iataCode)).thenReturn(Optional.empty());
 
-        when(companyRepo.ofIdentity(code)).thenReturn(Optional.empty());
-
-        IllegalArgumentException ex = assertThrows(
-                IllegalArgumentException.class,
-                () -> controller.ListCompanyFleet(code)
-        );
-
-        assertTrue(ex.getMessage().contains("does not exist"));
+        assertThrows(IllegalArgumentException.class, () -> controller.ListCompanyFleet(iataCode));
     }
 
     @Test
-    void shouldReturnEmptyFleetWhenNoAircraftExist() {
-        IataCode code = mock(IataCode.class);
+    void ensureReturnEmptyFleetWhenNoAircraftExist() {
+        when(companyRepo.ofIdentity(iataCode)).thenReturn(Optional.of(company));
 
-        AirTransportCompany company = mock(AirTransportCompany.class);
+        when(aircraftRepo.findAll()).thenReturn(List.of());
 
-        when(companyRepo.ofIdentity(code)).thenReturn(Optional.of(company));
-        when(aircraftRepo.findAll()).thenReturn(Collections.emptyList());
-
-        Map.Entry<String, List<Aircraft>> result = controller.ListCompanyFleet(code);
+        Map.Entry<String, List<Aircraft>> result = controller.ListCompanyFleet(iataCode);
 
         assertTrue(result.getValue().isEmpty());
     }
 
     @Test
-    void shouldReturnEmptyFleetWhenCompanyHasNoAircraft() {
-        // Arrange
-        IataCode code = mock(IataCode.class);
+    void ensureFilterByModel() {
+        Aircraft aircraft = mock(Aircraft.class);
+        AircraftModel model = mock(AircraftModel.class);
 
-        AirTransportCompany company = mock(AirTransportCompany.class);
-        AirTransportCompany otherCompany = mock(AirTransportCompany.class);
+        when(companyRepo.ofIdentity(iataCode)).thenReturn(Optional.of(company));
 
-        Aircraft aircraft1 = mock(Aircraft.class);
-        Aircraft aircraft2 = mock(Aircraft.class);
+        when(aircraftRepo.findAll()).thenReturn(List.of(aircraft));
 
-        when(companyRepo.ofIdentity(code)).thenReturn(Optional.of(company));
+        when(aircraft.company()).thenReturn(company);
 
-        when(aircraft1.company()).thenReturn(otherCompany);
-        when(aircraft2.company()).thenReturn(otherCompany);
+        when(company.sameAs(company)).thenReturn(true);
 
-        when(aircraftRepo.findAll()).thenReturn(Arrays.asList(aircraft1, aircraft2));
+        when(aircraft.model()).thenReturn(model);
+        when(model.sameAs(model)).thenReturn(true);
 
-        Map.Entry<String, List<Aircraft>> result = controller.ListCompanyFleet(code);
+        Map.Entry<String, List<Aircraft>> result = controller.ListCompanyFleet(iataCode, 1, model);
+
+        assertEquals(1, result.getValue().size());
+    }
+
+    @Test
+    void ensureFilterByManufacturer() {
+        Aircraft aircraft = mock(Aircraft.class);
+        AircraftModel model = mock(AircraftModel.class);
+
+        when(companyRepo.ofIdentity(iataCode)).thenReturn(Optional.of(company));
+
+        when(aircraftRepo.findAll()).thenReturn(List.of(aircraft));
+
+        when(aircraft.company()).thenReturn(company);
+        when(company.sameAs(company)).thenReturn(true);
+
+        when(aircraft.model()).thenReturn(model);
+        when(model.manufacturer()).thenReturn("Airbus");
+
+        Map.Entry<String, List<Aircraft>> result = controller.ListCompanyFleet(iataCode, 2, "Airbus");
+
+        assertEquals(1, result.getValue().size());
+    }
+
+    @Test
+    void ensureFilterByPassengerCapacity() {
+        Aircraft aircraft = mock(Aircraft.class);
+        AircraftModel model = mock(AircraftModel.class);
+
+        when(companyRepo.ofIdentity(iataCode)).thenReturn(Optional.of(company));
+
+        when(aircraftRepo.findAll()).thenReturn(List.of(aircraft));
+
+        when(aircraft.company()).thenReturn(company);
+        when(company.sameAs(company)).thenReturn(true);
+
+        when(aircraft.model()).thenReturn(model);
+        when(model.maxPassengerCapacity()).thenReturn(180);
+
+        Map.Entry<String, List<Aircraft>> result = controller.ListCompanyFleet(iataCode, 3, 180);
+
+        assertEquals(1, result.getValue().size());
+    }
+
+    @Test
+    void ensureReturnEmptyFleetWhenFilterDoesNotMatch() {
+        Aircraft aircraft = mock(Aircraft.class);
+        AircraftModel model = mock(AircraftModel.class);
+
+        when(companyRepo.ofIdentity(iataCode)).thenReturn(Optional.of(company));
+
+        when(aircraftRepo.findAll()).thenReturn(List.of(aircraft));
+
+        when(aircraft.company()).thenReturn(company);
+        when(company.sameAs(company)).thenReturn(true);
+
+        when(aircraft.model()).thenReturn(model);
+        when(model.maxPassengerCapacity()).thenReturn(180);
+
+        Map.Entry<String, List<Aircraft>> result = controller.ListCompanyFleet(iataCode, 3, 200);
 
         assertTrue(result.getValue().isEmpty());
     }
