@@ -15,9 +15,20 @@ import java.util.List;
 
 @UseCaseController
 public class CreateFlightRouteController {
-    private final AuthorizationService authz = AuthzRegistry.authorizationService();
-    private final FlightRouteRepository repository =
-            PersistenceContext.repositories().flightRoutes();
+
+    private final AuthorizationService authz;
+    private final FlightRouteRepository repository;
+
+    public CreateFlightRouteController()
+    {
+        authz = AuthzRegistry.authorizationService();
+        repository = PersistenceContext.repositories().flightRoutes();
+    }
+
+    public CreateFlightRouteController(AuthorizationService authz,FlightRouteRepository repository) {
+        this.authz = authz;
+        this.repository = repository;
+    }
 
     public FlightRoute registerFlightRoute(RouteDesignator designator, Airport startAirport, Airport endAirport){
 
