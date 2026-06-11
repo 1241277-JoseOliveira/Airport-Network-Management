@@ -141,4 +141,6 @@ public interface RepositoryFactory {
     PilotRepository pilots();
 
     WindRecordRepository windRecords();
+
+    eapli.exemplo.reporting.repositories.ReportingRepository reporting();
 }

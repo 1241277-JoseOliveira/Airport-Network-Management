@@ -160,4 +160,9 @@ public class JpaRepositoryFactory implements RepositoryFactory {
     public WindRecordRepository windRecords() {
         return new JpaWindRecordRepository(Application.settings().getPersistenceUnitName());
     }
+
+    @Override
+    public eapli.exemplo.reporting.repositories.ReportingRepository reporting() {
+        return new JpaReportingRepository(Application.settings().getPersistenceUnitName());
+    }
 }

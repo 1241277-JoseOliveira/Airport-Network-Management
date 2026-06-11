@@ -174,4 +174,9 @@ public class InMemoryRepositoryFactory implements RepositoryFactory {
     public WindRecordRepository windRecords() {
         return new InMemoryWindRecordRepository();
     }
+
+    @Override
+    public eapli.exemplo.reporting.repositories.ReportingRepository reporting() {
+        return new InMemoryReportingRepository();
+    }
 }
