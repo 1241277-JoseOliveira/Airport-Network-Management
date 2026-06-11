@@ -159,18 +159,40 @@ public class FlightPlan implements AggregateRoot<Long> {
         return Collections.unmodifiableList(legs);
     }
 
-    public void applyWeatherData(Map<FlightSegment, WindCondition> weatherUpdates)
-    {
-        Preconditions.nonNull(weatherUpdates);
-        if(!weatherUpdates.isEmpty())
-        {
-            if(this.status == FlightPlanStatus.VALIDATED)
-                this.status = FlightPlanStatus.DRAFT;
+    /**
+     * Applies weather data (wind conditions) to the flight segments.
+     *
+     * Business rule (US082): if the flight plan was previously tested/validated
+     * (i.e., it is in the VALIDATED state, set by US085), the test result is
+     * deemed void and the plan reverts to DRAFT.
+     *
+     * <p>Note: although the {@link FlightPlanStatus} enum declares APPROVED and
+     * REJECTED, no transition to those states is implemented in this codebase.
+     * The only "tested" state reachable by the existing business logic is
+     * VALIDATED, so only that state is checked here.
+     *
+     * @param weatherUpdates a map from FlightSegment to the new WindCondition
+     * @return {@code true} if a previous validation was voided by this operation,
+     *         {@code false} otherwise
+     */
+    public boolean applyWeatherData(Map<FlightSegment, WindCondition> weatherUpdates) {
+        Preconditions.nonNull(weatherUpdates, "Weather updates map must not be null.");
 
-            for(Map.Entry<FlightSegment, WindCondition> entry : weatherUpdates.entrySet())
+        boolean previousValidationVoided = false;
+
+        if (!weatherUpdates.isEmpty()) {
+            // Void the previous test if the plan is in the VALIDATED state (US085 output).
+            if (this.status == FlightPlanStatus.VALIDATED) {
+                this.status = FlightPlanStatus.DRAFT;
+                previousValidationVoided = true;
+            }
+
+            for (Map.Entry<FlightSegment, WindCondition> entry : weatherUpdates.entrySet()) {
                 entry.getKey().updateWindCondition(entry.getValue());
+            }
         }
 
+        return previousValidationVoided;
     }
 
     public void markAsValidated() {
