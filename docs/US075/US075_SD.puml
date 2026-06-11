@@ -1,0 +1,138 @@
+@startuml
+autonumber
+
+actor "Air Transp. Collab." as ACT
+participant "AddPilotUI" as UI
+participant "AddPilotController" as CTRL
+participant "UserManagementService" as USER_SVC
+participant "CollaboratorRepository" as COLLAB_REPO
+participant "AircraftModelRepository" as MODEL_REPO
+participant "PilotRepository" as PILOT_REPO
+
+ACT -> UI : starts adding a pilot
+activate UI
+
+UI -> CTRL : create()
+
+note over UI, CTRL
+  Resolve logged-in user's company
+end note
+
+UI -> CTRL : getLoggedInUserCompany()
+activate CTRL
+CTRL -> COLLAB_REPO : findAll()
+activate COLLAB_REPO
+COLLAB_REPO --> CTRL : List<Collaborator>
+deactivate COLLAB_REPO
+CTRL --> UI : companyIata
+deactivate CTRL
+
+UI --> ACT : shows company IATA (or requests it if not found)
+
+note over UI, CTRL
+  Collect and validate pilot data
+  (username, password, firstName,\n  lastName, email, phoneNumber)
+end note
+
+UI --> ACT : requests pilot data
+ACT -> UI : inputs pilot data
+
+UI -> CTRL : isUsernameExists(username)
+activate CTRL
+CTRL -> PILOT_REPO : findByUsername(username)
+activate PILOT_REPO
+PILOT_REPO --> CTRL : Optional<Pilot>
+deactivate PILOT_REPO
+CTRL -> USER_SVC : userOfIdentity(Username)
+activate USER_SVC
+USER_SVC --> CTRL : Optional<SystemUser>
+deactivate USER_SVC
+CTRL -> COLLAB_REPO : findAll()
+activate COLLAB_REPO
+COLLAB_REPO --> CTRL : List<Collaborator>
+deactivate COLLAB_REPO
+CTRL --> UI : boolean
+deactivate CTRL
+
+UI -> CTRL : isEmailExists(email)
+activate CTRL
+CTRL -> USER_SVC : allUsers()
+activate USER_SVC
+USER_SVC --> CTRL : List<SystemUser>
+deactivate USER_SVC
+CTRL -> COLLAB_REPO : findAll()
+activate COLLAB_REPO
+COLLAB_REPO --> CTRL : List<Collaborator>
+deactivate COLLAB_REPO
+CTRL --> UI : boolean
+deactivate CTRL
+
+UI -> CTRL : isPhoneExists(phoneNumber)
+activate CTRL
+CTRL -> COLLAB_REPO : findAll()
+activate COLLAB_REPO
+COLLAB_REPO --> CTRL : List<Collaborator>
+deactivate COLLAB_REPO
+CTRL --> UI : boolean
+deactivate CTRL
+
+note over UI, CTRL
+  Display available aircraft models
+  for certification selection
+end note
+
+UI -> CTRL : getAvailableAircraftModels()
+activate CTRL
+CTRL -> MODEL_REPO : findAll()
+activate MODEL_REPO
+MODEL_REPO --> CTRL : List<AircraftModel>
+deactivate MODEL_REPO
+CTRL --> UI : List<AircraftModel>
+deactivate CTRL
+
+UI --> ACT : lists available aircraft models
+ACT -> UI : selects certified model(s)
+
+UI -> CTRL : addPilot(username, password, firstName,\nlastName, email, phoneNumber,\ncompanyIata, certifiedModelIds)
+activate CTRL
+
+CTRL -> CTRL : validate inputs\n(null/empty, email format,\nphone format, duplicates,\ncertifiedModelIds not empty)
+CTRL -> MODEL_REPO : ofIdentity(modelId) [for each id]
+activate MODEL_REPO
+MODEL_REPO --> CTRL : Optional<AircraftModel>
+deactivate MODEL_REPO
+
+note over CTRL, USER_SVC
+  Register SystemUser with role PILOT
+end note
+
+CTRL -> USER_SVC : registerNewUser(username, password,\nfirstName, lastName, email, roles{PILOT})
+activate USER_SVC
+USER_SVC --> CTRL : SystemUser
+deactivate USER_SVC
+
+note over CTRL, COLLAB_REPO
+  Register Collaborator
+end note
+
+CTRL -> COLLAB_REPO : save(new Collaborator(username,\nemployer, position, clearance,\nemail, phoneNumber))
+activate COLLAB_REPO
+COLLAB_REPO --> CTRL : Collaborator
+deactivate COLLAB_REPO
+
+note over CTRL, PILOT_REPO
+  Create and persist Pilot aggregate
+end note
+
+CTRL -> PILOT_REPO : save(new Pilot(username,\ncompanyIataCode, certifiedModelIds))
+activate PILOT_REPO
+PILOT_REPO --> CTRL : Pilot
+deactivate PILOT_REPO
+
+CTRL --> UI : Pilot
+deactivate CTRL
+
+UI --> ACT : confirms pilot successfully registered
+deactivate UI
+
+@enduml
