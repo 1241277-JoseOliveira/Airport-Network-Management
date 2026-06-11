@@ -33,29 +33,9 @@ public class GenerateMonthlyReportControllerTest {
     }
 
     @Test
-    public void ensureAdminCanGenerateReportForAnyArea() {
-        SystemUser adminUser = mock(SystemUser.class);
-        when(adminUser.hasAny(AlSafeRoles.ADMIN)).thenReturn(true);
-        UserSession session = mock(UserSession.class);
-        when(session.authenticatedUser()).thenReturn(adminUser);
-        when(authzMock.hasSession()).thenReturn(true);
-        when(authzMock.session()).thenReturn(Optional.of(session));
-
-        YearMonth ym = YearMonth.of(2026, 6);
-        AreaCode aca = new AreaCode("USA01");
-
-        when(strategyMock.generateReport(ym, aca)).thenReturn("ADMIN REPORT");
-
-        String result = controller.generateReport(ym, "USA01");
-
-        assertEquals("ADMIN REPORT", result);
-        verify(authzMock, times(1)).ensureAuthenticatedUserHasAnyOf(AlSafeRoles.FLIGHT_CONTROL_OPERATOR, AlSafeRoles.ADMIN);
-    }
-
-    @Test
     public void ensureOperatorCanGenerateReportForOwnArea() {
         SystemUser opUser = mock(SystemUser.class);
-        when(opUser.hasAny(AlSafeRoles.ADMIN)).thenReturn(false);
+        when(opUser.hasAny(AlSafeRoles.FLIGHT_CONTROL_OPERATOR)).thenReturn(true);
         UserSession session = mock(UserSession.class);
         when(session.authenticatedUser()).thenReturn(opUser);
         when(authzMock.hasSession()).thenReturn(true);
@@ -69,23 +49,24 @@ public class GenerateMonthlyReportControllerTest {
         String result = controller.generateReport(ym, "EUR01");
 
         assertEquals("OPERATOR REPORT", result);
+        verify(authzMock, times(1)).ensureAuthenticatedUserHasAnyOf(AlSafeRoles.FLIGHT_CONTROL_OPERATOR);
     }
 
     @Test
-    public void ensureAdminThrowsExceptionIfNoAreaCode() {
-        SystemUser adminUser = mock(SystemUser.class);
-        when(adminUser.hasAny(AlSafeRoles.ADMIN)).thenReturn(true);
+    public void ensureOperatorCannotGenerateReportForDifferentArea() {
+        SystemUser opUser = mock(SystemUser.class);
+        when(opUser.hasAny(AlSafeRoles.FLIGHT_CONTROL_OPERATOR)).thenReturn(true);
         UserSession session = mock(UserSession.class);
-        when(session.authenticatedUser()).thenReturn(adminUser);
+        when(session.authenticatedUser()).thenReturn(opUser);
         when(authzMock.hasSession()).thenReturn(true);
         when(authzMock.session()).thenReturn(Optional.of(session));
 
         YearMonth ym = YearMonth.of(2026, 6);
 
         Exception exception = assertThrows(IllegalArgumentException.class, () -> {
-            controller.generateReport(ym, null); 
+            controller.generateReport(ym, "USA01"); // different from assigned EUR01
         });
 
-        assertTrue(exception.getMessage().contains("Admins must specify an Air Control Area."));
+        assertTrue(exception.getMessage().contains("Operator is not assigned to the specified Air Control Area."));
     }
 }

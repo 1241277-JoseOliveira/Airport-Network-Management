@@ -27,33 +27,28 @@ public class GenerateMonthlyReportController {
         this.reportStrategy = reportStrategy;
     }
 
-    public boolean isCurrentUserAdmin() {
-        return authz.session().isPresent() && authz.session().get().authenticatedUser().hasAny(AlSafeRoles.ADMIN);
-    }
-
     /**
      * Generates a monthly statistics report for the given ACA.
      * Validates if the user has the required FLIGHT_CONTROL_OPERATOR role and
-     * simulates checking if the user owns this ACA.
+     * checks if the user is assigned to the specified ACA.
      *
      * @param month    the YearMonth
-     * @param areaCode the area code of the ACA (required for ADMIN, ignored for Operator)
+     * @param areaCode the area code of the ACA
      * @return the plain text report string
      */
     public String generateReport(YearMonth month, String areaCode) {
-        authz.ensureAuthenticatedUserHasAnyOf(AlSafeRoles.FLIGHT_CONTROL_OPERATOR, AlSafeRoles.ADMIN);
+        authz.ensureAuthenticatedUserHasAnyOf(AlSafeRoles.FLIGHT_CONTROL_OPERATOR);
 
-        AreaCode targetAreaCode;
-
-        if (isCurrentUserAdmin()) {
-            if (areaCode == null || areaCode.trim().isEmpty()) {
-                throw new IllegalArgumentException("Admins must specify an Air Control Area.");
-            }
-            targetAreaCode = new AreaCode(areaCode);
-        } else {
-            // Operator only generates for their assigned ACA
-            targetAreaCode = getOperatorAssignedAca();
+        if (areaCode == null || areaCode.trim().isEmpty()) {
+            throw new IllegalArgumentException("Must specify an Air Control Area.");
         }
+
+        AreaCode assignedAca = getOperatorAssignedAca();
+        if (!assignedAca.toString().equals(areaCode)) {
+            throw new IllegalArgumentException("Operator is not assigned to the specified Air Control Area.");
+        }
+
+        AreaCode targetAreaCode = new AreaCode(areaCode);
 
         return reportStrategy.generateReport(month, targetAreaCode);
     }

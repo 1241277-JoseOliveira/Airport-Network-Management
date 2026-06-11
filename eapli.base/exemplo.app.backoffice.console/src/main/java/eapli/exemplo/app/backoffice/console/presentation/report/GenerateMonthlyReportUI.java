@@ -17,12 +17,7 @@ public class GenerateMonthlyReportUI extends AbstractUI {
             int year = Console.readInteger("Enter the year (e.g. 2026): ");
             int month = Console.readInteger("Enter the month (1-12): ");
             
-            String areaCode = null;
-            if (controller.isCurrentUserAdmin()) {
-                areaCode = Console.readLine("Enter the Air Control Area Code (e.g. EUR01): ");
-            } else {
-                System.out.println("Using your assigned Air Control Area.");
-            }
+            String areaCode = Console.readLine("Enter the Air Control Area Code (e.g. EUR01): ");
 
             YearMonth ym = YearMonth.of(year, month);
 
