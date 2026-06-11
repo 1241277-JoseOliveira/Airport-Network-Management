@@ -57,7 +57,8 @@ public class DemoBootstrapper implements Action {
 				new AirTransportCompanyBootstrapper(),
 				new CollaboratorBootstrapper(),
 				new UtenteBootstrapper(),
-				new WeatherDataBootstrapper()
+				new WeatherDataBootstrapper(),
+				new ReportingDataBootstrapper()
 		};
 
 		authenticateForBootstrapping();

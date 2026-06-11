@@ -1,11 +1,18 @@
 package eapli.exemplo.reporting.application;
 
 import eapli.exemplo.aircontrolarea.domain.AreaCode;
+import eapli.exemplo.collaboratormanagement.domain.Collaborator;
+import eapli.exemplo.collaboratormanagement.repositories.CollaboratorRepository;
+import eapli.exemplo.infrastructure.persistence.PersistenceContext;
 import eapli.exemplo.usermanagement.domain.AlSafeRoles;
 import eapli.framework.application.UseCaseController;
 import eapli.framework.infrastructure.authz.application.AuthorizationService;
 import eapli.framework.infrastructure.authz.application.AuthzRegistry;
+import eapli.framework.infrastructure.authz.application.UserSession;
+import eapli.framework.infrastructure.authz.domain.model.SystemUser;
+
 import java.time.YearMonth;
+import java.util.Optional;
 
 /**
  * Controller for US112 - Generate Monthly Statistics Report.
@@ -16,15 +23,18 @@ public class GenerateMonthlyReportController {
 
     private final AuthorizationService authz;
     private final ReportStrategy reportStrategy;
+    private final CollaboratorRepository collaboratorRepository;
 
     public GenerateMonthlyReportController() {
         this.authz = AuthzRegistry.authorizationService();
         this.reportStrategy = new MonthlyStatisticsReportStrategy();
+        this.collaboratorRepository = PersistenceContext.repositories().collaborators();
     }
 
-    public GenerateMonthlyReportController(AuthorizationService authz, ReportStrategy reportStrategy) {
+    public GenerateMonthlyReportController(AuthorizationService authz, ReportStrategy reportStrategy, CollaboratorRepository collaboratorRepository) {
         this.authz = authz;
         this.reportStrategy = reportStrategy;
+        this.collaboratorRepository = collaboratorRepository;
     }
 
     /**
@@ -54,13 +64,18 @@ public class GenerateMonthlyReportController {
     }
 
     /**
-     * Helper method to simulate getting the operator's assigned ACA.
-     * In a fully implemented context, this would fetch the ACA linked to the current logged in user.
-     * For now, we simulate that the operator is assigned to whatever area code they type, unless it's "FORBIDDEN".
+     * Obtains the operator's assigned ACA from the active Collaborator linked to the logged-in SystemUser.
      */
     private AreaCode getOperatorAssignedAca() {
-        // Mock implementation for the sake of the software design focus in this US.
-        // We will assume the operator is assigned to EUR01 by default unless we are testing.
-        return new AreaCode("EUR01"); // Fixed value for demonstration
+        UserSession session = authz.session().orElseThrow(() -> new IllegalStateException("No authenticated user."));
+        SystemUser user = session.authenticatedUser();
+        
+        Optional<Collaborator> colabOpt = collaboratorRepository.findByUsername(user.username().toString());
+        if (colabOpt.isEmpty()) {
+            throw new IllegalStateException("The logged in user is not associated with an active Collaborator.");
+        }
+        
+        Collaborator fco = colabOpt.get();
+        return new AreaCode(fco.customerReferenceId());
     }
 }

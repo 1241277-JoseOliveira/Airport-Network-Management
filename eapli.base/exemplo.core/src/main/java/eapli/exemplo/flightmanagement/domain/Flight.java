@@ -23,7 +23,7 @@ public class Flight implements AggregateRoot<Long> {
     @Column(nullable = false)
     private FlightStatus status;
 
-    @Column(nullable = false)
+    @Column(nullable = false, length = 8192)
     private FlightRoute route;
 
     @Column(nullable = false)
@@ -45,6 +45,7 @@ public class Flight implements AggregateRoot<Long> {
         }
         aircraft.ensureOperationalForNewFlight();
         this.aircraft = aircraft;
+        this.route = route;
         this.scheduledDeparture = scheduledDeparture;
         this.status = FlightStatus.PENDING;
     }

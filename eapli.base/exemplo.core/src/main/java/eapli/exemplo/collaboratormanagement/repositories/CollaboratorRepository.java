@@ -31,4 +31,9 @@ public interface CollaboratorRepository extends DomainRepository<Long, Collabora
      * Obtém um colaborador ativo pelo username e cliente.
      */
     Optional<Collaborator> findActiveByUsernameAndCustomer(String systemUsername, String customerId);
+
+    /**
+     * Obtém um colaborador ativo pelo username.
+     */
+    Optional<Collaborator> findByUsername(String systemUsername);
 }

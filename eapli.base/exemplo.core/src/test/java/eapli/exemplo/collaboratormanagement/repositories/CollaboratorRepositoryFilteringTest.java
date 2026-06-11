@@ -215,6 +215,14 @@ class CollaboratorRepositoryFilteringTest {
         }
 
         @Override
+        public Optional<Collaborator> findByUsername(final String systemUsername) {
+            return collaborators.stream()
+                    .filter(c -> c.isActive()
+                            && c.systemUsername().equals(systemUsername))
+                    .findFirst();
+        }
+
+        @Override
         public Collaborator save(final Collaborator entity) {
             collaborators.add(entity);
             return entity;

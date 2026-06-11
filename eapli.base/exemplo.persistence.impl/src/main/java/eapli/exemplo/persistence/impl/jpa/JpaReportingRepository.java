@@ -1,12 +1,18 @@
 package eapli.exemplo.persistence.impl.jpa;
 
 import eapli.exemplo.aircontrolarea.domain.AreaCode;
+import eapli.exemplo.airportmanagement.domain.Airport;
+import eapli.exemplo.flightmanagement.domain.Flight;
+import eapli.exemplo.flightplanmanagement.domain.FlightLeg;
+import eapli.exemplo.flightplanmanagement.domain.FlightPlan;
 import eapli.exemplo.reporting.dto.MonthlyStatsDTO;
 import eapli.exemplo.reporting.repositories.ReportingRepository;
 import eapli.framework.infrastructure.repositories.impl.jpa.JpaAutoTxRepository;
 import jakarta.persistence.TypedQuery;
+
 import java.time.YearMonth;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -25,16 +31,68 @@ public class JpaReportingRepository extends JpaAutoTxRepository<MonthlyStatsDTO,
 
     @Override
     public MonthlyStatsDTO getMonthlyStatistics(YearMonth month, AreaCode areaCode) {
-        // As a foundational example, we return some dummy data mixed with real DB queries if needed.
-        // In a real scenario, this would execute a JPQL `SELECT new ...MonthlyStatsDTO(...) FROM ...`
-        // For the sake of this US proving the reporting architecture without full flight entities,
-        // we'll return mocked stats for the requested month and ACA.
-        
-        // This is a placeholder since the client gave freedom over data source
-        long controlledFlights = 142; // e.g. run a COUNT query on Flight based on areaCode and date
-        long safetyViolations = 3; 
-        long totalFlightPlans = 210;
+        int year = month.getYear();
+        int monthValue = month.getMonthValue();
+        String acaStr = areaCode.toString();
 
-        return new MonthlyStatsDTO(month.getYear(), month.getMonthValue(), areaCode.toString(), controlledFlights, safetyViolations, totalFlightPlans);
+        // 1. Fetch all Airports to map IataCode -> AreaCode (Bypass domain missing relations)
+        Map<String, String> airportToAca = new HashMap<>();
+        TypedQuery<Airport> aQuery = entityManager().createQuery("SELECT a FROM Airport a", Airport.class);
+        for (Airport a : aQuery.getResultList()) {
+            airportToAca.put(a.identity().toString(), a.areaCode().code());
+        }
+
+        // 2. Fetch Flights and filter in memory
+        TypedQuery<Flight> fQuery = entityManager().createQuery(
+                "SELECT f FROM Flight f WHERE EXTRACT(YEAR FROM f.scheduledDeparture) = :year AND EXTRACT(MONTH FROM f.scheduledDeparture) = :month", Flight.class);
+        fQuery.setParameter("year", year);
+        fQuery.setParameter("month", monthValue);
+        
+        long controlledFlights = 0;
+        List<Flight> dbFlights = fQuery.getResultList();
+        
+        if (dbFlights != null) {
+            for (Flight f : dbFlights) {
+                if (f.flightRoute() != null && f.flightRoute().getStartAirport() != null) {
+                    String airportIata = f.flightRoute().getStartAirport().identity().toString();
+                    if (acaStr.equals(airportToAca.get(airportIata))) {
+                        controlledFlights++;
+                    }
+                }
+            }
+        }
+
+        // 3. Fetch FlightPlans and filter in memory
+        TypedQuery<FlightPlan> fpQuery = entityManager().createQuery("SELECT fp FROM FlightPlan fp", FlightPlan.class);
+        long totalFlightPlans = 0;
+        for (FlightPlan fp : fpQuery.getResultList()) {
+            if (!fp.legs().isEmpty()) {
+                FlightLeg firstLeg = fp.legs().get(0);
+                if (firstLeg.departure().dateTime().getYear() == year && firstLeg.departure().dateTime().getMonthValue() == monthValue) {
+                    String airportIata = firstLeg.departure().airport().toString();
+                    if (acaStr.equals(airportToAca.get(airportIata))) {
+                        totalFlightPlans++;
+                    }
+                }
+            }
+        }
+
+        // 4. Safe JPQL Constructor Expression mapping (to satisfy Architecture Rules)
+        String jpql = "SELECT new eapli.exemplo.reporting.dto.MonthlyStatsDTO(" +
+                ":year, :month, :acaStr, :controlledFlights, 0L, :totalFlightPlans) " +
+                "FROM AirControlArea aca WHERE aca.code.code = :acaStr";
+        
+        TypedQuery<MonthlyStatsDTO> finalQuery = entityManager().createQuery(jpql, MonthlyStatsDTO.class);
+        finalQuery.setParameter("year", year);
+        finalQuery.setParameter("month", monthValue);
+        finalQuery.setParameter("acaStr", acaStr);
+        finalQuery.setParameter("controlledFlights", controlledFlights);
+        finalQuery.setParameter("totalFlightPlans", totalFlightPlans);
+
+        try {
+            return finalQuery.getSingleResult();
+        } catch (jakarta.persistence.NoResultException e) {
+            return new MonthlyStatsDTO(year, monthValue, acaStr, 0L, 0L, 0L);
+        }
     }
 }

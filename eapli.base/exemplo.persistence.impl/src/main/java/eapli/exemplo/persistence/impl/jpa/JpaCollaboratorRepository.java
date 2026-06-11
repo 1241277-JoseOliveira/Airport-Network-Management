@@ -73,4 +73,18 @@ public class JpaCollaboratorRepository
             return Optional.empty();
         }
     }
+
+    @Override
+    public Optional<Collaborator> findByUsername(final String systemUsername) {
+        final TypedQuery<Collaborator> q = entityManager().createQuery(
+                "SELECT c FROM Collaborator c " +
+                "WHERE c.systemUsername = :username AND c.isActive.isActive = true",
+                Collaborator.class);
+        q.setParameter("username", systemUsername);
+        try {
+            return Optional.of(q.getSingleResult());
+        } catch (final NoResultException e) {
+            return Optional.empty();
+        }
+    }
 }

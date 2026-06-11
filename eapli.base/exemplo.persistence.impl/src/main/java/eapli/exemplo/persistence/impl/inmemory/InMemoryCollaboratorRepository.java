@@ -91,6 +91,17 @@ public class InMemoryCollaboratorRepository
         return Optional.empty();
     }
 
+    @Override
+    public Optional<Collaborator> findByUsername(final String systemUsername) {
+        for (final Collaborator collaborator : findAll()) {
+            if (collaborator.isActive()
+                    && collaborator.systemUsername().equals(systemUsername)) {
+                return Optional.of(collaborator);
+            }
+        }
+        return Optional.empty();
+    }
+
     private static List<CustomerDTO> toCustomerDtos(final Set<String> customerIds) {
         final List<CustomerDTO> result = new ArrayList<>();
         for (final String id : customerIds) {
