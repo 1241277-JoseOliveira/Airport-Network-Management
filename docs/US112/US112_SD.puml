@@ -1,0 +1,66 @@
+@startuml
+autonumber
+skinparam sequenceMessageAlign center
+
+actor "Flight Control Operator" as FCO
+participant "GenerateMonthlyReportUI" as UI
+participant "GenerateMonthlyReportController" as CTRL
+participant "AuthorizationService" as AUTHZ
+participant "MonthlyStatisticsReportStrategy" as STRATEGY
+participant "ReportingRepository" as REPO
+participant "MonthlyStatsDTO" as DTO
+
+activate FCO
+
+FCO -> UI : asks to generate monthly report
+activate UI
+
+UI -> FCO : requests data (year, month)
+FCO --> UI : inputs data (e.g. 2026, 6)
+
+UI -> CTRL : isAdmin = isCurrentUserAdmin()
+activate CTRL
+CTRL -> AUTHZ : ... checks if user has ADMIN role ...
+CTRL --> UI : returns boolean
+deactivate CTRL
+
+opt isAdmin
+    UI -> FCO : requests data (areaCode)
+    FCO --> UI : inputs areaCode (e.g. "EUR01")
+end
+
+UI -> CTRL : generateReport(YearMonth.of(year, month), areaCode)
+activate CTRL
+
+CTRL -> AUTHZ : ensureAuthenticatedUserHasAnyOf(FLIGHT_CONTROL_OPERATOR, ADMIN)
+activate AUTHZ
+AUTHZ --> CTRL : success
+deactivate AUTHZ
+
+note right of CTRL: If isAdmin, targetAreaCode = areaCode.\nIf not admin, targetAreaCode = operator's assigned ACA (areaCode param is ignored).
+
+CTRL -> STRATEGY : generateReport(month, targetAreaCode)
+activate STRATEGY
+
+STRATEGY -> REPO : getMonthlyStatistics(month, areaCode)
+activate REPO
+
+REPO -> DTO ** : create(year, month, areaCode, flights, violations, plans)
+REPO --> STRATEGY : returns statsDTO
+deactivate REPO
+
+STRATEGY -> STRATEGY : buildPlainTextReport(statsDTO)
+STRATEGY --> CTRL : returns report text
+deactivate STRATEGY
+
+CTRL --> UI : returns report text
+deactivate CTRL
+
+UI -> UI : fileWriter = new FileWriter(...)
+UI -> UI : fileWriter.write(reportText)
+
+UI --> FCO : displays success message and saves report file
+deactivate UI
+
+deactivate FCO
+@enduml
