@@ -160,7 +160,7 @@ public class MainMenu extends AbstractUI {
             mainMenu.addSubMenu(COLLABORATOR_OPTION, collaboratorMenu);
         }
 
-        if (authz.isAuthenticatedUserAuthorizedTo(AlSafeRoles.BACKOFFICE_OPERATOR, AlSafeRoles.FLIGHT_CONTROL_OPERATOR)) {
+        if (authz.isAuthenticatedUserAuthorizedTo(AlSafeRoles.BACKOFFICE_OPERATOR, AlSafeRoles.FLIGHT_CONTROL_OPERATOR, AlSafeRoles.ADMIN)) {
             final var airControlAreaMenu = buildAirControlAreaMenu();
             mainMenu.addSubMenu(AIR_CONTROL_AREA_OPTION, airControlAreaMenu);
         }
@@ -275,6 +275,7 @@ public class MainMenu extends AbstractUI {
         final var menu = new Menu("Air Control Areas >");
         menu.addItem(1, "Registar Air Control Area (US050)", new RegisterAirControlAreaUI()::show);
         menu.addItem(2, "Generate Simulation Report (US111)", new GenerateSimulationReportUI()::show);
+        menu.addItem(3, "Generate Monthly Statistics Report (US112)", new eapli.exemplo.app.backoffice.console.presentation.report.GenerateMonthlyReportAction());
         menu.addItem(EXIT_OPTION, RETURN_LABEL, Actions.SUCCESS);
         return menu;
     }
