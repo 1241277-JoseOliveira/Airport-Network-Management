@@ -1,0 +1,39 @@
+@startuml
+autonumber
+actor "Weather Person / Pilot /\nFlight Control Operator" as ACT
+participant "ConsultWeatherDataUI" as UI
+participant "ConsultWeatherDataController" as CTRL
+participant "AirControlAreaRepository" as AREA_REPO
+participant "WeatherDataRepository" as WD_REPO
+
+ACT -> UI : Starts weather data consultation
+activate UI
+UI -> CTRL : create()
+UI --> ACT : Requests Area Code and Reference Date
+ACT -> UI : Inputs area code and date
+
+UI -> CTRL : consultWeatherData(areaCode, date)
+activate CTRL
+
+CTRL -> CTRL : ensureAuthenticatedUserHasAnyOf(...)
+
+CTRL -> AREA_REPO : ofIdentity(areaCode)
+activate AREA_REPO
+AREA_REPO --> CTRL : AirControlArea
+deactivate AREA_REPO
+
+CTRL -> WD_REPO : findByAreaCodeAndDate(areaCode, date)
+activate WD_REPO
+WD_REPO --> CTRL : List<WeatherData>
+deactivate WD_REPO
+
+alt List is empty
+    CTRL --> UI : Empty list
+    UI --> ACT : No weather data found for the given area and date
+else List has results
+    CTRL --> UI : List<WeatherDataDTO>
+    deactivate CTRL
+    UI --> ACT : Displays weather data (source, date, conditions)
+    deactivate UI
+end
+@enduml
