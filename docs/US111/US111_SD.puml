@@ -1,0 +1,25 @@
+@startuml US111_SD
+autonumber
+skinparam packageStyle rect
+
+title Sequence Diagram - US111 (Generate Simulation Report)
+
+actor "Air Traffic Controller" as Actor
+participant ":GenerateSimulationReportUI" as UI
+participant ":GenerateSimulationReportController" as Controller
+
+Actor -> UI : requests to generate simulation report
+activate UI
+
+UI -> Controller : generateReport(...)
+activate Controller
+
+' Add interactions with Application/Domain services here
+
+Controller --> UI : report data
+deactivate Controller
+
+UI --> Actor : displays the generated report
+deactivate UI
+
+@enduml
