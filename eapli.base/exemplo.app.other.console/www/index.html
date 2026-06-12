@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Remote Accesses Dashboard</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>AlSafe Remote Accesses Dashboard</h1>
+            <nav>
+                <a href="index.html" class="active">Dashboard</a>
+                <a href="logs.html">Access Logs</a>
+                <a href="active-users.html">Active Users</a>
+            </nav>
+        </header>
+        
+        <main>
+            <div class="dashboard-cards">
+                <div class="card" onclick="window.location.href='logs.html'">
+                    <h2>Logs History</h2>
+                    <p>View the complete history of logins and logouts from remote systems.</p>
+                </div>
+                <div class="card" onclick="window.location.href='active-users.html'">
+                    <h2>Active Users</h2>
+                    <p>See who is currently online and active in the system.</p>
+                </div>
+            </div>
+        </main>
+        
+        <footer>
+            <p>US91 Remote Accesses Logging Server</p>
+        </footer>
+    </div>
+</body>
+</html>
