@@ -25,17 +25,19 @@ public class MonthlyStatisticsReportStrategyTest {
         YearMonth ym = YearMonth.of(2026, 6);
         AreaCode aca = new AreaCode("EUR01");
 
-        MonthlyStatsDTO mockedDto = new MonthlyStatsDTO(2026, 6, "EUR01", 100, 2, 150);
+        MonthlyStatsDTO mockedDto = new MonthlyStatsDTO(2026, 6, "EUR01", 100, 150);
         when(reportingRepositoryMock.getMonthlyStatistics(ym, aca)).thenReturn(mockedDto);
 
-        String report = strategy.generateReport(ym, aca);
+        String report = strategy.generateReport(ym, aca, "test.operator");
 
-        assertTrue(report.contains("MONTHLY STATISTICS REPORT"));
-        assertTrue(report.contains("Area Code: EUR01"));
-        assertTrue(report.contains("Month/Year: 06/2026"));
-        assertTrue(report.contains("Controlled Flights: 100"));
-        assertTrue(report.contains("Safety Violations:  2"));
-        assertTrue(report.contains("Total Flight Plans: 150"));
+        assertTrue(report.contains("ALSAFE - MONTHLY STATISTICS REPORT"));
+        assertTrue(report.contains("AIR CONTROL AREA : EUR01"));
+        assertTrue(report.contains("OPERATOR         : test.operator"));
+        assertTrue(report.contains("REPORTING PERIOD : 06/2026"));
+        assertTrue(report.contains("Total Controlled Flights       : 100"));
+        assertTrue(report.contains("Total Flight Plans Processed   : 150"));
+        assertTrue(report.contains("Flight Execution Ratio         : 66.67 %"));
+        assertTrue(report.contains("Average Flights / Day          : 3.33"));
         
         verify(reportingRepositoryMock, times(1)).getMonthlyStatistics(ym, aca);
     }

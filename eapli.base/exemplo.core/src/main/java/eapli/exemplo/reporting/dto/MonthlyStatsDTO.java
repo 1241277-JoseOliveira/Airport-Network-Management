@@ -10,15 +10,13 @@ public class MonthlyStatsDTO {
     public final int month;
     public final String areaCode;
     public final long totalControlledFlights;
-    public final long safetyViolations;
     public final long totalFlightPlans;
 
-    public MonthlyStatsDTO(int year, int month, String areaCode, long totalControlledFlights, long safetyViolations, long totalFlightPlans) {
+    public MonthlyStatsDTO(int year, int month, String areaCode, long totalControlledFlights, long totalFlightPlans) {
         this.year = year;
         this.month = month;
         this.areaCode = areaCode;
         this.totalControlledFlights = totalControlledFlights;
-        this.safetyViolations = safetyViolations;
         this.totalFlightPlans = totalFlightPlans;
     }
 }

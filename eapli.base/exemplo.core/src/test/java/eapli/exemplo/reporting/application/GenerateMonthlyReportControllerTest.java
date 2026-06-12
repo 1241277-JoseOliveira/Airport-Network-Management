@@ -49,7 +49,7 @@ public class GenerateMonthlyReportControllerTest {
         YearMonth ym = YearMonth.of(2026, 6);
         AreaCode aca = new AreaCode("EUR01");
 
-        when(strategyMock.generateReport(ym, aca)).thenReturn("OPERATOR REPORT");
+        when(strategyMock.generateReport(ym, aca, "fco1")).thenReturn("OPERATOR REPORT");
 
         String result = controller.generateReport(ym, "EUR01");
 

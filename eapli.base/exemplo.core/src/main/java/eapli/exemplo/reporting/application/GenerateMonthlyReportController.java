@@ -59,8 +59,9 @@ public class GenerateMonthlyReportController {
         }
 
         AreaCode targetAreaCode = new AreaCode(areaCode);
+        String operatorUsername = authz.session().get().authenticatedUser().username().toString();
 
-        return reportStrategy.generateReport(month, targetAreaCode);
+        return reportStrategy.generateReport(month, targetAreaCode, operatorUsername);
     }
 
     /**

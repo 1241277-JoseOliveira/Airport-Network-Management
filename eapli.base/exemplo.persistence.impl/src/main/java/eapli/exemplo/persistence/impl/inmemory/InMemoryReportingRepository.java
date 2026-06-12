@@ -9,6 +9,6 @@ public class InMemoryReportingRepository implements ReportingRepository {
 
     @Override
     public MonthlyStatsDTO getMonthlyStatistics(YearMonth month, AreaCode areaCode) {
-        return new MonthlyStatsDTO(month.getYear(), month.getMonthValue(), areaCode.toString(), 142, 3, 210);
+        return new MonthlyStatsDTO(month.getYear(), month.getMonthValue(), areaCode.toString(), 142, 210);
     }
 }
