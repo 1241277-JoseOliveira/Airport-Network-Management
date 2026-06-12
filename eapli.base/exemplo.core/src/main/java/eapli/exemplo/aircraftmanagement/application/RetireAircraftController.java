@@ -5,6 +5,7 @@ import eapli.exemplo.aircraftmanagement.domain.AircraftRegistration;
 import eapli.exemplo.aircraftmanagement.domain.OperationalStatus;
 import eapli.exemplo.aircraftmanagement.repositories.AircraftRepository;
 import eapli.exemplo.flightmanagement.repositories.FlightRepository;
+import eapli.exemplo.flightplanmanagement.repositories.FlightPlanRepository;
 import eapli.exemplo.infrastructure.persistence.PersistenceContext;
 import eapli.exemplo.usermanagement.domain.AlSafeRoles;
 import eapli.framework.application.UseCaseController;
@@ -20,19 +21,23 @@ public class RetireAircraftController {
     private final AuthorizationService authz;
     private final AircraftRepository aircraftRepository;
     private final FlightRepository flightRepository;
+    private final FlightPlanRepository flightPlanRepository;
 
     public RetireAircraftController() {
         this.authz = AuthzRegistry.authorizationService();
         this.aircraftRepository = PersistenceContext.repositories().aircrafts();
         this.flightRepository = PersistenceContext.repositories().flights();
+        this.flightPlanRepository = PersistenceContext.repositories().flightPlans();
     }
 
     public RetireAircraftController(final AuthorizationService authz,
                                     final AircraftRepository aircraftRepository,
-                                    final FlightRepository flightRepository) {
+                                    final FlightRepository flightRepository,
+                                    final FlightPlanRepository flightPlanRepository) {
         this.authz = authz;
         this.aircraftRepository = aircraftRepository;
         this.flightRepository = flightRepository;
+        this.flightPlanRepository = flightPlanRepository;
     }
 
     public Iterable<Aircraft> activeFleet() {
@@ -58,6 +63,11 @@ public class RetireAircraftController {
         if (flightRepository.existsPendingFlightsForAircraft(aircraft)) {
             throw new IllegalStateException(
                     "It is not possible to retire an aircraft that has pending flights registered in the system.");
+        }
+        
+        if (flightPlanRepository.existsPendingFlightPlansForAircraft(registration)) {
+            throw new IllegalStateException(
+                    "It is not possible to retire an aircraft that has pending flight plans registered in the system.");
         }
 
         aircraft.retire();

@@ -81,7 +81,7 @@ class InsertFlightWeatherDataControllerTest {
                 new FlightDesignator("TAP1234"),
                 FlightType.COMMERCIAL,
                 new RouteDesignator("TP12"),
-                null, null,
+                null, null, null, null,
                 List.of(leg));
     }
 

@@ -9,6 +9,8 @@ import jakarta.persistence.*;
 import java.util.*;
 
 import eapli.exemplo.airportmanagement.domain.IataCode;
+import eapli.exemplo.aircraftmanagement.domain.AircraftRegistration;
+import eapli.framework.infrastructure.authz.domain.model.Username;
 
 /**
  * Aggregate Root que representa um Plano de Voo.
@@ -55,6 +57,14 @@ public class FlightPlan implements AggregateRoot<Long> {
     @Embedded
     private RouteDesignator route;
 
+    @Embedded
+    @AttributeOverride(name = "registration", column = @Column(name = "aircraft_registration", nullable = true))
+    private AircraftRegistration aircraftRegistration;
+
+    @Embedded
+    @AttributeOverride(name = "value", column = @Column(name = "pilot_username", nullable = true))
+    private Username pilotUsername;
+
     @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
     @JoinColumn(name = "flight_plan_id")
     @OrderColumn(name = "leg_order")
@@ -79,6 +89,8 @@ public class FlightPlan implements AggregateRoot<Long> {
                       final RouteDesignator route,
                       final IataCode globalDeparture,
                       final IataCode globalArrival,
+                      final AircraftRegistration aircraftRegistration,
+                      final Username pilotUsername,
                       final List<FlightLeg> legs) {
         Preconditions.nonNull(flightDesignator, "O designador de voo é obrigatório.");
         Preconditions.nonNull(flightType, "O tipo de voo é obrigatório.");
@@ -135,9 +147,15 @@ public class FlightPlan implements AggregateRoot<Long> {
         this.flightDesignator = flightDesignator;
         this.type = flightType;
         this.route = route;
+        this.aircraftRegistration = aircraftRegistration;
+        this.pilotUsername = pilotUsername;
         this.status = FlightPlanStatus.DRAFT;
         this.legs = new ArrayList<>(legs);
     }
+
+    public AircraftRegistration aircraft() { return aircraftRegistration; }
+    
+    public Username pilot() { return pilotUsername; }
 
     public RouteDesignator route() {
         return route;

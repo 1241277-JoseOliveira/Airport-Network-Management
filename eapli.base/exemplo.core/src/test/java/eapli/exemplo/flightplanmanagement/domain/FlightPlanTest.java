@@ -47,6 +47,7 @@ class FlightPlanTest {
                 FlightType.COMMERCIAL,
                 new RouteDesignator("TP12"),
                 null, null,
+                null, null,
                 List.of(leg));
     }
 
@@ -141,6 +142,8 @@ class FlightPlanTest {
                 new RouteDesignator("TP12"),
                 null,
                 null,
+                null,
+                null,
                 List.of(leg)
         );
         assertNotNull(plan);
@@ -151,7 +154,7 @@ class FlightPlanTest {
     @Test
     void ensureFlightPlanRejectsEmptyLegs() {
         assertThrows(IllegalArgumentException.class, () ->
-                new FlightPlan(new FlightDesignator("TP1234"), FlightType.COMMERCIAL, new RouteDesignator("TP12"), null, null, List.of()));
+                new FlightPlan(new FlightDesignator("TP1234"), FlightType.COMMERCIAL, new RouteDesignator("TP12"), null, null, null, null, List.of()));
     }
 
     @Test
@@ -171,6 +174,8 @@ class FlightPlanTest {
                     new RouteDesignator("TP12"),
                     null,
                     null,
+                    null,
+                    null,
                     List.of(leg1, leg2)
             );
         });
@@ -186,7 +191,7 @@ class FlightPlanTest {
                 LocalDateTime.of(2025, 12, 1, 10, 0),
                 LocalDateTime.of(2025, 12, 1, 11, 0));
 
-        FlightPlan plan = new FlightPlan(new FlightDesignator("TP1234"), FlightType.COMMERCIAL, new RouteDesignator("TP12"), null, null, List.of(leg1, leg2));
+        FlightPlan plan = new FlightPlan(new FlightDesignator("TP1234"), FlightType.COMMERCIAL, new RouteDesignator("TP12"), null, null, null, null, List.of(leg1, leg2));
         assertEquals(2, plan.legs().size());
     }
 
@@ -201,7 +206,7 @@ class FlightPlanTest {
                 LocalDateTime.of(2025, 12, 1, 11, 0));
 
         assertThrows(IllegalArgumentException.class, () ->
-                new FlightPlan(new FlightDesignator("TP1234"), FlightType.COMMERCIAL, new RouteDesignator("TP12"), null, null, List.of(leg1, leg2)));
+                new FlightPlan(new FlightDesignator("TP1234"), FlightType.COMMERCIAL, new RouteDesignator("TP12"), null, null, null, null, List.of(leg1, leg2)));
     }
 
     // --- Testes dos novos Value Objects: PhaseSpeed, PhaseAltitude, FlightPhaseProfile ---

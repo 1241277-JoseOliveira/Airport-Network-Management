@@ -65,6 +65,7 @@ class FlightPlanCsvExporterTest {
                 FlightType.COMMERCIAL,
                 new RouteDesignator("TP12"),
                 null, null,
+                null, null,
                 List.of(leg));
     }
 

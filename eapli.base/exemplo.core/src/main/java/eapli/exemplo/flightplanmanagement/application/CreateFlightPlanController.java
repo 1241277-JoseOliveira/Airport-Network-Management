@@ -3,12 +3,14 @@ package eapli.exemplo.flightplanmanagement.application;
 import eapli.exemplo.airportmanagement.domain.Coordinates;
 import eapli.exemplo.airportmanagement.domain.IataCode;
 import eapli.exemplo.flightplanmanagement.domain.*;
+import eapli.exemplo.aircraftmanagement.domain.AircraftRegistration;
 import eapli.exemplo.flightplanmanagement.repositories.FlightPlanRepository;
 import eapli.exemplo.infrastructure.persistence.PersistenceContext;
 import eapli.exemplo.usermanagement.domain.AlSafeRoles;
 import eapli.framework.application.UseCaseController;
 import eapli.framework.infrastructure.authz.application.AuthorizationService;
 import eapli.framework.infrastructure.authz.application.AuthzRegistry;
+import eapli.framework.infrastructure.authz.domain.model.Username;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -25,15 +27,20 @@ public class CreateFlightPlanController {
 
     public void startFlightPlan(String flightDesignator, String flightType, String routeDesignator,
                                 String departureAirport, String departureDate, String departureTime,
-                                String arrivalAirport, String arrivalDate, String arrivalTime) {
+                                String arrivalAirport, String arrivalDate, String arrivalTime,
+                                String aircraftRegistrationStr) {
         authz.ensureAuthenticatedUserHasAnyOf(AlSafeRoles.PILOT);
         
+        Username pilot = authz.session().get().authenticatedUser().username();
+
         builder = new FlightPlanBuilder();
         builder.withFlightDesignator(new FlightDesignator(flightDesignator))
                .withFlightType(FlightType.valueOf(flightType.toUpperCase()))
                .withRoute(new RouteDesignator(routeDesignator))
                .withGlobalDeparture(new IataCode(departureAirport))
-               .withGlobalArrival(new IataCode(arrivalAirport));
+               .withGlobalArrival(new IataCode(arrivalAirport))
+               .withAircraft(aircraftRegistrationStr != null && !aircraftRegistrationStr.isEmpty() ? new AircraftRegistration(aircraftRegistrationStr) : null)
+               .withPilot(pilot);
                
         this.globalDepartureDate = LocalDate.parse(departureDate);
     }

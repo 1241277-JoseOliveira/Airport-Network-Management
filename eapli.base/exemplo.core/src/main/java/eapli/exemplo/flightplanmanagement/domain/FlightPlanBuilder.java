@@ -2,6 +2,8 @@ package eapli.exemplo.flightplanmanagement.domain;
 
 import eapli.exemplo.airportmanagement.domain.Coordinates;
 import eapli.exemplo.airportmanagement.domain.IataCode;
+import eapli.exemplo.aircraftmanagement.domain.AircraftRegistration;
+import eapli.framework.infrastructure.authz.domain.model.Username;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -28,6 +30,9 @@ public class FlightPlanBuilder {
     
     private IataCode globalDepartureAirport;
     private IataCode globalArrivalAirport;
+    
+    private AircraftRegistration aircraftRegistration;
+    private Username pilotUsername;
 
     // Estado temporário para construção dos legs
     private final List<FlightLeg> legs = new ArrayList<>();
@@ -81,6 +86,16 @@ public class FlightPlanBuilder {
 
     public FlightPlanBuilder withGlobalArrival(final IataCode airport) {
         this.globalArrivalAirport = airport;
+        return this;
+    }
+
+    public FlightPlanBuilder withAircraft(final AircraftRegistration reg) {
+        this.aircraftRegistration = reg;
+        return this;
+    }
+
+    public FlightPlanBuilder withPilot(final Username pilot) {
+        this.pilotUsername = pilot;
         return this;
     }
 
@@ -202,6 +217,6 @@ public class FlightPlanBuilder {
      * @throws IllegalArgumentException se alguma invariante for violada
      */
     public FlightPlan build() {
-        return new FlightPlan(flightDesignator, flightType, routeDesignator, globalDepartureAirport, globalArrivalAirport, legs);
+        return new FlightPlan(flightDesignator, flightType, routeDesignator, globalDepartureAirport, globalArrivalAirport, aircraftRegistration, pilotUsername, legs);
     }
 }

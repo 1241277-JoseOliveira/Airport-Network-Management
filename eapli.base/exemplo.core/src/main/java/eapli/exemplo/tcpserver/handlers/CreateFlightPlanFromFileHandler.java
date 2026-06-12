@@ -27,11 +27,13 @@ public class CreateFlightPlanFromFileHandler {
         }
 
         final String filePath = data.get("filePath").asText();
+        final String aircraftRegStr = data.has("aircraftRegistration") ? data.get("aircraftRegistration").asText() : null;
+        final String pilotUsernameStr = maybeSession.get().username();
 
         try {
             final ImportFlightPlanController ctrl = new ImportFlightPlanController();
             System.out.println("[CreateFlightPlanFromFileHandler] Trying to import from: " + filePath);
-            FlightPlan flightPlan = ctrl.importFlightPlanForTcp(filePath);
+            FlightPlan flightPlan = ctrl.importFlightPlanForTcp(filePath, aircraftRegStr, pilotUsernameStr);
             
             return TcpResponse.ok("Flight plan imported successfully. ID: " + flightPlan.identity(), null);
         } catch (Exception e) {

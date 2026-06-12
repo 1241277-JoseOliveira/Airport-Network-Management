@@ -23,6 +23,7 @@ public class CreateFlightPlanUI extends AbstractUI {
             String flightDesignator = readStringValidated("Flight designator (e.g. TP1234): ", val -> new FlightDesignator(val));
             String flightType = readStringValidated("Flight type (REGULAR/CHARTER): ", val -> FlightType.valueOf(val.toUpperCase()));
             String routeDesignator = readStringValidated("Route designator: ", val -> new RouteDesignator(val));
+            String aircraftRegistrationStr = Console.readLine("Aircraft registration (e.g. CS-TPA) [Optional]: ");
             String globalDepartureAirport = readStringValidated("Global departure airport (IATA/ICAO): ", val -> new IataCode(val));
             String globalDepartureDate = readStringValidated("Global departure date (YYYY-MM-DD): ", val -> LocalDate.parse(val));
             String globalDepartureTime = readStringValidated("Global departure time (HH:MM): ", val -> LocalTime.parse(val));
@@ -47,7 +48,7 @@ public class CreateFlightPlanUI extends AbstractUI {
 
             theController.startFlightPlan(flightDesignator, flightType, routeDesignator,
                     globalDepartureAirport, globalDepartureDate, globalDepartureTime,
-                    globalArrivalAirport, globalArrivalDate, globalArrivalTime);
+                    globalArrivalAirport, globalArrivalDate, globalArrivalTime, aircraftRegistrationStr);
 
             // Passo B
             int legNumber = 1;

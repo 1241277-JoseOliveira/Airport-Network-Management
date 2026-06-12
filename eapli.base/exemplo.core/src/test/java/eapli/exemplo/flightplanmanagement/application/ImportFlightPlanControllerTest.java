@@ -9,6 +9,9 @@ import eapli.exemplo.flightplanmanagement.repositories.FlightPlanRepository;
 import eapli.exemplo.infrastructure.persistence.PersistenceContext;
 import eapli.exemplo.infrastructure.persistence.RepositoryFactory;
 import eapli.exemplo.usermanagement.domain.AlSafeRoles;
+import eapli.framework.infrastructure.authz.domain.model.SystemUser;
+import eapli.framework.infrastructure.authz.application.UserSession;
+import eapli.framework.infrastructure.authz.domain.model.Username;
 import eapli.framework.infrastructure.authz.application.AuthorizationService;
 import eapli.framework.infrastructure.authz.application.AuthzRegistry;
 import org.junit.jupiter.api.Test;
@@ -92,8 +95,14 @@ class ImportFlightPlanControllerTest {
                 writer.write(VALID_DSL);
             }
 
+            UserSession sessionMock = mock(UserSession.class);
+            SystemUser userMock = mock(SystemUser.class);
+            when(authzMock.session()).thenReturn(Optional.of(sessionMock));
+            when(sessionMock.authenticatedUser()).thenReturn(userMock);
+            when(userMock.username()).thenReturn(Username.valueOf("pilot1"));
+
             // Act
-            FlightPlan result = controller.importFlightPlan(tempFile.getAbsolutePath());
+            FlightPlan result = controller.importFlightPlan(tempFile.getAbsolutePath(), "CS-TPA");
 
             // Assert
             assertNotNull(result);
@@ -125,10 +134,16 @@ class ImportFlightPlanControllerTest {
                         "ARRIVAL LIS 2025-12-01 09:45\n\n");
             }
 
+            UserSession sessionMock = mock(UserSession.class);
+            SystemUser userMock = mock(SystemUser.class);
+            when(authzMock.session()).thenReturn(Optional.of(sessionMock));
+            when(sessionMock.authenticatedUser()).thenReturn(userMock);
+            when(userMock.username()).thenReturn(Username.valueOf("pilot1"));
+
             // Act & Assert — com a unificação de ErrorListeners (Correcção 3 da sessão anterior),
             // o controller lança IllegalArgumentException (e não ParseCancellationException)
             assertThrows(IllegalArgumentException.class, () ->
-                    controller.importFlightPlan(tempFile.getAbsolutePath()));
+                    controller.importFlightPlan(tempFile.getAbsolutePath(), "CS-TPA"));
 
             // Verify that save() was never invoked
             verify(flightPlanRepoMock, never()).save(any(FlightPlan.class));
@@ -163,9 +178,15 @@ class ImportFlightPlanControllerTest {
                 writer.write(VALID_DSL);
             }
 
+            UserSession sessionMock = mock(UserSession.class);
+            SystemUser userMock = mock(SystemUser.class);
+            when(authzMock.session()).thenReturn(Optional.of(sessionMock));
+            when(sessionMock.authenticatedUser()).thenReturn(userMock);
+            when(userMock.username()).thenReturn(Username.valueOf("pilot1"));
+
             // Act & Assert
             IllegalArgumentException ex = assertThrows(IllegalArgumentException.class, () ->
-                    controller.importFlightPlan(tempFile.getAbsolutePath()));
+                    controller.importFlightPlan(tempFile.getAbsolutePath(), "CS-TPA"));
 
             assertTrue(ex.getMessage().contains("already exists"),
                     "Exception message should contain 'already exists'. Was: " + ex.getMessage());
@@ -213,9 +234,15 @@ class ImportFlightPlanControllerTest {
                         "END_LEG\n");
             }
 
+            UserSession sessionMock = mock(UserSession.class);
+            SystemUser userMock = mock(SystemUser.class);
+            when(authzMock.session()).thenReturn(Optional.of(sessionMock));
+            when(sessionMock.authenticatedUser()).thenReturn(userMock);
+            when(userMock.username()).thenReturn(Username.valueOf("pilot1"));
+
             // Act & Assert
             IllegalArgumentException ex = assertThrows(IllegalArgumentException.class, () ->
-                    controller.importFlightPlan(tempFile.getAbsolutePath()));
+                    controller.importFlightPlan(tempFile.getAbsolutePath(), "CS-TPA"));
 
             assertTrue(ex.getMessage().contains("[Semantic Error]"),
                     "Exception message should contain '[Semantic Error]'. Was: " + ex.getMessage());

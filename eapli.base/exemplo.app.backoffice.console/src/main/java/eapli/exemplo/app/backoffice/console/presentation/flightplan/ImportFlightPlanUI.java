@@ -17,10 +17,11 @@ public class ImportFlightPlanUI extends AbstractUI {
         System.out.println("eapli.base/exemplo.core/src/test/resources/sample_flight_plan.txt\n");
 
         final String filePath = Console.readLine("Caminho absoluto para o ficheiro DSL: ");
+        final String aircraftRegistrationStr = Console.readLine("Matrícula da Aeronave (ex: CS-TPA) [Opcional]: ");
 
         try {
             System.out.println("\nA iniciar a análise léxica, sintática e semântica...");
-            FlightPlan fp = theController.importFlightPlan(filePath);
+            FlightPlan fp = theController.importFlightPlan(filePath, aircraftRegistrationStr);
             
             System.out.println("\n✅ SUCESSO! Plano de Voo importado e guardado na Base de Dados.");
             System.out.println("ID: " + fp.identity());

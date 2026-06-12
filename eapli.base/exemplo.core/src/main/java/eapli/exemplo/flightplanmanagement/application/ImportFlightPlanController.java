@@ -8,12 +8,16 @@ import eapli.exemplo.flightplanmanagement.application.antlr.FlightDSLImporterVis
 import eapli.exemplo.flightplanmanagement.application.antlr.FlightDSLMetricsListener;
 import eapli.exemplo.flightplanmanagement.domain.FlightPlan;
 import eapli.exemplo.flightplanmanagement.domain.FlightPlanBuilder;
+import eapli.exemplo.flightplanmanagement.domain.FlightPlanBuilder;
+import eapli.exemplo.aircraftmanagement.domain.AircraftRegistration;
 import eapli.exemplo.flightplanmanagement.repositories.FlightPlanRepository;
 import eapli.exemplo.infrastructure.persistence.PersistenceContext;
 import eapli.exemplo.usermanagement.domain.AlSafeRoles;
 import eapli.framework.application.UseCaseController;
 import eapli.framework.infrastructure.authz.application.AuthorizationService;
 import eapli.framework.infrastructure.authz.application.AuthzRegistry;
+import eapli.framework.infrastructure.authz.domain.model.Username;
+import eapli.framework.infrastructure.authz.application.UserSession;
 import org.antlr.v4.runtime.CharStream;
 import org.antlr.v4.runtime.CharStreams;
 import org.antlr.v4.runtime.CommonTokenStream;
@@ -61,10 +65,15 @@ public class ImportFlightPlanController {
      * @throws IllegalArgumentException se houver erros léxicos, sintáticos ou semânticos
      *         (todos acumulados e reportados numa única execução)
      */
-    public FlightPlan importFlightPlan(final String filePath) throws IOException {
+    public FlightPlan importFlightPlan(final String filePath, final String aircraftRegStr) throws IOException {
         // Verificação de autorização — apenas Pilotos podem importar planos de voo
         authz.ensureAuthenticatedUserHasAnyOf(AlSafeRoles.PILOT);
-        return doImport(filePath);
+        
+        UserSession session = authz.session().orElseThrow();
+        Username pilotUsername = session.authenticatedUser().username();
+        AircraftRegistration aircraftReg = (aircraftRegStr != null && !aircraftRegStr.isEmpty()) ? new AircraftRegistration(aircraftRegStr) : null;
+        
+        return doImport(filePath, aircraftReg, pilotUsername);
     }
 
     /**
@@ -72,11 +81,13 @@ public class ImportFlightPlanController {
      * ignorando a verificação do AuthzRegistry (usado por Handlers TCP que
      * já validaram o token e a role).
      */
-    public FlightPlan importFlightPlanForTcp(final String filePath) throws IOException {
-        return doImport(filePath);
+    public FlightPlan importFlightPlanForTcp(final String filePath, final String aircraftRegStr, final String pilotUsernameStr) throws IOException {
+        AircraftRegistration aircraftReg = (aircraftRegStr != null && !aircraftRegStr.isEmpty()) ? new AircraftRegistration(aircraftRegStr) : null;
+        Username pilotUsername = (pilotUsernameStr != null && !pilotUsernameStr.isEmpty()) ? Username.valueOf(pilotUsernameStr) : null;
+        return doImport(filePath, aircraftReg, pilotUsername);
     }
 
-    private FlightPlan doImport(final String filePath) throws IOException {
+    private FlightPlan doImport(final String filePath, AircraftRegistration aircraftReg, Username pilotUsername) throws IOException {
         // ====================================================================
         // PASSO 1: ANÁLISE LÉXICA
         // Instanciar o CharStream a partir do ficheiro de texto.
@@ -122,6 +133,10 @@ public class ImportFlightPlanController {
         // ====================================================================
         FlightDSLImporterVisitor visitor = new FlightDSLImporterVisitor(airportRepository);
         FlightPlanBuilder builder = visitor.visit(tree);
+        
+        // Inject operational data
+        builder.withAircraft(aircraftReg);
+        builder.withPilot(pilotUsername);
 
         // ====================================================================
         // PASSO 3.5: INTEGRAÇÃO DO LISTENER (Requisito LPROG)
