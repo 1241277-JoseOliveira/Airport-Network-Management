@@ -250,13 +250,18 @@ package "Air Companies" #EEEDFE {
         AIR_CONTROL_AREA
     }
 
+    enum PilotStatus <<value>> {
+        ACTIVE
+        INACTIVE
+    }
+
 
     class Pilot <<root>> {
         - id : PilotId
         - collaboratorId : CollaboratorId
         - companyId : AirTransportCompanyId
         - certifiedModels : List<AircraftModelId>
-        - active : boolean
+        - status : PilotStatus
     }
 
     class Aircraft <<root>> {
@@ -325,6 +330,7 @@ package "Air Companies" #EEEDFE {
 
     Pilot --> Collaborator : ref by CollaboratorId >
     Pilot ..> AirTransportCompany : ref by CompanyId >
+    Pilot *--> "1" PilotStatus
 
     Aircraft *--> "1" Registration
     Aircraft *--> "1" CabinConfiguration
