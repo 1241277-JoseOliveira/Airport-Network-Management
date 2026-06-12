@@ -44,11 +44,11 @@ public class FlightPlan implements AggregateRoot<Long> {
     @AttributeOverride(name = "designator", column = @Column(name = "flight_designator", nullable = false))
     private FlightDesignator flightDesignator;
 
-    @Enumerated(EnumType.STRING)
+    @jakarta.persistence.Convert(converter = FlightPlanStatusConverter.class)
     @Column(name = "status", nullable = false)
     private FlightPlanStatus status;
 
-    @Enumerated(EnumType.STRING)
+    @jakarta.persistence.Convert(converter = FlightTypeConverter.class)
     @Column(name = "flight_type", nullable = false)
     private FlightType type;
 

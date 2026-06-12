@@ -8,7 +8,7 @@ import jakarta.persistence.Enumerated;
 @Embeddable
 public class Precipitation implements ValueObject {
 
-    @Enumerated(EnumType.STRING)
+    @jakarta.persistence.Convert(converter = PrecipitationTypeConverter.class)
     private PrecipitationType type;
 
     private double intensityMmPerHour;
