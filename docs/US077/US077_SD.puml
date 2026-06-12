@@ -1,0 +1,53 @@
+@startuml
+autonumber
+actor "Air Transp. Collab / Admin" as ACT
+participant "DeactivatePilotUI" as UI
+participant "DeactivatePilotController" as CTRL
+participant "FlightPlanRepository" as FP_REPO
+participant "PilotRepository" as PILOT_REPO
+participant "Pilot" as DOMAIN
+
+ACT -> UI : Starts deactivation of a Pilot
+activate UI
+UI -> CTRL : create()
+UI --> ACT : Requests Pilot ID
+ACT -> UI : Inputs pilot ID
+UI -> CTRL : deactivatePilot(pilotId, companyIata)
+activate CTRL
+
+CTRL -> CTRL : ensureAuthenticatedUserHasAnyOf(...)
+
+CTRL -> PILOT_REPO : ofIdentity(pilotId)
+activate PILOT_REPO
+PILOT_REPO --> CTRL : Pilot
+deactivate PILOT_REPO
+
+CTRL -> FP_REPO : hasAssignedFlightPlans(pilotId)
+activate FP_REPO
+FP_REPO --> CTRL : boolean hasFlightPlans
+deactivate FP_REPO
+
+alt hasFlightPlans == true
+    CTRL --> UI : Error (pilot has assigned flight plans)
+    UI --> ACT : Deactivation rejected — pilot has assigned flight plans
+else hasFlightPlans == false
+    CTRL -> DOMAIN : deactivate()
+    activate DOMAIN
+    note right of DOMAIN
+      Sets operational status
+      to INACTIVE
+    end note
+    DOMAIN --> CTRL : Pilot
+    deactivate DOMAIN
+
+    CTRL -> PILOT_REPO : save(Pilot)
+    activate PILOT_REPO
+    PILOT_REPO --> CTRL : Pilot
+    deactivate PILOT_REPO
+
+    CTRL --> UI : Pilot
+    deactivate CTRL
+    UI --> ACT : Confirms pilot successfully deactivated
+    deactivate UI
+end
+@enduml
