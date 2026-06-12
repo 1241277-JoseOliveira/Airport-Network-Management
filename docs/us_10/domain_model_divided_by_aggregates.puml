@@ -306,11 +306,12 @@ package "Aggregate: Pilot" #EEEDFE {
         - certifiedModels : Set<AircraftModelId>
     }
 
-    class Active <<value>> {
-        - value : boolean
+    enum PilotStatus <<value>> {
+        ACTIVE
+        INACTIVE
     }
 
-    Pilot *--> "1" Active
+    Pilot *--> "1" PilotStatus
     Pilot ..> Collaborator : ref by systemUsername >
     Pilot ..> AirTransportCompany : ref by companyIataCode >
     Pilot ..> AircraftModel : certified (ref by ID) >
