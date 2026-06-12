@@ -30,20 +30,28 @@ public final class RemoteLoggingServerApp {
             }
         }
 
-        LOGGER.log(Level.INFO, "Starting Remote Logging Server on UDP port {0}...", port);
+        LOGGER.log(Level.INFO, "Starting Remote Logging Server...");
+        
+        int udpPort = port;
+        int httpPort = 8080;
 
-        try (DatagramSocket socket = new DatagramSocket(port)) {
-            byte[] buffer = new byte[1024];
+        UdpServerThread udpThread = new UdpServerThread(udpPort);
+        HttpServerThread httpThread = new HttpServerThread(httpPort);
 
-            while (true) {
-                DatagramPacket packet = new DatagramPacket(buffer, buffer.length);
-                socket.receive(packet);
-                
-                String message = new String(packet.getData(), 0, packet.getLength(), StandardCharsets.UTF_8);
-                System.out.println("[LOG] " + message);
-            }
-        } catch (Exception e) {
-            LOGGER.log(Level.SEVERE, "Server encountered an error and stopped", e);
+        udpThread.start();
+        httpThread.start();
+
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+            LOGGER.log(Level.INFO, "Shutting down servers...");
+            udpThread.stopServer();
+            httpThread.stopServer();
+        }));
+
+        try {
+            udpThread.join();
+            httpThread.join();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
         }
     }
 }
