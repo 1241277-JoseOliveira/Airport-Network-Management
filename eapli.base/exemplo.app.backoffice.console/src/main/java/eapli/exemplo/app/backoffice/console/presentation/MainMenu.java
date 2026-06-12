@@ -45,6 +45,7 @@ import eapli.exemplo.app.backoffice.console.presentation.authz.ActivateUserActio
 import eapli.exemplo.app.backoffice.console.presentation.authz.ListBackofficeUsersAction;
 import eapli.exemplo.app.backoffice.console.presentation.flightplan.InsertFlightWeatherDataUI;
 import eapli.exemplo.app.backoffice.console.presentation.utente.AcceptRefuseSignupRequestAction;
+import eapli.exemplo.app.backoffice.console.presentation.weather.ConsultWeatherDataUI;
 import eapli.exemplo.app.backoffice.console.presentation.weather.ImportBulkWeatherDataAction;
 import eapli.exemplo.app.backoffice.console.presentation.weather.RegisterWeatherDataAction;
 import eapli.exemplo.app.common.console.presentation.authz.MyUserMenu;
@@ -256,6 +257,7 @@ public class MainMenu extends AbstractUI {
         menu.addItem(2, "Import Flight Plan (US81)", new ImportFlightPlanUI()::show);
         menu.addItem(3, "Insert Flight Weather Data in a Flight Plan", new InsertFlightWeatherDataUI()::show);
         menu.addItem(4, "Validate/Simulate flight plan (US085)", new eapli.exemplo.app.backoffice.console.presentation.flightplan.ValidateFlightPlanUI()::show);
+        menu.addItem(5, "Consult Weather Data (US043)", new ConsultWeatherDataUI()::show);
         menu.addItem(EXIT_OPTION, RETURN_LABEL, Actions.SUCCESS);
         return menu;
     }
@@ -277,6 +279,7 @@ public class MainMenu extends AbstractUI {
         menu.addItem(1, "Registar Air Control Area (US050)", new RegisterAirControlAreaUI()::show);
         menu.addItem(2, "Generate Simulation Report (US111)", new GenerateSimulationReportUI()::show);
         menu.addItem(3, "Generate Monthly Statistics Report (US112)", new eapli.exemplo.app.backoffice.console.presentation.report.GenerateMonthlyReportAction());
+        menu.addItem(4, "Consult Weather Data (US043)", new ConsultWeatherDataUI()::show);
         menu.addItem(EXIT_OPTION, RETURN_LABEL, Actions.SUCCESS);
         return menu;
     }
@@ -285,7 +288,7 @@ public class MainMenu extends AbstractUI {
         final var menu = new Menu("Weather >");
         menu.addItem(1, "Register Weather Data (US041)", new RegisterWeatherDataAction());
         menu.addItem(2, "Import bulk weather data (US042)", new ImportBulkWeatherDataAction());
-        menu.addItem(3, "Consult Weather Data (US043)", new ShowMessageAction("Not implemented yet"));
+        menu.addItem(3, "Consult Weather Data (US043)", new ConsultWeatherDataUI()::show);
         menu.addItem(EXIT_OPTION, RETURN_LABEL, Actions.SUCCESS);
         return menu;
     }
