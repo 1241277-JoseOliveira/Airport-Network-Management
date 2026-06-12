@@ -1,6 +1,7 @@
 package eapli.exemplo.persistence.impl.jpa;
 
 import eapli.exemplo.Application;
+import eapli.exemplo.aircontrolarea.domain.AreaCode;
 import eapli.exemplo.weathermanagement.domain.WeatherData;
 import eapli.exemplo.weathermanagement.repositories.WeatherDataRepository;
 import eapli.framework.domain.repositories.TransactionalContext;
@@ -33,5 +34,15 @@ public class JpaWeatherDataRepository
         q.setParameter("referenceDate", referenceDate);
         q.setParameter("source", source);
         return q.getSingleResult() > 0;
+    }
+    @Override
+    public Iterable<WeatherData> findByAreaCodeAndDate(final AreaCode areaCode, final LocalDate referenceDate) {
+        final TypedQuery<WeatherData> q = entityManager().createQuery(
+                "SELECT w FROM WeatherData w " +
+                        "WHERE w.areaCode.code = :areaCode AND w.referenceDate = :referenceDate",
+                WeatherData.class);
+        q.setParameter("areaCode", areaCode.toString());
+        q.setParameter("referenceDate", referenceDate);
+        return q.getResultList();
     }
 }

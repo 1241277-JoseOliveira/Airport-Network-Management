@@ -3,6 +3,9 @@ package eapli.exemplo.persistence.impl.inmemory;
 import eapli.exemplo.weathermanagement.domain.WeatherData;
 import eapli.exemplo.weathermanagement.repositories.WeatherDataRepository;
 import eapli.framework.infrastructure.repositories.impl.inmemory.InMemoryDomainRepository;
+import eapli.exemplo.aircontrolarea.domain.AreaCode;
+import java.util.ArrayList;
+import java.util.List;
 
 import java.time.LocalDate;
 
@@ -27,4 +30,16 @@ public class InMemoryWeatherDataRepository
         }
         return false;
     }
+    @Override
+    public Iterable<WeatherData> findByAreaCodeAndDate(final AreaCode areaCode, final LocalDate referenceDate) {
+        final List<WeatherData> result = new ArrayList<>();
+        for (final WeatherData data : findAll()) {
+            if (data.areaCode().equals(areaCode) && data.referenceDate().equals(referenceDate)) {
+                result.add(data);
+            }
+        }
+        return result;
+    }
 }
+
+
