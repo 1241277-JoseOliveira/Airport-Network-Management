@@ -218,7 +218,8 @@ typedef struct {
 
     /* Fila de um slot para US107 */
     ViolationEvent  pending_event;
-    int             pending_ready;   /* -1=run detection, 1=new event, 0=idle */
+    int             detection_requested;
+    int             violation_available;
 
     int             sim_done;
 
@@ -228,8 +229,10 @@ typedef struct {
     int             num_flights_env; /* cópia de num_flights para a thread  */
 } SharedThreadData;
 
-static pthread_mutex_t g_thread_mutex   = PTHREAD_MUTEX_INITIALIZER;
-static pthread_cond_t  g_cond_violation = PTHREAD_COND_INITIALIZER;
+static pthread_mutex_t g_thread_mutex = PTHREAD_MUTEX_INITIALIZER;
+static pthread_cond_t g_cond_detection = PTHREAD_COND_INITIALIZER;
+static pthread_cond_t g_cond_report = PTHREAD_COND_INITIALIZER;
+
 static SharedThreadData g_shared;
 
 /* ═══════════════════════════════════════════════════ CONSTANTES FÍSICAS */
@@ -614,7 +617,8 @@ static void execute_flight(FlightPlan *plan, ShmData *shm, int idx,
                 if (gs < 1.0) gs = 1.0;
 
                 /* Escalar dist_step pela razão gs/tas */
-                dist_step = dist_step * (gs / s.tas_ms);
+                if(s.tas_ms > 0)
+                    dist_step = dist_step * (gs / s.tas_ms);
             }
         }
 
@@ -743,12 +747,12 @@ static void check_violations(FlightStatus *statuses, pid_t *pids, int n,
 
                     /* US107 — notificar thread_report via pending_event */
                     pthread_mutex_lock(&g_thread_mutex);
+
                     g_shared.pending_event = *ev;
-                    g_shared.pending_ready = 1;
-                    pthread_cond_broadcast(&g_cond_violation);
-                    /* Aguardar que thread_report consuma */
-                    while (g_shared.pending_ready == 1)
-                        pthread_cond_wait(&g_cond_violation, &g_thread_mutex);
+                    g_shared.violation_available = 1;
+
+                    pthread_cond_signal(&g_cond_report);
+
                     pthread_mutex_unlock(&g_thread_mutex);
                 }
             }
@@ -911,88 +915,116 @@ env_done:
 
 /* ═══════════════════════════════ US106 — THREAD DE DETEÇÃO */
 
-static void *thread_detection_fn(void *arg) {
+static void *thread_detection_fn(void *arg)
+{
     (void)arg;
+
     pthread_mutex_lock(&g_thread_mutex);
-    while (1) {
-        while (!g_shared.pending_ready && !g_shared.sim_done)
-            pthread_cond_wait(&g_cond_violation, &g_thread_mutex);
 
-        if (g_shared.sim_done && !g_shared.pending_ready) {
-            pthread_mutex_unlock(&g_thread_mutex);
+    while (!g_shared.sim_done)
+    {
+        while (!g_shared.detection_requested &&
+               !g_shared.sim_done)
+        {
+            pthread_cond_wait(
+                &g_cond_detection,
+                &g_thread_mutex
+            );
+        }
+
+        if (g_shared.sim_done)
             break;
-        }
 
-        if (g_shared.pending_ready == -1) {
-            g_shared.pending_ready = 0;
-            pthread_mutex_unlock(&g_thread_mutex);
+        g_shared.detection_requested = 0;
 
-            check_violations(g_shared.current,
-                             g_shared.pids,
-                             g_shared.num_flights,
-                             g_shared.violation_count,
-                             g_shared.history,
-                             g_shared.history_counts,
-                             g_shared.config,
-                             g_shared.events,
-                             g_shared.event_count);
+        pthread_mutex_unlock(&g_thread_mutex);
 
-            pthread_mutex_lock(&g_thread_mutex);
-            g_shared.pending_ready = 0;
-            pthread_cond_broadcast(&g_cond_violation);
-        } else {
-            pthread_cond_wait(&g_cond_violation, &g_thread_mutex);
-        }
+        check_violations(
+            g_shared.current,
+            g_shared.pids,
+            g_shared.num_flights,
+            g_shared.violation_count,
+            g_shared.history,
+            g_shared.history_counts,
+            g_shared.config,
+            g_shared.events,
+            g_shared.event_count
+        );
+
+        pthread_mutex_lock(&g_thread_mutex);
     }
+
+    pthread_mutex_unlock(&g_thread_mutex);
     return NULL;
 }
 
 /* ═══════════════════════════════ US106/107 — THREAD DE RELATÓRIO */
 
-static void *thread_report_fn(void *arg) {
+static void *thread_report_fn(void *arg)
+{
     (void)arg;
+
     pthread_mutex_lock(&g_thread_mutex);
-    while (1) {
-        while (!g_shared.pending_ready && !g_shared.sim_done)
-            pthread_cond_wait(&g_cond_violation, &g_thread_mutex);
 
-        if (g_shared.pending_ready == 1) {
-            ViolationEvent ev = g_shared.pending_event;
-            g_shared.pending_ready = 0;
-            pthread_mutex_unlock(&g_thread_mutex);
-
-            printf("[THREAD RELATÓRIO] Violação registada: Voos %d e %d "
-                   "a T+%.0fs (dist=%.0fm)\n",
-                   ev.flight_id_a, ev.flight_id_b,
-                   ev.timestamp_s, ev.dist3d_m);
-            fflush(stdout);
-
-            pthread_mutex_lock(&g_thread_mutex);
-            pthread_cond_broadcast(&g_cond_violation);
-        } else if (g_shared.sim_done) {
-            pthread_mutex_unlock(&g_thread_mutex);
-            break;
-        } else {
-            pthread_cond_wait(&g_cond_violation, &g_thread_mutex);
+    while (!g_shared.sim_done)
+    {
+        while (!g_shared.violation_available &&
+               !g_shared.sim_done)
+        {
+            pthread_cond_wait(
+                &g_cond_report,
+                &g_thread_mutex
+            );
         }
+
+        if (g_shared.sim_done)
+            break;
+
+        ViolationEvent ev = g_shared.pending_event;
+
+        g_shared.violation_available = 0;
+
+        pthread_mutex_unlock(&g_thread_mutex);
+
+        printf(
+            "[THREAD RELATÓRIO] Violação registada: "
+            "Voos %d e %d a T+%.0fs (dist=%.0fm)\n",
+            ev.flight_id_a,
+            ev.flight_id_b,
+            ev.timestamp_s,
+            ev.dist3d_m
+        );
+
+        fflush(stdout);
+
+        pthread_mutex_lock(&g_thread_mutex);
     }
+
+    pthread_mutex_unlock(&g_thread_mutex);
     return NULL;
 }
 
 /* Helpers para coordenar o main com as threads */
-static void trigger_detection(void) {
+static void trigger_detection(void)
+{
     pthread_mutex_lock(&g_thread_mutex);
-    g_shared.pending_ready = -1;
-    pthread_cond_broadcast(&g_cond_violation);
-    while (g_shared.pending_ready != 0)
-        pthread_cond_wait(&g_cond_violation, &g_thread_mutex);
+
+    g_shared.detection_requested = 1;
+
+    pthread_cond_signal(&g_cond_detection);
+
     pthread_mutex_unlock(&g_thread_mutex);
 }
 
-static void signal_sim_done(void) {
+static void signal_sim_done(void)
+{
     pthread_mutex_lock(&g_thread_mutex);
+
     g_shared.sim_done = 1;
-    pthread_cond_broadcast(&g_cond_violation);
+
+    pthread_cond_broadcast(&g_cond_detection);
+    pthread_cond_broadcast(&g_cond_report);
+
     pthread_mutex_unlock(&g_thread_mutex);
 }
 
@@ -1098,7 +1130,8 @@ int main(int argc, char *argv[]) {
     g_shared.event_count     = &shm->event_count;
     g_shared.violation_count = &shm->violation_count;
     g_shared.sim_done        = 0;
-    g_shared.pending_ready   = 0;
+    g_shared.detection_requested = 0;
+    g_shared.violation_available = 0;
     /* US110 — ponteiros para a thread ambiente */
     g_shared.shm             = shm;
     g_shared.plans           = plans;
