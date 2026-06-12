@@ -28,7 +28,7 @@ class Pilot <<root>> {
     - collaboratorId : CollaboratorId
     - companyId : AirTransportCompanyId
     - certifiedModels : List<AircraftModelId>
-    - active : boolean
+    - status : PilotStatus
 }
 
 note bottom of Pilot
@@ -40,5 +40,6 @@ end note
 
 Pilot ..> "1" CollaboratorId : ref >
 Pilot ..> "1" AirTransportCompanyId : ref >
+Pilot ..> "1" PilotStatus : has >
 
 @enduml
