@@ -19,7 +19,10 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.io.IOException;
 import java.lang.reflect.Field;
+import java.time.LocalDateTime;
 import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -125,6 +128,79 @@ class ValidateFlightPlanControllerTest {
             assertFalse(result.passed());
             verify(draftPlan, never()).markAsValidated();
             verify(flightPlanRepoMock, never()).save(draftPlan);
+        }
+    }
+
+    @Test
+    void ensureBatchValidationSuccessMarksAllAsValidated() throws Exception {
+        try (MockedStatic<AuthzRegistry> authzStatic = mockStatic(AuthzRegistry.class);
+             MockedStatic<PersistenceContext> persistenceStatic = mockStatic(PersistenceContext.class)) {
+
+            authzStatic.when(AuthzRegistry::authorizationService).thenReturn(authzMock);
+            persistenceStatic.when(PersistenceContext::repositories).thenReturn(repoFactoryMock);
+            when(repoFactoryMock.flightPlans()).thenReturn(flightPlanRepoMock);
+
+            ValidateFlightPlanController controller = new ValidateFlightPlanController();
+            
+            Field field = ValidateFlightPlanController.class.getDeclaredField("cSimulatorService");
+            field.setAccessible(true);
+            field.set(controller, simulatorMock);
+
+            FlightPlan plan1 = mock(FlightPlan.class);
+            when(plan1.status()).thenReturn(FlightPlanStatus.DRAFT);
+            
+            FlightPlan plan2 = mock(FlightPlan.class);
+            when(plan2.status()).thenReturn(FlightPlanStatus.DRAFT);
+
+            List<FlightPlan> batch = Arrays.asList(plan1, plan2);
+
+            SimulationResult successResult = SimulationResult.from("[Simulador] Simulação concluída. Violações detectadas: 0");
+            when(simulatorMock.simulateBatch(batch)).thenReturn(successResult);
+
+            SimulationResult result = controller.validateFlightPlansBatch(batch);
+
+            assertTrue(result.passed());
+            verify(plan1).markAsValidated();
+            verify(flightPlanRepoMock).save(plan1);
+            verify(plan2).markAsValidated();
+            verify(flightPlanRepoMock).save(plan2);
+        }
+    }
+
+    @Test
+    void ensureBatchValidationFailureKeepsAllAsDraft() throws Exception {
+        try (MockedStatic<AuthzRegistry> authzStatic = mockStatic(AuthzRegistry.class);
+             MockedStatic<PersistenceContext> persistenceStatic = mockStatic(PersistenceContext.class)) {
+
+            authzStatic.when(AuthzRegistry::authorizationService).thenReturn(authzMock);
+            persistenceStatic.when(PersistenceContext::repositories).thenReturn(repoFactoryMock);
+            when(repoFactoryMock.flightPlans()).thenReturn(flightPlanRepoMock);
+
+            ValidateFlightPlanController controller = new ValidateFlightPlanController();
+            
+            Field field = ValidateFlightPlanController.class.getDeclaredField("cSimulatorService");
+            field.setAccessible(true);
+            field.set(controller, simulatorMock);
+
+            FlightPlan plan1 = mock(FlightPlan.class);
+            when(plan1.status()).thenReturn(FlightPlanStatus.DRAFT);
+            
+            FlightPlan plan2 = mock(FlightPlan.class);
+            when(plan2.status()).thenReturn(FlightPlanStatus.DRAFT);
+
+            List<FlightPlan> batch = Arrays.asList(plan1, plan2);
+
+            // Simulate severe error in batch
+            SimulationResult failureResult = SimulationResult.from("[Simulador] CRITICAL: Collision detected between flights.");
+            when(simulatorMock.simulateBatch(batch)).thenReturn(failureResult);
+
+            SimulationResult result = controller.validateFlightPlansBatch(batch);
+
+            assertFalse(result.passed());
+            verify(plan1, never()).markAsValidated();
+            verify(flightPlanRepoMock, never()).save(plan1);
+            verify(plan2, never()).markAsValidated();
+            verify(flightPlanRepoMock, never()).save(plan2);
         }
     }
 }

@@ -1,0 +1,92 @@
+FLIGHT F5678
+    TYPE regular
+    ROUTE IBERIA1
+    DEPARTURE OPO 2025-12-01 08:30
+    ARRIVAL MAD 2025-12-01 13:30
+
+    LEG 1
+      FROM OPO
+      TO LIS
+      DEPARTURE_TIME 08:30
+      ARRIVAL_TIME 09:45
+      FUEL 80000.0 kg
+      FLIGHT_PROFILE {
+        CLIMB { ALTITUDE 3000 m SPEED 210 Knots }
+        CRUISE { SPEED 460 Knots }
+        DESCEND { ALTITUDE 0 m SPEED 140 Knots RATE -10 m/s }
+      }
+      SEGMENT
+        START 41.2370 -8.6700
+        END 40.9000 -8.5000
+        ALTITUDE 3000 WIDTH 5000
+        WIND 270 15.0
+      END_SEGMENT
+      SEGMENT
+        START 40.9000 -8.5000
+        END 40.4000 -8.3000
+        ALTITUDE 3000 WIDTH 5000
+        WIND 280 20.0
+      END_SEGMENT
+      SEGMENT
+        START 40.4000 -8.3000
+        END 38.7742 -9.1342
+        ALTITUDE 0 WIDTH 5000
+        WIND 260 10.0
+      END_SEGMENT
+    END_LEG
+
+    LEG 2
+      FROM LIS
+      TO FAO
+      DEPARTURE_TIME 10:30
+      ARRIVAL_TIME 11:15
+      FUEL 65000.0 kg
+      FLIGHT_PROFILE {
+        CLIMB { ALTITUDE 2500 m SPEED 200 Knots }
+        CRUISE { SPEED 420 Knots }
+        DESCEND { ALTITUDE 0 m SPEED 135 Knots RATE -8 m/s }
+      }
+      SEGMENT
+        START 38.7742 -9.1342
+        END 37.9000 -8.5000
+        ALTITUDE 2500 WIDTH 4000
+        WIND 180 5.0
+      END_SEGMENT
+      SEGMENT
+        START 37.9000 -8.5000
+        END 37.0144 -7.9659
+        ALTITUDE 0 WIDTH 4000
+        WIND 190 12.0
+      END_SEGMENT
+    END_LEG
+
+    LEG 3
+      FROM FAO
+      TO MAD
+      DEPARTURE_TIME 12:00
+      ARRIVAL_TIME 13:30
+      FUEL 50000.0 kg
+      FLIGHT_PROFILE {
+        CLIMB { ALTITUDE 3500 m SPEED 220 Knots }
+        CRUISE { SPEED 480 Knots }
+        DESCEND { ALTITUDE 0 m SPEED 145 Knots RATE -12 m/s }
+      }
+      SEGMENT
+        START 37.0144 -7.9659
+        END 38.5000 -5.5000
+        ALTITUDE 3500 WIDTH 6000
+        WIND 90 25.0
+      END_SEGMENT
+      SEGMENT
+        START 38.5000 -5.5000
+        END 39.5000 -4.5000
+        ALTITUDE 3500 WIDTH 6000
+        WIND 85 20.0
+      END_SEGMENT
+      SEGMENT
+        START 39.5000 -4.5000
+        END 40.4800 -3.5600
+        ALTITUDE 0 WIDTH 6000
+        WIND 100 15.0
+      END_SEGMENT
+    END_LEG

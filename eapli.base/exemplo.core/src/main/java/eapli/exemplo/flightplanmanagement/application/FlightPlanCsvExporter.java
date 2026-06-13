@@ -73,6 +73,29 @@ public class FlightPlanCsvExporter {
         return csv.toString();
     }
 
+    /**
+     * Exporta um lote (batch) de planos de voo para uma String CSV pronta a escrever em ficheiro.
+     *
+     * @param flightPlans a lista de planos de voo a exportar
+     * @return conteúdo CSV com cabeçalho + as linhas de todas as legs de todos os planos
+     */
+    public String exportBatch(final List<FlightPlan> flightPlans) {
+        if (flightPlans == null || flightPlans.isEmpty()) {
+            throw new IllegalArgumentException("A lista de FlightPlans não pode estar vazia.");
+        }
+
+        StringBuilder csv = new StringBuilder(CSV_HEADER);
+
+        for (FlightPlan flightPlan : flightPlans) {
+            int flightId = extractFlightId(flightPlan.flightDesignator().value());
+            for (FlightLeg leg : flightPlan.legs()) {
+                csv.append(exportLeg(leg, flightId));
+            }
+        }
+
+        return csv.toString();
+    }
+
     // ========================================================================
     // Lógica de exportação por leg
     // ========================================================================

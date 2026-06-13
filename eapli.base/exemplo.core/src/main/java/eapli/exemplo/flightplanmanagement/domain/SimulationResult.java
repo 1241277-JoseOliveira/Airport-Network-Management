@@ -32,15 +32,24 @@ public class SimulationResult {
             return new SimulationResult(false, -1, "");
         }
 
+        boolean hasSevereProblem = reportContent.matches("(?i).*\\b(collision detected|minimum separation violated|fuel exhausted|out of fuel|insufficient fuel reserves|stall detected|overspeed|structural failure limit exceeded|out of bounds|airspace violation)\\b.*");
+
         // Matches both "[Simulador] Simulação concluída. Violações detectadas: X" and " Violações     : X"
         Pattern pattern = Pattern.compile("Violações(?:\\s+detectadas)?\\s*:\\s*(\\d+)");
         Matcher matcher = pattern.matcher(reportContent);
 
         if (matcher.find()) {
             int violations = Integer.parseInt(matcher.group(1));
-            return new SimulationResult(violations == 0, violations, reportContent);
+            return new SimulationResult(!hasSevereProblem && violations == 0, violations, reportContent);
         }
 
+        // If no strict violations count is found but a severe problem was matched in the text
+        if (hasSevereProblem) {
+            return new SimulationResult(false, 1, reportContent);
+        }
+
+        // If the report doesn't contain the violations keyword and no severe problem matched,
+        // it means the simulator output is unrecognizable (e.g. crashed). We must fail it.
         return new SimulationResult(false, -1, reportContent);
     }
 
