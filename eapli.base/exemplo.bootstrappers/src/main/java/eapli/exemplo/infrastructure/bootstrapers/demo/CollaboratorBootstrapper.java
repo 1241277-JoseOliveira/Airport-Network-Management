@@ -11,16 +11,6 @@ import org.slf4j.LoggerFactory;
 
 import java.time.LocalDate;
 
-/**
- * Bootstrapper for demo Collaborator records.
- * <p>
- * IMPORTANT: This bootstrapper does NOT create SystemUsers. The SystemUsers
- * (pilot1, atc1, fco1, weather1) must already exist, having been created by
- * {@link BackofficeUsersBootstrapper}. This class only creates the domain-level
- * {@link Collaborator} aggregate linking the username to an employer, position,
- * and clearance.
- * </p>
- */
 public class CollaboratorBootstrapper implements Action {
     private static final Logger LOGGER = LoggerFactory.getLogger(CollaboratorBootstrapper.class);
 
@@ -28,25 +18,33 @@ public class CollaboratorBootstrapper implements Action {
     public boolean execute() {
         final CollaboratorRepository repo = PersistenceContext.repositories().collaborators();
 
-        // pilot1 works for TAP Air Portugal (IATA: TP)
+        // pilot1 — TAP Air Portugal (IATA: TP)
         createCollaborator(repo, "pilot1", "TP", CustomerType.AIR_TRANSPORT_COMPANY,
-                "Senior Pilot", LocalDate.now().plusYears(1),
-                "carlos.ferreira@alsafe.com", "912345678");
+                "Senior Pilot",         LocalDate.now().plusYears(1), "carlos.ferreira@alsafe.com", "912345678");
 
-        // atc1 works for Lufthansa (IATA: LH)
+        // pilot2 — Lufthansa (IATA: LH)
+        createCollaborator(repo, "pilot2", "LH", CustomerType.AIR_TRANSPORT_COMPANY,
+                "Senior Pilot",         LocalDate.now().plusYears(2), "ana.rodrigues@alsafe.com",  "912345682");
+
+        // pilot3 — British Airways (IATA: BA)
+        createCollaborator(repo, "pilot3", "BA", CustomerType.AIR_TRANSPORT_COMPANY,
+                "Senior Pilot",         LocalDate.now().plusYears(2), "john.smith@alsafe.com",     "912345684");
+
+        // atc1 — Lufthansa (IATA: LH)
         createCollaborator(repo, "atc1", "LH", CustomerType.AIR_TRANSPORT_COMPANY,
-                "Operations Manager", LocalDate.now().plusYears(2),
-                "sofia.martins@alsafe.com", "912345679");
+                "Operations Manager",   LocalDate.now().plusYears(2), "sofia.martins@alsafe.com",  "912345679");
 
-        // fco1 works in Air Control Area EUR01
+        // atc2 — Lufthansa (IATA: LH)
+        createCollaborator(repo, "atc2", "LH", CustomerType.AIR_TRANSPORT_COMPANY,
+                "Operations Director",  LocalDate.now().plusYears(3), "karl.muller@alsafe.com",    "912345683");
+
+        // fco1 — Air Control Area EUR01
         createCollaborator(repo, "fco1", "EUR01", CustomerType.AIR_CONTROL_AREA,
-                "Flight Control Operator", LocalDate.now().plusYears(1),
-                "ana.costa@alsafe.com", "912345680");
+                "Flight Control Operator", LocalDate.now().plusYears(1), "ana.costa@alsafe.com",   "912345680");
 
-        // weather1 works in Air Control Area USA01
+        // weather1 — Air Control Area USA01
         createCollaborator(repo, "weather1", "USA01", CustomerType.AIR_CONTROL_AREA,
-                "Weather Specialist", LocalDate.now().plusYears(3),
-                "pedro.santos@alsafe.com", "912345681");
+                "Weather Specialist",   LocalDate.now().plusYears(3), "pedro.santos@alsafe.com",   "912345681");
 
         return true;
     }
@@ -57,13 +55,10 @@ public class CollaboratorBootstrapper implements Action {
                                      final LocalDate clearanceDate,
                                      final String email, final String phone) {
         try {
-            final EmployerReference employer = new EmployerReference(employerId, type);
-            final Position position = new Position(positionTitle);
-            final SecurityClearance clearance = new SecurityClearance(clearanceDate);
-
-            final Collaborator collaborator = new Collaborator(
-                    systemUsername, employer, position, clearance, email, phone);
-
+            final EmployerReference employer   = new EmployerReference(employerId, type);
+            final Position          position   = new Position(positionTitle);
+            final SecurityClearance clearance  = new SecurityClearance(clearanceDate);
+            final Collaborator collaborator    = new Collaborator(systemUsername, employer, position, clearance, email, phone);
             repo.save(collaborator);
             LOGGER.info("-> Collaborator '{}' bootstrapped successfully.", systemUsername);
         } catch (final IntegrityViolationException | ConcurrencyException e) {

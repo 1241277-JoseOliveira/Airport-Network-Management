@@ -1,26 +1,3 @@
-/*
- * Copyright (c) 2013-2024 the original author or authors.
- *
- * MIT License
- *
- * Permission is hereby granted, free of charge, to any person obtaining a copy
- * of this software and associated documentation files (the "Software"), to deal
- * in the Software without restriction, including without limitation the rights
- * to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
- * copies of the Software, and to permit persons to whom the Software is
- * furnished to do so, subject to the following conditions:
- *
- * The above copyright notice and this permission notice shall be included in
- * all copies or substantial portions of the Software.
- *
- * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
- * IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
- * FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
- * AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
- * LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
- * OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
- * SOFTWARE.
- */
 package eapli.exemplo.infrastructure.bootstrapers.demo;
 
 import eapli.exemplo.infrastructure.bootstrapers.ExemploBootstrapper;
@@ -49,16 +26,18 @@ public class DemoBootstrapper implements Action {
 	@Override
 	public boolean execute() {
 		final Action[] actions = {
-				new BackofficeUsersBootstrapper(),
-				new AirControlAreaBootstrapper(),
-				new AirportBootstrapper(),
-				new EngineModelBootstrapper(),
-				new AircraftModelBootstrapper(),
-				new AirTransportCompanyBootstrapper(),
-				new CollaboratorBootstrapper(),
-				new UtenteBootstrapper(),
-				new WeatherDataBootstrapper(),
-				new ReportingDataBootstrapper()
+				new BackofficeUsersBootstrapper(),     // 1 — SystemUsers (pilot1,2,3; atc1,2; fco1; weather1; operator1)
+				new AirControlAreaBootstrapper(),      // 2 — EUR01, USA01, EUR02
+				new AirportBootstrapper(),             // 3 — 21 airports across EUR01 + EUR02
+				new EngineModelBootstrapper(),         // 4 — CFM56-5B, GE90-115B, Trent 700, PW4000
+				new AircraftModelBootstrapper(),       // 5 — A320-200, 777-300ER, A330-300
+				new AirTransportCompanyBootstrapper(), // 6 — TAP, LH, BA, AF, UX, FR
+				new CollaboratorBootstrapper(),        // 7 — Collaborator aggregates
+				new PilotBootstrapper(),               // 8 — Pilot domain entities (NEW)
+				new UtenteBootstrapper(),              // 9 — Portal users
+				new WeatherDataBootstrapper(),         // 10 — Weather records (Jan 2025 + Dec 2025)
+				new ReportingDataBootstrapper(),       // 11 — Aircraft fleet + Flights
+				new FlightPlanBootstrapper(),          // 12 — FlightPlans TP101..TP606 (NEW, LAST)
 		};
 
 		authenticateForBootstrapping();

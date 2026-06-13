@@ -19,7 +19,7 @@ public class AircraftModelBootstrapper implements Action {
         registerModel(controller, "A320-200", "Airbus", AircraftType.PASSENGER, "TURBOFAN",
                 42600.0, 78000.0, 24210.0, 12000.0, 828.0, 122.6, 0.02, 0.4, "CFM56-5B", 180);
 
-        registerModel(controller, "777-300ER", "Boeing", AircraftType.PASSENGER, "TURBOFAN",
+        registerModel(controller, "B777-300", "Boeing", AircraftType.PASSENGER, "TURBOFAN",
                 167800.0, 351500.0, 181280.0, 13100.0, 905.0, 427.8, 0.015, 0.35, "GE90-115B", 396);
 
         registerModel(controller, "A330-300", "Airbus", AircraftType.PASSENGER, "TURBOFAN",

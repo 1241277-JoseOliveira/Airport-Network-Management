@@ -26,53 +26,197 @@ public class ReportingDataBootstrapper implements Action {
     @Override
     public boolean execute() {
         try {
-            AirportRepository airportRepo = PersistenceContext.repositories().airports();
-            AircraftModelRepository modelRepo = PersistenceContext.repositories().aircraftModels();
-            AirTransportCompanyRepository companyRepo = PersistenceContext.repositories().companies();
-            AircraftRepository aircraftRepo = PersistenceContext.repositories().aircrafts();
-            FlightRepository flightRepo = PersistenceContext.repositories().flights();
+            final AirportRepository            airportRepo  = PersistenceContext.repositories().airports();
+            final AircraftModelRepository      modelRepo    = PersistenceContext.repositories().aircraftModels();
+            final AirTransportCompanyRepository companyRepo = PersistenceContext.repositories().companies();
+            final AircraftRepository           aircraftRepo = PersistenceContext.repositories().aircrafts();
+            final FlightRepository             flightRepo   = PersistenceContext.repositories().flights();
 
-            Airport opo = airportRepo.ofIdentity(new IataCode("OPO")).orElse(null);
-            Airport lis = airportRepo.ofIdentity(new IataCode("LIS")).orElse(null);
+            // --- Resolve aircraft models ---
+            AircraftModel modelA320 = findModel(modelRepo, "A320-200");
+            AircraftModel modelA330 = findModel(modelRepo, "A330-300");
+            AircraftModel model777  = findModel(modelRepo, "B777-300");
+
+            if (modelA320 == null || modelA330 == null || model777 == null) {
+                LOGGER.warn("-> Missing aircraft models. Skipping ReportingDataBootstrapper.");
+                return false;
+            }
+
+            // --- Resolve companies ---
+            AirTransportCompany tap = findCompany(companyRepo, "TP");
+            AirTransportCompany lh  = findCompany(companyRepo, "LH");
+            AirTransportCompany ba  = findCompany(companyRepo, "BA");
+            AirTransportCompany af  = findCompany(companyRepo, "AF");
+            AirTransportCompany ux  = findCompany(companyRepo, "UX");
+            AirTransportCompany fr  = findCompany(companyRepo, "FR");
+
+            // ====================================================
+            // AIRCRAFT
+            // ====================================================
+
+            // TAP fleet
+            Aircraft csTqm = ensureAircraft(aircraftRepo, "CS-TQM", modelA320, tap, "CFM56-5B",
+                     8, 24, 130, "PT", OperationalStatus.ACTIVE);  // 8+24+130=162 <= 180 ✓
+            Aircraft csToa = ensureAircraft(aircraftRepo, "CS-TOA", modelA330, tap, "Trent 700",
+                    20, 50, 210, "PT", OperationalStatus.ACTIVE);  // 20+50+210=280 <= 300 ✓
+            Aircraft csTpa = ensureAircraft(aircraftRepo, "CS-TPA", modelA320, tap, "CFM56-5B",
+                     8, 24, 130, "PT", OperationalStatus.ACTIVE);  // 162 <= 180 ✓
+            ensureAircraft(aircraftRepo, "CS-OLD", modelA320, tap, "CFM56-5B",
+                     0,  0, 150, "PT", OperationalStatus.RETIRED); // 150 <= 180 ✓ (RETIRED)
+
+            // Lufthansa fleet
+            Aircraft dAiby = ensureAircraft(aircraftRepo, "D-AIBY", modelA320, lh, "CFM56-5B",
+                     8, 24, 130, "DE", OperationalStatus.ACTIVE);  // 162 <= 180 ✓
+            Aircraft dAihk = lh != null ? ensureAircraft(aircraftRepo, "D-AIHK", model777, lh, "GE90-115B",
+                    14, 48, 304, "DE", OperationalStatus.ACTIVE) : null; // 14+48+304=366 <= 396 ✓
+
+            // British Airways fleet
+            Aircraft gEuua = ensureAircraft(aircraftRepo, "G-EUUA", modelA320, ba, "CFM56-5B",
+                     8, 24, 130, "GB", OperationalStatus.ACTIVE);  // 162 <= 180 ✓
+
+            // Air France fleet
+            Aircraft fGzcp = af != null ? ensureAircraft(aircraftRepo, "F-GZCP", modelA330, af, "Trent 700",
+                    30, 60, 200, "FR", OperationalStatus.ACTIVE) : null; // 30+60+200=290 <= 300 ✓
+
+            // Air Europa fleet
+            Aircraft ecMel = ux != null ? ensureAircraft(aircraftRepo, "EC-MEL", modelA320, ux, "CFM56-5B",
+                     0, 24, 150, "ES", OperationalStatus.ACTIVE) : null; // 174 <= 180 ✓
+
+            // Ryanair fleet
+            Aircraft eiDlk = fr != null ? ensureAircraft(aircraftRepo, "EI-DLK", modelA320, fr, "CFM56-5B",
+                     0,  0, 180, "IE", OperationalStatus.ACTIVE) : null; // 180 <= 180 ✓
+
+            // ====================================================
+            // AIRPORTS (fetch for Flight routes)
+            // ====================================================
+            Airport opo = fetchAirport(airportRepo, "OPO");
+            Airport lis = fetchAirport(airportRepo, "LIS");
+            Airport fra = fetchAirport(airportRepo, "FRA");
+            Airport lhr = fetchAirport(airportRepo, "LHR");
+            Airport mad = fetchAirport(airportRepo, "MAD");
 
             if (opo == null || lis == null) {
-                LOGGER.warn("-> Missing airports for ReportingDataBootstrapper.");
-                return false;
+                LOGGER.warn("-> Missing OPO/LIS airports for Flights. Skipping Flight creation.");
+                return true; // aircraft already created above
             }
 
-            AircraftModel model = modelRepo.findAll().iterator().hasNext() ? modelRepo.findAll().iterator().next() : null;
-            AirTransportCompany company = companyRepo.findAll().iterator().hasNext() ? companyRepo.findAll().iterator().next() : null;
+            // ====================================================
+            // FLIGHTS
+            // ====================================================
 
-            if (model == null || company == null) {
-                LOGGER.warn("-> Missing Aircraft Model or Company for ReportingDataBootstrapper.");
-                return false;
+            // TAP: OPO -> LIS (3 flights — original)
+            if (csTqm != null) {
+                FlightRoute routeTp12 = buildRoute("TP12", opo, lis);
+                ensureFlight(flightRepo, csTqm, routeTp12, LocalDateTime.of(2026, 5, 10, 10, 0));
+                ensureFlight(flightRepo, csTqm, routeTp12, LocalDateTime.of(2026, 5, 15, 14, 0));
+                ensureFlight(flightRepo, csTqm, routeTp12, LocalDateTime.of(2026, 5, 20, 8, 30));
             }
 
-            AircraftRegistration reg = new AircraftRegistration("CS-TQM");
-            Aircraft aircraft;
-            if (!aircraftRepo.containsOfIdentity(reg)) {
-                aircraft = new Aircraft(reg, model, company, "CFM56-5B", 10, 20, 100, new CountryCode("PT"), OperationalStatus.ACTIVE);
-                aircraftRepo.save(aircraft);
-            } else {
-                aircraft = aircraftRepo.ofIdentity(reg).get();
+            // TAP: OPO -> LIS with A330
+            if (csToa != null) {
+                FlightRoute routeTp13 = buildRoute("TP13", opo, lis);
+                ensureFlight(flightRepo, csToa, routeTp13, LocalDateTime.of(2026, 6, 5, 9, 0));
+                ensureFlight(flightRepo, csToa, routeTp13, LocalDateTime.of(2026, 6, 10, 16, 0));
             }
-            // Create detached Airports to avoid Hibernate transient entity serialization errors in the BLOB column
-            Airport detachedOpo = new Airport(new IataCode("OPO"), opo.icaoCode(), opo.location(), opo.coordinates(), opo.elevation(), opo.areaCode());
-            Airport detachedLis = new Airport(new IataCode("LIS"), lis.icaoCode(), lis.location(), lis.coordinates(), lis.elevation(), lis.areaCode());
-            FlightRoute route = new FlightRoute(new RouteDesignator("TP12"), detachedOpo, detachedLis);            // Adding 3 test flights for May 2026
-            Flight flight1 = new Flight(aircraft, route, LocalDateTime.of(2026, 5, 10, 10, 0));
-            Flight flight2 = new Flight(aircraft, route, LocalDateTime.of(2026, 5, 15, 14, 0));
-            Flight flight3 = new Flight(aircraft, route, LocalDateTime.of(2026, 5, 20, 8, 30));
 
-            flightRepo.save(flight1);
-            flightRepo.save(flight2);
-            flightRepo.save(flight3);
+            // Lufthansa: FRA -> LIS
+            if (dAiby != null && fra != null) {
+                Airport fraDetached = new Airport(fra.identity(), fra.icaoCode(), fra.location(),
+                        fra.coordinates(), fra.elevation(), fra.areaCode());
+                Airport lisDetached = new Airport(lis.identity(), lis.icaoCode(), lis.location(),
+                        lis.coordinates(), lis.elevation(), lis.areaCode());
+                FlightRoute routeLh01 = buildRoute("LH01", fraDetached, lisDetached);
+                ensureFlight(flightRepo, dAiby, routeLh01, LocalDateTime.of(2026, 6, 15, 6, 0));
+                ensureFlight(flightRepo, dAiby, routeLh01, LocalDateTime.of(2026, 6, 22, 6, 0));
+            }
 
-            LOGGER.info("-> Bootstrap of 3 Flights for EUR01 in May 2026 completed successfully.");
+            // British Airways: LHR -> LIS
+            if (gEuua != null && lhr != null) {
+                Airport lhrDetached = new Airport(lhr.identity(), lhr.icaoCode(), lhr.location(),
+                        lhr.coordinates(), lhr.elevation(), lhr.areaCode());
+                Airport lisDetached = new Airport(lis.identity(), lis.icaoCode(), lis.location(),
+                        lis.coordinates(), lis.elevation(), lis.areaCode());
+                FlightRoute routeBa01 = buildRoute("BA01", lhrDetached, lisDetached);
+                ensureFlight(flightRepo, gEuua, routeBa01, LocalDateTime.of(2026, 6, 20, 7, 0));
+            }
+
+            // TAP: OPO -> MAD
+            if (csTpa != null && mad != null) {
+                Airport opoD = new Airport(opo.identity(), opo.icaoCode(), opo.location(), opo.coordinates(), opo.elevation(), opo.areaCode());
+                Airport madD = new Airport(mad.identity(), mad.icaoCode(), mad.location(), mad.coordinates(), mad.elevation(), mad.areaCode());
+                FlightRoute routeTp21 = buildRoute("TP21", opoD, madD);
+                ensureFlight(flightRepo, csTpa, routeTp21, LocalDateTime.of(2026, 7, 1, 10, 30));
+                ensureFlight(flightRepo, csTpa, routeTp21, LocalDateTime.of(2026, 7, 8, 10, 30));
+            }
+
+            LOGGER.info("-> ReportingDataBootstrapper completed successfully.");
             return true;
         } catch (Exception e) {
-            LOGGER.warn("-> Error bootstrapping reporting data: {}", e.getMessage());
+            LOGGER.warn("-> Error in ReportingDataBootstrapper: {}", e.getMessage());
             return false;
+        }
+    }
+
+    // ---- Helpers ----
+
+    private AircraftModel findModel(AircraftModelRepository repo, String name) {
+        for (AircraftModel m : repo.findAll()) {
+            if (m.modelName().equals(name)) return m;
+        }
+        return null;
+    }
+
+    private AirTransportCompany findCompany(AirTransportCompanyRepository repo, String iata) {
+        for (AirTransportCompany c : repo.findAll()) {
+            if (c.identity().toString().equals(iata)) return c;
+        }
+        return null;
+    }
+
+    private Airport fetchAirport(AirportRepository repo, String iata) {
+        return repo.ofIdentity(new IataCode(iata)).orElse(null);
+    }
+
+    private FlightRoute buildRoute(String designator, Airport from, Airport to) {
+        return new FlightRoute(new RouteDesignator(designator), from, to);
+    }
+
+    private Aircraft ensureAircraft(AircraftRepository repo,
+                                     String regStr,
+                                     AircraftModel model, AirTransportCompany company,
+                                     String engine,
+                                     int first, int business, int economy,
+                                     String countryCode, OperationalStatus status) {
+        if (model == null || company == null) {
+            LOGGER.warn("-> Skipping aircraft '{}': model or company is null.", regStr);
+            return null;
+        }
+        final AircraftRegistration reg = new AircraftRegistration(regStr);
+        if (!repo.containsOfIdentity(reg)) {
+            try {
+                final Aircraft ac = new Aircraft(reg, model, company, engine,
+                        first, business, economy, new CountryCode(countryCode), status);
+                repo.save(ac);
+                LOGGER.info("-> Aircraft '{}' registered ({}).", regStr, status);
+                return ac;
+            } catch (Exception e) {
+                LOGGER.warn("-> Aircraft '{}' error: {}", regStr, e.getMessage());
+                return null;
+            }
+        } else {
+            LOGGER.info("-> Aircraft '{}' already exists, fetching.", regStr);
+            return repo.ofIdentity(reg).orElse(null);
+        }
+    }
+
+    private void ensureFlight(FlightRepository repo, Aircraft aircraft,
+                               FlightRoute route, LocalDateTime departure) {
+        try {
+            Flight flight = new Flight(aircraft, route, departure);
+            repo.save(flight);
+            LOGGER.info("-> Flight {} {} registered.", route, departure);
+        } catch (Exception e) {
+            LOGGER.warn("-> Flight skipped: {}", e.getMessage());
         }
     }
 }
