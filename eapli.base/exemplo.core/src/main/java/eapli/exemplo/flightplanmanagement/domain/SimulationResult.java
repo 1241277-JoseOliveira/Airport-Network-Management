@@ -32,7 +32,8 @@ public class SimulationResult {
             return new SimulationResult(false, -1, "");
         }
 
-        Pattern pattern = Pattern.compile("\\[Simulador\\] Simulação concluída\\. Violações detectadas: (\\d+)");
+        // Matches both "[Simulador] Simulação concluída. Violações detectadas: X" and " Violações     : X"
+        Pattern pattern = Pattern.compile("Violações(?:\\s+detectadas)?\\s*:\\s*(\\d+)");
         Matcher matcher = pattern.matcher(reportContent);
 
         if (matcher.find()) {

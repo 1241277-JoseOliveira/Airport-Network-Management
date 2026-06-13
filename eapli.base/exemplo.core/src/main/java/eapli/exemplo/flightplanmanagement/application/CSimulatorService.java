@@ -25,7 +25,18 @@ public class CSimulatorService {
             Files.writeString(csvFilePath, csvContent);
 
             // 2. Locate binary
-            String simulatorPath = System.getProperty("simulator.path", "scomp/simulador");
+            String defaultPath = "scomp/simulador_sprint3";
+            Path possiblePath1 = Paths.get(workingDir, defaultPath);
+            Path possiblePath2 = Paths.get(workingDir, "..", defaultPath).normalize();
+            
+            String resolvedPath = defaultPath;
+            if (Files.exists(possiblePath1)) {
+                resolvedPath = possiblePath1.toAbsolutePath().toString();
+            } else if (Files.exists(possiblePath2)) {
+                resolvedPath = possiblePath2.toAbsolutePath().toString();
+            }
+            
+            String simulatorPath = System.getProperty("simulator.path", resolvedPath);
 
             // 3. Launch process
             ProcessBuilder pb = new ProcessBuilder(simulatorPath, csvFilePath.toString());
