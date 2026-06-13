@@ -61,6 +61,9 @@ public class FlightPlan implements AggregateRoot<Long> {
     @AttributeOverride(name = "registration", column = @Column(name = "aircraft_registration", nullable = true))
     private AircraftRegistration aircraftRegistration;
 
+    @Column(name = "validation_date")
+    private java.time.LocalDateTime validationDate;
+
     @Embedded
     @AttributeOverride(name = "value", column = @Column(name = "pilot_username", nullable = true))
     private Username pilotUsername;
@@ -173,6 +176,10 @@ public class FlightPlan implements AggregateRoot<Long> {
         return status;
     }
 
+    public java.time.LocalDateTime validationDate() {
+        return validationDate;
+    }
+
     public List<FlightLeg> legs() {
         return Collections.unmodifiableList(legs);
     }
@@ -219,6 +226,7 @@ public class FlightPlan implements AggregateRoot<Long> {
                 "Only DRAFT flight plans can be validated. Current status: " + this.status);
         }
         this.status = FlightPlanStatus.VALIDATED;
+        this.validationDate = java.time.LocalDateTime.now();
     }
 
     @Override

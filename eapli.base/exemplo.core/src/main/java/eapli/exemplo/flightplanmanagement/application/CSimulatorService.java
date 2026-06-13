@@ -26,13 +26,7 @@ public class CSimulatorService {
             String csvContent = exporter.export(flightPlan);
             Files.writeString(csvFilePath, csvContent);
 
-            // Fetch Date and AreaCode
-            String yearMonthStr = "UNKNOWN";
-            if (!flightPlan.legs().isEmpty()) {
-                java.time.LocalDateTime dt = flightPlan.legs().get(0).departure().dateTime();
-                yearMonthStr = String.format("%04d-%02d", dt.getYear(), dt.getMonthValue());
-            }
-
+            // Fetch AreaCode
             String areaCodeStr = "UNKNOWN";
             if (!flightPlan.legs().isEmpty()) {
                 String iata = flightPlan.legs().get(0).departure().airport().toString();
@@ -58,7 +52,7 @@ public class CSimulatorService {
             String simulatorPath = System.getProperty("simulator.path", resolvedPath);
 
             // 3. Launch process
-            ProcessBuilder pb = new ProcessBuilder(simulatorPath, "--report-date", yearMonthStr, "--report-area", areaCodeStr, csvFilePath.toString());
+            ProcessBuilder pb = new ProcessBuilder(simulatorPath, "--report-area", areaCodeStr, csvFilePath.toString());
             pb.redirectErrorStream(true);
             pb.directory(new File(workingDir));
             Process process = pb.start();
@@ -75,7 +69,11 @@ public class CSimulatorService {
             String digits = designator.replaceAll("[^0-9]", "");
             int flightId = digits.isEmpty() ? 0 : Integer.parseInt(digits);
 
-            String reportFileName = "simulation_report_" + yearMonthStr + "_" + areaCodeStr + "_" + flightId + ".txt";
+            // Fetch system year-month for fallback read
+            java.time.LocalDate now = java.time.LocalDate.now();
+            String sysYearMonth = String.format("%04d-%02d", now.getYear(), now.getMonthValue());
+
+            String reportFileName = "simulation_report_" + sysYearMonth + "_" + areaCodeStr + "_" + flightId + ".txt";
             Path reportPath = Paths.get(workingDir, reportFileName);
             
             String reportContent;

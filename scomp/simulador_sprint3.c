@@ -1039,7 +1039,12 @@ static void signal_sim_done(void)
 int main(int argc, char *argv[]) {
     GlobalConfig config = {60.0, 500.0, 3, MAX_HISTORY_FIXED};
     const char *csv_file = NULL;
-    char report_date[32] = "UNKNOWN";
+
+    time_t t = time(NULL);
+    struct tm tm_info = *localtime(&t);
+    char report_date[32];
+    snprintf(report_date, sizeof(report_date), "%04d-%02d", tm_info.tm_year + 1900, tm_info.tm_mon + 1);
+    
     char report_area[32] = "UNKNOWN";
 
     for (int i = 1; i < argc; i++) {
@@ -1047,7 +1052,6 @@ int main(int argc, char *argv[]) {
         else if (strcmp(argv[i], "--safety-dist")   == 0 && i + 1 < argc) config.safety_dist    = atof(argv[++i]);
         else if (strcmp(argv[i], "--max-violations")== 0 && i + 1 < argc) config.max_violations = atoi(argv[++i]);
         else if (strcmp(argv[i], "--max-history")   == 0 && i + 1 < argc) config.max_history    = atoi(argv[++i]);
-        else if (strcmp(argv[i], "--report-date")   == 0 && i + 1 < argc) strncpy(report_date, argv[++i], 31);
         else if (strcmp(argv[i], "--report-area")   == 0 && i + 1 < argc) strncpy(report_area, argv[++i], 31);
         else if (csv_file == NULL) csv_file = argv[i];
     }

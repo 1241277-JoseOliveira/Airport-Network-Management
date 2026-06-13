@@ -66,12 +66,13 @@ public class JpaReportingRepository extends JpaAutoTxRepository<MonthlyStatsDTO,
         TypedQuery<FlightPlan> fpQuery = entityManager().createQuery("SELECT fp FROM FlightPlan fp", FlightPlan.class);
         long totalFlightPlans = 0;
         for (FlightPlan fp : fpQuery.getResultList()) {
-            if (!fp.legs().isEmpty()) {
-                FlightLeg firstLeg = fp.legs().get(0);
-                if (firstLeg.departure().dateTime().getYear() == year && firstLeg.departure().dateTime().getMonthValue() == monthValue) {
-                    String airportIata = firstLeg.departure().airport().toString();
-                    if (acaStr.equals(airportToAca.get(airportIata))) {
-                        totalFlightPlans++;
+            if (fp.status() == eapli.exemplo.flightplanmanagement.domain.FlightPlanStatus.VALIDATED && fp.validationDate() != null) {
+                if (fp.validationDate().getYear() == year && fp.validationDate().getMonthValue() == monthValue) {
+                    if (!fp.legs().isEmpty()) {
+                        String airportIata = fp.legs().get(0).departure().airport().toString();
+                        if (acaStr.equals(airportToAca.get(airportIata))) {
+                            totalFlightPlans++;
+                        }
                     }
                 }
             }
