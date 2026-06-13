@@ -74,13 +74,11 @@ public class LoginUI {
                     System.out.println("[ERROR] Server returned OK but no token was provided.");
                     return false;
                 }
-
                 final String token = response.data().get("token").asText();
-                final String role  = response.data().has("role") ? response.data().get("role").asText() : "";
+                final String role = response.data().has("role") ? response.data().get("role").asText() : "";
 
                 if (!"WEATHER_PERSON".equals(role)) {
                     System.out.println("[ACCESS DENIED] This console is exclusive for Weather Persons. Your role: " + role);
-                    // Invalidate the token immediately
                     session.setToken(token);
                     session.logout();
                     return false;
@@ -91,7 +89,7 @@ public class LoginUI {
                 return true;
             }
             case "UNAUTHORIZED" -> {
-                System.out.println("[ACCESS DENIED] Your account does not have permission to use this application.");
+                System.out.println("[ACCESS DENIED] Invalid credentials or insufficient permissions.");
                 return false;
             }
             default -> {
