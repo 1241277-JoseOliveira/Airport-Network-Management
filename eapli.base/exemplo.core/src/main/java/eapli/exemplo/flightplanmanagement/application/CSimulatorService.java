@@ -10,6 +10,8 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.concurrent.TimeUnit;
 
+import java.util.List;
+
 public class CSimulatorService {
 
     public SimulationResult simulate(FlightPlan flightPlan) throws IOException, InterruptedException {
@@ -87,6 +89,62 @@ public class CSimulatorService {
                 } else {
                     reportContent = new String(process.getInputStream().readAllBytes());
                 }
+            }
+
+            // 6. Return result
+            return SimulationResult.from(reportContent);
+
+        } finally {
+            // 7. Cleanup
+            Files.deleteIfExists(csvFilePath);
+        }
+    }
+
+    public SimulationResult simulateBatch(List<FlightPlan> flightPlans) throws IOException, InterruptedException {
+        String csvFileName = "batch_simulation_" + System.currentTimeMillis() + ".csv";
+        String workingDir = System.getProperty("user.dir");
+        Path csvFilePath = Paths.get(workingDir, csvFileName);
+
+        try {
+            // 1. Generate CSV
+            FlightPlanCsvExporter exporter = new FlightPlanCsvExporter();
+            String csvContent = exporter.exportBatch(flightPlans);
+            Files.writeString(csvFilePath, csvContent);
+
+            // 2. Locate binary
+            String defaultPath = "scomp/simulador_sprint3";
+            Path possiblePath1 = Paths.get(workingDir, defaultPath);
+            Path possiblePath2 = Paths.get(workingDir, "..", defaultPath).normalize();
+            
+            String resolvedPath = defaultPath;
+            if (Files.exists(possiblePath1)) {
+                resolvedPath = possiblePath1.toAbsolutePath().toString();
+            } else if (Files.exists(possiblePath2)) {
+                resolvedPath = possiblePath2.toAbsolutePath().toString();
+            }
+            
+            String simulatorPath = System.getProperty("simulator.path", resolvedPath);
+
+            // 3. Launch process
+            ProcessBuilder pb = new ProcessBuilder(simulatorPath, csvFilePath.toString());
+            pb.redirectErrorStream(true);
+            pb.directory(new File(workingDir));
+            Process process = pb.start();
+
+            // 4. Wait (give more time for batch - 120s)
+            boolean finished = process.waitFor(120, TimeUnit.SECONDS);
+            if (!finished) {
+                process.destroyForcibly();
+                throw new IOException("Simulator process timed out after 120 seconds.");
+            }
+
+            // 5. Read report
+            Path reportPath = Paths.get(workingDir, "simulation_report.txt");
+            String reportContent;
+            if (Files.exists(reportPath)) {
+                reportContent = Files.readString(reportPath);
+            } else {
+                reportContent = new String(process.getInputStream().readAllBytes());
             }
 
             // 6. Return result

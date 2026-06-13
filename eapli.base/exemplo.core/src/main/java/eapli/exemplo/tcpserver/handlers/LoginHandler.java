@@ -27,9 +27,10 @@ public class LoginHandler {
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
     /** Roles that are permitted to connect through the TCP remote channel. */
-    private static final Set<Role> ALLOWED_ROLES = Set.of(
-            AlSafeRoles.AIR_TRANSPORT_COMPANY_COLLABORATOR,
-            AlSafeRoles.PILOT
+    private static final Set<String> ALLOWED_ROLES = Set.of(
+            AlSafeRoles.AIR_TRANSPORT_COMPANY_COLLABORATOR.toString(),
+            AlSafeRoles.PILOT.toString(),
+            AlSafeRoles.WEATHER_PERSON.toString()
     );
 
     /**
@@ -55,50 +56,42 @@ public class LoginHandler {
             return TcpResponse.error("Invalid credentials");
         }
 
-        // Try each allowed role; the EAPLI Authenticator accepts varargs so we pass
-        // all allowed roles in one call — it succeeds if the user has any of them.
+        // Authenticate the user using username and password
         final Optional<UserSession> maybeSession =
-                AuthzRegistry.authenticationService().authenticate(
-                        username, password,
-                        ALLOWED_ROLES.toArray(new Role[0]));
+                AuthzRegistry.authenticationService().authenticate(username, password);
 
         if (maybeSession.isPresent()) {
             final UserSession session = maybeSession.get();
 
-            // Derive a readable role string from the first matching active role
-            final String roleStr = session.authenticatedUser().roleTypes().stream()
-                    .filter(ALLOWED_ROLES::contains)
+            // Check if the authenticated user has any of the allowed roles (compared by role name)
+            final Optional<String> matchedRole = session.authenticatedUser().roleTypes().stream()
                     .map(Role::toString)
-                    .findFirst()
-                    .orElse("UNKNOWN");
+                    .filter(ALLOWED_ROLES::contains)
+                    .findFirst();
 
-            final String token = SessionManager.getInstance().createSession(username, roleStr);
+            if (matchedRole.isPresent()) {
+                final String roleStr = matchedRole.get();
+                final String token = SessionManager.getInstance().createSession(username, roleStr);
 
-            eapli.exemplo.tcpserver.logging.UdpLogger.log("LOGIN_SUCCESS", username, request.clientIp(), request.clientPort(), eapli.exemplo.tcpserver.logging.UdpLogger.mapRoleToService(roleStr));
+                eapli.exemplo.tcpserver.logging.UdpLogger.log("LOGIN_SUCCESS", username, request.clientIp(), request.clientPort(), eapli.exemplo.tcpserver.logging.UdpLogger.mapRoleToService(roleStr));
 
-            return TcpResponse.ok(
-                    "Login successful. Welcome, " + username + "!",
-                    MAPPER.createObjectNode()
-                          .put("token", token)
-                          .put("role", roleStr)
-            );
+                return TcpResponse.ok(
+                        "Login successful. Welcome, " + username + "!",
+                        MAPPER.createObjectNode()
+                              .put("token", token)
+                              .put("role", roleStr)
+                );
+            } else {
+                // User has valid credentials but lacks the permissions (role) for remote access
+                eapli.exemplo.tcpserver.logging.UdpLogger.log("LOGIN_FAIL", username, request.clientIp(), request.clientPort(), "UNKNOWN");
+                System.out.println("[LoginHandler] User " + username + " lacks allowed TCP roles. Roles held: " + session.authenticatedUser().roleTypes());
+                return TcpResponse.unauthorized();
+            }
         }
 
-        // Authentication failed — check whether the credentials match a *disallowed*
-        // role so we can return UNAUTHORIZED instead of a generic error.
-        final boolean hasDisallowedRole =
-                Arrays.stream(AlSafeRoles.nonUserValues())
-                        .filter(r -> !ALLOWED_ROLES.contains(r))
-                        .anyMatch(r -> AuthzRegistry.authenticationService()
-                                .authenticate(username, password, r)
-                                .isPresent());
-
-        if (hasDisallowedRole) {
-            eapli.exemplo.tcpserver.logging.UdpLogger.log("LOGIN_FAIL", username, request.clientIp(), request.clientPort(), "UNKNOWN");
-            return TcpResponse.unauthorized();
-        }
-
+        // Authentication failed due to invalid credentials
         eapli.exemplo.tcpserver.logging.UdpLogger.log("LOGIN_FAIL", username, request.clientIp(), request.clientPort(), "UNKNOWN");
+        System.out.println("[LoginHandler] Authentication failed for user: " + username);
         return TcpResponse.error("Invalid credentials");
     }
 }

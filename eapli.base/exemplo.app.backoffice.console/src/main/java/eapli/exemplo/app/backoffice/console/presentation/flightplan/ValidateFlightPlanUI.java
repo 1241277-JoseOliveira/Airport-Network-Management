@@ -8,6 +8,7 @@ import eapli.framework.presentation.console.AbstractUI;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 public class ValidateFlightPlanUI extends AbstractUI {
 
@@ -15,49 +16,87 @@ public class ValidateFlightPlanUI extends AbstractUI {
 
     @Override
     protected boolean doShow() {
-        System.out.println("== Validate Flight Plan ==\n");
+        System.out.println("== Validate Flight Plan (Batch) ==\n");
 
         try {
-            Iterable<FlightPlan> iterable = controller.listDraftFlightPlans();
-            List<FlightPlan> draftPlans = new ArrayList<>();
-            iterable.forEach(draftPlans::add);
+            Map<String, List<FlightPlan>> blocks = controller.groupDraftFlightPlansByConcurrency();
 
-            if (draftPlans.isEmpty()) {
+            if (blocks.isEmpty()) {
                 System.out.println("No DRAFT flight plans found.");
                 return false;
             }
 
-            System.out.println("Your DRAFT flight plans:");
-            for (int i = 0; i < draftPlans.size(); i++) {
-                FlightPlan fp = draftPlans.get(i);
-                String from = fp.legs().isEmpty() ? "?" : fp.legs().get(0).departure().airport().toString();
-                String to = fp.legs().isEmpty() ? "?" : fp.legs().get(fp.legs().size() - 1).arrival().airport().toString();
-                String date = fp.legs().isEmpty() ? "?" : fp.legs().get(0).departure().dateTime().toLocalDate().toString();
-                System.out.printf("%d. %s — %s → %s — %s\n", (i + 1), fp.flightDesignator().value(), from, to, date);
+            System.out.println("=== SELECIONAR BLOCO DE TRÁFEGO (VOOS CONCORRENTES) ===");
+            List<String> blockNames = new ArrayList<>(blocks.keySet());
+            for (int i = 0; i < blockNames.size(); i++) {
+                String name = blockNames.get(i);
+                int count = blocks.get(name).size();
+                System.out.printf("%d. Bloco: %s (Contém %d voos sobrepostos)\n", (i + 1), name, count);
             }
-
-            int choice = Console.readInteger("\nSelect flight plan (0 to cancel): ");
-            if (choice == 0) {
-                return false;
-            }
-
-            if (choice < 1 || choice > draftPlans.size()) {
+            
+            int blockChoice = Console.readInteger("\nSelecione um bloco (0 para cancelar): ");
+            if (blockChoice == 0) return false;
+            if (blockChoice < 1 || blockChoice > blockNames.size()) {
                 System.out.println("Invalid selection.");
                 return false;
             }
 
-            FlightPlan selectedPlan = draftPlans.get(choice - 1);
+            String selectedBlockName = blockNames.get(blockChoice - 1);
+            List<FlightPlan> blockFlights = blocks.get(selectedBlockName);
+            
+            // Loop for multiple selection
+            List<FlightPlan> selectedForSimulation = new ArrayList<>();
+            while (true) {
+                System.out.println("\n=== VOOS CONCORRENTES NO BLOCO SELECIONADO ===");
+                System.out.println("Estado da sua seleção para simulação:");
+                for (int i = 0; i < blockFlights.size(); i++) {
+                    FlightPlan fp = blockFlights.get(i);
+                    String from = fp.legs().isEmpty() ? "?" : fp.legs().get(0).departure().airport().toString();
+                    String to = fp.legs().isEmpty() ? "?" : fp.legs().get(fp.legs().size() - 1).arrival().airport().toString();
+                    String time = fp.legs().isEmpty() ? "?" : fp.legs().get(0).departure().dateTime().toLocalTime().toString();
+                    boolean isSelected = selectedForSimulation.contains(fp);
+                    System.out.printf("[%s] %d. %s — %s → %s — Partida: %s\n", isSelected ? "X" : " ", (i + 1), fp.flightDesignator().value(), from, to, time);
+                }
+                
+                String input = Console.readLine("\nIntroduza o número do voo para o selecionar/deselecionar.\n(Introduza 'C' para Confirmar Simulação ou '0' para Cancelar): ");
+                if (input.equalsIgnoreCase("C")) {
+                    break;
+                } else if (input.equals("0")) {
+                    return false;
+                } else {
+                    try {
+                        int num = Integer.parseInt(input);
+                        if (num >= 1 && num <= blockFlights.size()) {
+                            FlightPlan chosen = blockFlights.get(num - 1);
+                            if (selectedForSimulation.contains(chosen)) {
+                                selectedForSimulation.remove(chosen);
+                            } else {
+                                selectedForSimulation.add(chosen);
+                            }
+                        } else {
+                            System.out.println("Invalid selection.");
+                        }
+                    } catch (NumberFormatException e) {
+                        System.out.println("Invalid input.");
+                    }
+                }
+            }
+            
+            if (selectedForSimulation.isEmpty()) {
+                System.out.println("Nenhum voo selecionado para simulação. Cancelando...");
+                return false;
+            }
 
-            System.out.println("\nRunning simulation... please wait.\n");
+            System.out.println("\nRunning batch simulation for " + selectedForSimulation.size() + " flights... please wait.\n");
 
-            SimulationResult result = controller.validateFlightPlan(selectedPlan);
+            SimulationResult result = controller.validateFlightPlansBatch(selectedForSimulation);
 
             System.out.println(result.toString());
             
             if (result.passed()) {
-                System.out.println("Flight plan " + selectedPlan.flightDesignator().value() + " is now VALIDATED.");
+                System.out.println("All selected flight plans in this batch are now VALIDATED.");
             } else {
-                System.out.println("Flight plan remains in DRAFT status.");
+                System.out.println("CRITICAL FAILURE: Batch simulation failed. All flights remain in DRAFT status.");
                 System.out.println("Review the simulation report for details.");
             }
 
@@ -71,6 +110,6 @@ public class ValidateFlightPlanUI extends AbstractUI {
 
     @Override
     public String headline() {
-        return "Validate Flight Plan";
+        return "Validate Flight Plans (Batch / Concurrency)";
     }
 }
