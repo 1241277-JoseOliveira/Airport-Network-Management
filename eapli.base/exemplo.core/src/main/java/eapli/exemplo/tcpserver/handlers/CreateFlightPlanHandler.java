@@ -14,6 +14,22 @@ public class CreateFlightPlanHandler {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
     private static final String REQUIRED_ROLE = "PILOT";
+    private CreateFlightPlanController controller;
+
+    public CreateFlightPlanHandler() {
+        this.controller = null;
+    }
+
+    public CreateFlightPlanHandler(CreateFlightPlanController controller) {
+        this.controller = controller;
+    }
+
+    private CreateFlightPlanController getController() {
+        if (this.controller == null) {
+            return new CreateFlightPlanController();
+        }
+        return this.controller;
+    }
 
     public TcpResponse handle(final TcpRequest request) {
         final var maybeSession = SessionManager.getInstance().validate(request.token());
@@ -27,8 +43,6 @@ public class CreateFlightPlanHandler {
         }
 
         try {
-            CreateFlightPlanController controller = new CreateFlightPlanController();
-
             // Passo A
             String flightDesignator = data.get("flightDesignator").asText();
             String flightType = data.get("flightType").asText();
@@ -41,7 +55,7 @@ public class CreateFlightPlanHandler {
             String globalArrivalDate = data.get("globalArrivalDate").asText();
             String globalArrivalTime = data.get("globalArrivalTime").asText();
 
-            controller.startFlightPlan(flightDesignator, flightType, routeDesignator,
+            getController().startFlightPlan(flightDesignator, flightType, routeDesignator,
                     globalDepartureAirport, globalDepartureDate, globalDepartureTime,
                     globalArrivalAirport, globalArrivalDate, globalArrivalTime, aircraftRegistration);
 
@@ -55,11 +69,11 @@ public class CreateFlightPlanHandler {
                     String arrivalTime = legNode.get("arrivalTime").asText();
                     double fuelAmount = legNode.get("fuelAmount").asDouble();
 
-                    controller.startLeg(legNumber, fromAirport, toAirport, departureTime, arrivalTime, fuelAmount);
+                    getController().startLeg(legNumber, fromAirport, toAirport, departureTime, arrivalTime, fuelAmount);
 
                     if (legNode.has("profile")) {
                         JsonNode profileNode = legNode.get("profile");
-                        controller.addFlightProfile(
+                        getController().addFlightProfile(
                                 profileNode.get("climbSpeed").asDouble(),
                                 profileNode.get("climbAltitude").asDouble(),
                                 profileNode.get("cruiseSpeed").asDouble(),
@@ -70,7 +84,7 @@ public class CreateFlightPlanHandler {
 
                     if (legNode.has("segments") && legNode.get("segments").isArray()) {
                         for (JsonNode segNode : legNode.get("segments")) {
-                            controller.addSegment(
+                            getController().addSegment(
                                     segNode.get("startLat").asDouble(),
                                     segNode.get("startLon").asDouble(),
                                     segNode.get("endLat").asDouble(),
@@ -83,11 +97,11 @@ public class CreateFlightPlanHandler {
                         }
                     }
 
-                    controller.endLeg();
+                    getController().endLeg();
                 }
             }
 
-            var fp = controller.build();
+            var fp = getController().build();
 
             System.out.println("[CreateFlightPlanHandler] Created flight plan: " + fp.flightDesignator().value());
             return TcpResponse.ok("Flight plan " + fp.flightDesignator().value() + " created successfully via remote client.", null);

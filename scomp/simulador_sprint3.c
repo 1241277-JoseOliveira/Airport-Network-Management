@@ -764,8 +764,14 @@ static void check_violations(FlightStatus *statuses, pid_t *pids, int n,
 
 static void generate_report(FlightStatus *final_status, int n,
                              int violation_count, ViolationEvent *events,
-                             int event_count, double timestep) {
-    const char *fname = "simulation_report.txt";
+                             int event_count, double timestep,
+                             const char *report_date, const char *report_area) {
+    char fname[256];
+    if (strcmp(report_date, "UNKNOWN") != 0 && strcmp(report_area, "UNKNOWN") != 0 && n > 0) {
+        sprintf(fname, "simulation_report_%s_%s_%d.txt", report_date, report_area, final_status[0].flight_id);
+    } else {
+        sprintf(fname, "simulation_report.txt");
+    }
     FILE *f = fopen(fname, "w");
     if (!f) { perror("Erro ao criar relatório"); return; }
 
@@ -1033,12 +1039,16 @@ static void signal_sim_done(void)
 int main(int argc, char *argv[]) {
     GlobalConfig config = {60.0, 500.0, 3, MAX_HISTORY_FIXED};
     const char *csv_file = NULL;
+    char report_date[32] = "UNKNOWN";
+    char report_area[32] = "UNKNOWN";
 
     for (int i = 1; i < argc; i++) {
         if      (strcmp(argv[i], "--timestep")      == 0 && i + 1 < argc) config.timestep       = atof(argv[++i]);
         else if (strcmp(argv[i], "--safety-dist")   == 0 && i + 1 < argc) config.safety_dist    = atof(argv[++i]);
         else if (strcmp(argv[i], "--max-violations")== 0 && i + 1 < argc) config.max_violations = atoi(argv[++i]);
         else if (strcmp(argv[i], "--max-history")   == 0 && i + 1 < argc) config.max_history    = atoi(argv[++i]);
+        else if (strcmp(argv[i], "--report-date")   == 0 && i + 1 < argc) strncpy(report_date, argv[++i], 31);
+        else if (strcmp(argv[i], "--report-area")   == 0 && i + 1 < argc) strncpy(report_area, argv[++i], 31);
         else if (csv_file == NULL) csv_file = argv[i];
     }
 
@@ -1322,7 +1332,7 @@ int main(int argc, char *argv[]) {
            final_event_count * sizeof(ViolationEvent));
 
     generate_report(final_status, num_flights, final_violation_count,
-                    events_copy, final_event_count, config.timestep);
+                    events_copy, final_event_count, config.timestep, report_date, report_area);
 
     /* ── US105/110 — Destruir semáforos e libertar shm ── */
     for (int i = 0; i < num_flights; i++) {

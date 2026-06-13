@@ -48,7 +48,29 @@ class CreateFlightPlanHandlerTest {
     @Test
     void ensureSuccessWithValidData() {
         String token = seedSession("pilot", "PILOT");
-        TcpRequest request = TcpRequest.fromJson("{\"action\":\"CREATE_FLIGHT_PLAN\",\"token\":\"" + token + "\",\"data\":{\"details\":\"test details\"}}");
+        
+        eapli.exemplo.flightplanmanagement.application.CreateFlightPlanController mockController = 
+            org.mockito.Mockito.mock(eapli.exemplo.flightplanmanagement.application.CreateFlightPlanController.class);
+            
+        eapli.exemplo.flightplanmanagement.domain.FlightPlan mockFp = org.mockito.Mockito.mock(eapli.exemplo.flightplanmanagement.domain.FlightPlan.class);
+        org.mockito.Mockito.when(mockFp.flightDesignator()).thenReturn(new eapli.exemplo.flightplanmanagement.domain.FlightDesignator("TP123"));
+        org.mockito.Mockito.when(mockController.build()).thenReturn(mockFp);
+        
+        handler = new CreateFlightPlanHandler(mockController);
+
+        String validJson = "{\"action\":\"CREATE_FLIGHT_PLAN\",\"token\":\"" + token + "\",\"data\":{"
+                + "\"flightDesignator\":\"TP123\","
+                + "\"flightType\":\"SCHEDULED\","
+                + "\"routeDesignator\":\"RT123\","
+                + "\"globalDepartureAirport\":\"LIS\","
+                + "\"globalDepartureDate\":\"13/06/2026\","
+                + "\"globalDepartureTime\":\"10:00\","
+                + "\"globalArrivalAirport\":\"OPO\","
+                + "\"globalArrivalDate\":\"13/06/2026\","
+                + "\"globalArrivalTime\":\"11:00\""
+                + "}}";
+                
+        TcpRequest request = TcpRequest.fromJson(validJson);
         TcpResponse response = handler.handle(request);
         assertEquals("OK", response.status());
     }
