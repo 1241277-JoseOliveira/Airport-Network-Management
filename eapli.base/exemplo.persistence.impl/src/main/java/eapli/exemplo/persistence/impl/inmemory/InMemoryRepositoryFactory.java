@@ -179,4 +179,9 @@ public class InMemoryRepositoryFactory implements RepositoryFactory {
     public eapli.exemplo.reporting.repositories.ReportingRepository reporting() {
         return new InMemoryReportingRepository();
     }
+
+    @Override
+    public eapli.exemplo.reporting.repositories.ReportDataStrategy<eapli.exemplo.reporting.dto.MonthlyStatsDTO> reportDataStrategy() {
+        return null; // Not implemented in memory for now
+    }
 }

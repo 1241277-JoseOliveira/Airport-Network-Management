@@ -26,13 +26,6 @@ public class GenerateMonthlyReportUI extends AbstractUI {
             System.out.println("\n--- Preview of the Generated Report ---");
             System.out.println(reportText);
 
-            String filename = "Report_" + areaCode + "_" + year + "_" + month + ".txt";
-            try (FileWriter writer = new FileWriter(filename)) {
-                writer.write(reportText);
-                System.out.println("Report successfully saved to file: " + filename);
-            } catch (IOException e) {
-                System.out.println("Failed to write report to file: " + e.getMessage());
-            }
         } catch (IllegalArgumentException e) {
             System.out.println("\n[ERROR] " + e.getMessage());
         } catch (Exception e) {

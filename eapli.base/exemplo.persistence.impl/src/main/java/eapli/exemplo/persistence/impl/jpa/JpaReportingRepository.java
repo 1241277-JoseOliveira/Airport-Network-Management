@@ -79,7 +79,7 @@ public class JpaReportingRepository extends JpaAutoTxRepository<MonthlyStatsDTO,
 
         // 4. Safe JPQL Constructor Expression mapping (to satisfy Architecture Rules)
         String jpql = "SELECT new eapli.exemplo.reporting.dto.MonthlyStatsDTO(" +
-                ":year, :month, :acaStr, :controlledFlights, :totalFlightPlans) " +
+                ":year, :month, :acaStr, :controlledFlights, 0L, 0L, 0L, 0L, :totalFlightPlans, 0L, 0L, 0L) " +
                 "FROM AirControlArea aca WHERE aca.code.code = :acaStr";
         
         TypedQuery<MonthlyStatsDTO> finalQuery = entityManager().createQuery(jpql, MonthlyStatsDTO.class);
@@ -92,7 +92,7 @@ public class JpaReportingRepository extends JpaAutoTxRepository<MonthlyStatsDTO,
         try {
             return finalQuery.getSingleResult();
         } catch (jakarta.persistence.NoResultException e) {
-            return new MonthlyStatsDTO(year, monthValue, acaStr, 0L, 0L);
+            return new MonthlyStatsDTO(year, monthValue, acaStr, 0L, 0L, 0L, 0L, 0L, 0L, 0L, 0L, 0L);
         }
     }
 }
