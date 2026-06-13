@@ -93,11 +93,13 @@ public class AppSettings {
 	}
 
 	public String getUdpLoggingHost() {
-		return this.applicationProperties.getProperty(UDP_LOGGING_HOST_KEY);
+		String host = this.applicationProperties.getProperty(UDP_LOGGING_HOST_KEY);
+		return host != null ? host : "localhost";
 	}
 
 	public Integer getUdpLoggingPort() {
-		return Integer.valueOf(this.applicationProperties.getProperty(UDP_LOGGING_PORT_KEY));
+		String portStr = this.applicationProperties.getProperty(UDP_LOGGING_PORT_KEY);
+		return portStr != null ? Integer.valueOf(portStr) : 9998;
 	}
 
 	@SuppressWarnings({ "rawtypes", "unchecked" })

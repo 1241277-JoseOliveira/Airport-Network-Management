@@ -1,6 +1,8 @@
 package eapli.exemplo.tcpserver.handlers;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import eapli.exemplo.flightplanmanagement.application.CreateFlightPlanController;
 import eapli.exemplo.tcpserver.protocol.TcpRequest;
 import eapli.exemplo.tcpserver.protocol.TcpResponse;
 import eapli.exemplo.tcpserver.session.SessionManager;
@@ -20,16 +22,79 @@ public class CreateFlightPlanHandler {
         }
 
         final var data = request.data();
-        if (data == null || !data.has("details")) {
+        if (data == null || !data.has("flightDesignator")) {
             return TcpResponse.error("Missing flight plan details.");
         }
 
-        final String details = data.get("details").asText();
+        try {
+            CreateFlightPlanController controller = new CreateFlightPlanController();
 
-        // Placeholder for controller invocation
-        System.out.println("[CreateFlightPlanHandler] Received request to create flight plan with details: " + details);
-        System.out.println("[CreateFlightPlanHandler] Controller integration pending (US080).");
+            // Passo A
+            String flightDesignator = data.get("flightDesignator").asText();
+            String flightType = data.get("flightType").asText();
+            String routeDesignator = data.get("routeDesignator").asText();
+            String aircraftRegistration = data.has("aircraftRegistration") ? data.get("aircraftRegistration").asText() : "";
+            String globalDepartureAirport = data.get("globalDepartureAirport").asText();
+            String globalDepartureDate = data.get("globalDepartureDate").asText();
+            String globalDepartureTime = data.get("globalDepartureTime").asText();
+            String globalArrivalAirport = data.get("globalArrivalAirport").asText();
+            String globalArrivalDate = data.get("globalArrivalDate").asText();
+            String globalArrivalTime = data.get("globalArrivalTime").asText();
 
-        return TcpResponse.ok("Flight plan creation simulated successfully (stub).", null);
+            controller.startFlightPlan(flightDesignator, flightType, routeDesignator,
+                    globalDepartureAirport, globalDepartureDate, globalDepartureTime,
+                    globalArrivalAirport, globalArrivalDate, globalArrivalTime, aircraftRegistration);
+
+            // Passo B
+            if (data.has("legs") && data.get("legs").isArray()) {
+                for (JsonNode legNode : data.get("legs")) {
+                    int legNumber = legNode.get("legNumber").asInt();
+                    String fromAirport = legNode.get("fromAirport").asText();
+                    String toAirport = legNode.get("toAirport").asText();
+                    String departureTime = legNode.get("departureTime").asText();
+                    String arrivalTime = legNode.get("arrivalTime").asText();
+                    double fuelAmount = legNode.get("fuelAmount").asDouble();
+
+                    controller.startLeg(legNumber, fromAirport, toAirport, departureTime, arrivalTime, fuelAmount);
+
+                    if (legNode.has("profile")) {
+                        JsonNode profileNode = legNode.get("profile");
+                        controller.addFlightProfile(
+                                profileNode.get("climbSpeed").asDouble(),
+                                profileNode.get("climbAltitude").asDouble(),
+                                profileNode.get("cruiseSpeed").asDouble(),
+                                profileNode.get("descendSpeed").asDouble(),
+                                profileNode.get("descendAltitude").asDouble()
+                        );
+                    }
+
+                    if (legNode.has("segments") && legNode.get("segments").isArray()) {
+                        for (JsonNode segNode : legNode.get("segments")) {
+                            controller.addSegment(
+                                    segNode.get("startLat").asDouble(),
+                                    segNode.get("startLon").asDouble(),
+                                    segNode.get("endLat").asDouble(),
+                                    segNode.get("endLon").asDouble(),
+                                    segNode.get("altitudeFeet").asInt(),
+                                    segNode.get("widthFeet").asInt(),
+                                    segNode.get("windDirection").asInt(),
+                                    segNode.get("windSpeed").asDouble()
+                            );
+                        }
+                    }
+
+                    controller.endLeg();
+                }
+            }
+
+            var fp = controller.build();
+
+            System.out.println("[CreateFlightPlanHandler] Created flight plan: " + fp.flightDesignator().value());
+            return TcpResponse.ok("Flight plan " + fp.flightDesignator().value() + " created successfully via remote client.", null);
+
+        } catch (Exception e) {
+            e.printStackTrace();
+            return TcpResponse.error("Error creating flight plan: " + e.getMessage());
+        }
     }
 }
