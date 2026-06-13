@@ -24,8 +24,15 @@ public class ReportingService {
         int simCount = 0;
         int totalViolations = 0;
 
-        try {
-            java.nio.file.Path dir = java.nio.file.Paths.get(System.getProperty("user.dir"));
+        java.nio.file.Path currentDir = java.nio.file.Paths.get(System.getProperty("user.dir"));
+        java.util.List<java.nio.file.Path> dirsToSearch = java.util.Arrays.asList(
+            currentDir,
+            currentDir.getParent(),
+            currentDir.getParent() != null ? currentDir.getParent().getParent() : null
+        );
+
+        for (java.nio.file.Path dir : dirsToSearch) {
+            if (dir == null || !java.nio.file.Files.exists(dir)) continue;
             try (java.nio.file.DirectoryStream<java.nio.file.Path> stream = java.nio.file.Files.newDirectoryStream(dir, prefix + "*.txt")) {
                 for (java.nio.file.Path path : stream) {
                     simCount++;
@@ -36,11 +43,10 @@ public class ReportingService {
                         totalViolations += Integer.parseInt(m.group(1));
                     }
                 }
+            } catch (java.io.IOException e) {
+                // Ignore if we can't read files in this directory
             }
-        } catch (java.io.IOException e) {
-            // Ignore if we can't read files
         }
-
         StringBuilder sb = new StringBuilder(report);
         sb.append("\n==========================================================\n");
         sb.append("=== DADOS DE SIMULAÇÃO (C) ===\n");
