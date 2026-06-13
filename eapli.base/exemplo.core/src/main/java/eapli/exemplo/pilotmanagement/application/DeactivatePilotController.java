@@ -113,6 +113,26 @@ public class DeactivatePilotController {
 
 
 
+    public PilotDTO deactivatePilotForTcp(final String pilotUsername) {
+        // TCP handler already verifies role
+        final Optional<Pilot> maybePilot = pilotRepo.findByUsername(pilotUsername);
+        if (maybePilot.isEmpty()) {
+            throw new IllegalArgumentException("Pilot '" + pilotUsername + "' not found.");
+        }
+
+        final Pilot pilot = maybePilot.get();
+
+        if (flightRepo.existsActiveFlightsForPilot(pilotUsername)) {
+            throw new IllegalStateException(
+                    "Cannot deactivate pilot '" + pilotUsername
+                    + "': they have active flight plans assigned.");
+        }
+
+        pilot.deactivate();
+        final Pilot saved = pilotRepo.save(pilot);
+        return toDTO(saved);
+    }
+
     private String loggedInUserCompany() {
         final String loggedUsername = authz.session()
                 .map(s -> s.authenticatedUser().username().toString())
