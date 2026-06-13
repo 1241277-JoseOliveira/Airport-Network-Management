@@ -39,6 +39,7 @@
 		<module>exemplo.core</module>
 		<module>exemplo.infrastructure.application</module>
 		<module>exemplo.persistence.impl</module>
+		<module>exemplo.app.tcp.weatherperson.console</module>
 	</modules>
 	<dependencies>
 		<dependency>
