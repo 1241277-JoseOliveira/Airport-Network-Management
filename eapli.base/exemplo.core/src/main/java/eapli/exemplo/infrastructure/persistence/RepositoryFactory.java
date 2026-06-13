@@ -143,4 +143,6 @@ public interface RepositoryFactory {
     WindRecordRepository windRecords();
 
     eapli.exemplo.reporting.repositories.ReportingRepository reporting();
+
+    eapli.exemplo.reporting.repositories.ReportDataStrategy<eapli.exemplo.reporting.dto.MonthlyStatsDTO> reportDataStrategy();
 }

@@ -165,4 +165,9 @@ public class JpaRepositoryFactory implements RepositoryFactory {
     public eapli.exemplo.reporting.repositories.ReportingRepository reporting() {
         return new JpaReportingRepository(Application.settings().getPersistenceUnitName());
     }
+
+    @Override
+    public eapli.exemplo.reporting.repositories.ReportDataStrategy<eapli.exemplo.reporting.dto.MonthlyStatsDTO> reportDataStrategy() {
+        return new JpaMonthlyDataStrategy(airports(), flights(), flightPlans());
+    }
 }
