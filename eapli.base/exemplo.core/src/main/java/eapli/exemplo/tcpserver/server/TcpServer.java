@@ -116,9 +116,9 @@ public class TcpServer implements Runnable {
                     continue;
                 }
 
-                // Handle client synchronously — one client at a time
+                // Handle client asynchronously — one thread per client
                 final ClientSession session = new ClientSession(clientSocket, dispatcher);
-                session.run();
+                new Thread(session).start();
             }
         } catch (final IOException e) {
             if (running.get()) {

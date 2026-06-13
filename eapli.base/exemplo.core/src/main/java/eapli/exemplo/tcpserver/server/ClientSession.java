@@ -79,6 +79,11 @@ public class ClientSession implements Runnable {
                     }
                     response = dispatcher.dispatch(request);
 
+                    // Capture the newly generated token if this was a successful login
+                    if ("LOGIN".equalsIgnoreCase(request.action()) && "OK".equals(response.status()) && response.data() != null && response.data().has("token")) {
+                        lastToken = response.data().get("token").asText();
+                    }
+
                     // Signal the loop to terminate after the response is flushed
                     if ("LOGOUT".equalsIgnoreCase(request.action())) {
                         shouldDisconnect = true;
