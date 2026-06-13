@@ -47,8 +47,28 @@ public class ListFleetHandler {
         try {
             final ListCompanyFleetController ctrl = new ListCompanyFleetController();
             final IataCode iataCode = new IataCode(iataStr);
-            final Map.Entry<String, java.util.List<Aircraft>> result =
-                    ctrl.ListCompanyFleet(iataCode);
+            
+            Map.Entry<String, java.util.List<Aircraft>> result;
+            
+            if (data.has("type") && data.has("compare")) {
+                int type = data.get("type").asInt();
+                Object compareObj = null;
+                
+                if (type == 1) {
+                    Long modelId = data.get("compare").asLong();
+                    compareObj = eapli.exemplo.infrastructure.persistence.PersistenceContext.repositories().aircraftModels()
+                            .ofIdentity(modelId)
+                            .orElseThrow(() -> new IllegalArgumentException("Aircraft Model not found: " + modelId));
+                } else if (type == 2) {
+                    compareObj = data.get("compare").asText();
+                } else if (type == 3) {
+                    compareObj = data.get("compare").asInt();
+                }
+                
+                result = ctrl.ListCompanyFleet(iataCode, type, compareObj);
+            } else {
+                result = ctrl.ListCompanyFleet(iataCode);
+            }
 
             final ArrayNode fleet = MAPPER.createArrayNode();
             for (final Aircraft a : result.getValue()) {

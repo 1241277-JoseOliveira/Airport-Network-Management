@@ -40,6 +40,7 @@ public class AtccMainMenuUI {
     private static final int OPT_LIST_PILOTS   = 5;
     private static final int OPT_CREATE_ROUTE  = 6;
     private static final int OPT_DELETE_ROUTES = 7;
+    private static final int OPT_REMOVE_PILOT  = 8;
     private static final int OPT_LOGOUT        = 0;
 
     private final TcpClientSession session;
@@ -64,6 +65,7 @@ public class AtccMainMenuUI {
                 case OPT_LIST_PILOTS   -> { doListPilots();   yield true; }
                 case OPT_CREATE_ROUTE  -> { doCreateRoute();  yield true; }
                 case OPT_DELETE_ROUTES -> { doDeleteRoutes(); yield true; }
+                case OPT_REMOVE_PILOT  -> { doRemovePilot();  yield true; }
                 case OPT_LOGOUT        -> { doLogout();       yield false; }
                 default -> {
                     System.out.println("[!] Invalid option. Please try again.");
@@ -86,6 +88,7 @@ public class AtccMainMenuUI {
         System.out.println("  " + OPT_LIST_PILOTS   + ". List Pilot Roster");
         System.out.println("  " + OPT_CREATE_ROUTE  + ". Create Flight Route");
         System.out.println("  " + OPT_DELETE_ROUTES + ". Delete Flight Routes (by cutoff date)");
+        System.out.println("  " + OPT_REMOVE_PILOT  + ". Remove Pilot");
         System.out.println(SEPARATOR);
         System.out.println("  " + OPT_LOGOUT        + ". Logout");
         System.out.println(SEPARATOR);
@@ -138,8 +141,23 @@ public class AtccMainMenuUI {
         final String iata = scanner.nextLine().trim();
         if (iata.isBlank()) { System.out.println("[!] IATA code cannot be empty."); return; }
 
-        final String json = buildJson("LIST_FLEET",
-                "{\"iataCode\":\"" + escape(iata) + "\"}");
+        System.out.print("Filter type (0 = None, 1 = Model ID, 2 = Manufacturer, 3 = Capacity): ");
+        int type = readInt();
+        if (type < 0) type = 0;
+
+        String dataJson = "{\"iataCode\":\"" + escape(iata) + "\"";
+        if (type > 0) {
+            System.out.print("Filter value: ");
+            String compare = scanner.nextLine().trim();
+            if (type == 1 || type == 3) {
+                dataJson += ",\"type\":" + type + ",\"compare\":" + compare;
+            } else {
+                dataJson += ",\"type\":" + type + ",\"compare\":\"" + escape(compare) + "\"";
+            }
+        }
+        dataJson += "}";
+
+        final String json = buildJson("LIST_FLEET", dataJson);
         final TcpResponse resp = sendRequest(json);
         if (resp == null) return;
 
@@ -270,6 +288,23 @@ public class AtccMainMenuUI {
         if ("OK".equals(resp.status())) {
             System.out.println("[OK] " + resp.message());
             printPilots(resp.data());
+        } else {
+            printError(resp);
+        }
+    }
+
+    private void doRemovePilot() {
+        System.out.print("Pilot Username to remove/deactivate: ");
+        final String username = scanner.nextLine().trim();
+        if (username.isBlank()) { System.out.println("[!] Username cannot be empty."); return; }
+
+        final String json = buildJson("REMOVE_PILOT",
+                "{\"username\":\"" + escape(username) + "\"}");
+        final TcpResponse resp = sendRequest(json);
+        if (resp == null) return;
+
+        if ("OK".equals(resp.status())) {
+            System.out.println("[OK] " + resp.message());
         } else {
             printError(resp);
         }

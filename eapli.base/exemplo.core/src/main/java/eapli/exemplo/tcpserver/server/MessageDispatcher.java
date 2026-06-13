@@ -3,6 +3,7 @@ package eapli.exemplo.tcpserver.server;
 import eapli.exemplo.tcpserver.handlers.AddAircraftHandler;
 import eapli.exemplo.tcpserver.handlers.AddPilotHandler;
 import eapli.exemplo.tcpserver.handlers.CreateFlightRouteHandler;
+import eapli.exemplo.tcpserver.handlers.DeactivatePilotHandler;
 import eapli.exemplo.tcpserver.handlers.DeleteFlightRouteHandler;
 import eapli.exemplo.tcpserver.handlers.InsertWeatherDataHandler;
 import eapli.exemplo.tcpserver.handlers.ListFleetHandler;
@@ -46,6 +47,7 @@ public class MessageDispatcher {
     private final DeleteFlightRouteHandler deleteRouteHandler  = new DeleteFlightRouteHandler();
     private final AddPilotHandler        addPilotHandler       = new AddPilotHandler();
     private final ListPilotRosterHandler listPilotsHandler     = new ListPilotRosterHandler();
+    private final DeactivatePilotHandler deactivatePilotHandler = new DeactivatePilotHandler();
 
     private final eapli.exemplo.tcpserver.handlers.CreateFlightPlanHandler createFlightPlanHandler = new eapli.exemplo.tcpserver.handlers.CreateFlightPlanHandler();
     private final eapli.exemplo.tcpserver.handlers.CreateFlightPlanFromFileHandler createFlightPlanFromFileHandler = new eapli.exemplo.tcpserver.handlers.CreateFlightPlanFromFileHandler();
@@ -74,6 +76,7 @@ public class MessageDispatcher {
             case "DELETE_ROUTES"  -> deleteRouteHandler.handle(request);
             case "ADD_PILOT"      -> addPilotHandler.handle(request);
             case "LIST_PILOTS"    -> listPilotsHandler.handle(request);
+            case "REMOVE_PILOT"   -> deactivatePilotHandler.handle(request);
 
             // ── Pilot (US86) ────────────
             case "CREATE_FLIGHT_PLAN"      -> createFlightPlanHandler.handle(request);
