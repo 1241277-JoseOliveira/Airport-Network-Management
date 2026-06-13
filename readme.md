@@ -45,6 +45,12 @@ Após a compilação com sucesso (utilizando o script ./build-all.sh), pode inic
 ./run-bootstrap.sh*
 ```
 
+* Iniciar a Web API (REST + React frontend):
+```bash
+./run-web.sh          # API em http://localhost:8081
+./run-frontend.sh     # UI em http://localhost:5173 (requer npm install em ../frontend)
+```
+
 ## 6. How to Install/Deploy into Another Machine (or Virtual Machine)
 
 *To Do*
