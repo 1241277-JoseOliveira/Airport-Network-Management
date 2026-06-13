@@ -31,6 +31,9 @@ public class FlightPlanBootstrapper implements Action {
         buildFP4_TP404(repo);
         buildFP5_BA505(repo);
         buildFP6_TP606(repo);
+        buildFP7_TP707(repo);
+        buildFP8_BA808(repo);
+        buildFP9_LH909(repo);
 
         return true;
     }
@@ -273,6 +276,114 @@ public class FlightPlanBootstrapper implements Action {
             LOGGER.info("-> FlightPlan TP606 bootstrapped.");
         } catch (Exception e) {
             LOGGER.warn("-> FlightPlan TP606 error: {}", e.getMessage());
+        }
+    }
+
+    /** TP707: LIS -> FAO -> OPO — 2 legs, pilot1, CS-TOA */
+    private void buildFP7_TP707(FlightPlanRepository repo) {
+        if (exists(repo, "TP707")) return;
+        try {
+            FlightPlanBuilder b = new FlightPlanBuilder()
+                    .withFlightDesignator(new FlightDesignator("TP707"))
+                    .withFlightType(FlightType.REGULAR)
+                    .withRoute(new RouteDesignator("TP05"))
+                    .withGlobalDeparture(new IataCode("LIS"))
+                    .withGlobalArrival(new IataCode("OPO"))
+                    .withAircraft(new AircraftRegistration("CS-TOA"))
+                    .withPilot(Username.valueOf("pilot1"));
+
+            b.startLeg(1);
+            b.withLegDeparture(new IataCode("LIS"), LocalDateTime.of(2025, 12, 7, 8, 0));
+            b.withLegArrival(  new IataCode("FAO"), LocalDateTime.of(2025, 12, 7, 8, 45));
+            b.withLegFuel(new FuelLoad(12000.0));
+            b.startSegment()
+             .withSegmentStart(new Coordinates(38.7742, -9.1342))
+             .withSegmentEnd(  new Coordinates(37.0144, -7.9659))
+             .addAltitudeSlot(new AltitudeSlot(8000, 4000))
+             .withSegmentWind(new WindCondition(90, 10.0))
+             .endSegment();
+            b.endLeg();
+
+            b.startLeg(2);
+            b.withLegDeparture(new IataCode("FAO"), LocalDateTime.of(2025, 12, 7, 9, 30));
+            b.withLegArrival(  new IataCode("OPO"), LocalDateTime.of(2025, 12, 7, 10, 45));
+            b.withLegFuel(new FuelLoad(15000.0));
+            b.startSegment()
+             .withSegmentStart(new Coordinates(37.0144, -7.9659))
+             .withSegmentEnd(  new Coordinates(41.2370, -8.6700))
+             .addAltitudeSlot(new AltitudeSlot(15000, 5000))
+             .withSegmentWind(new WindCondition(180, 15.0))
+             .endSegment();
+            b.endLeg();
+
+            repo.save(b.build());
+            LOGGER.info("-> FlightPlan TP707 bootstrapped.");
+        } catch (Exception e) {
+            LOGGER.warn("-> FlightPlan TP707 error: {}", e.getMessage());
+        }
+    }
+
+    /** BA808: LIS -> LHR — 1 leg, pilot3, G-EUUA */
+    private void buildFP8_BA808(FlightPlanRepository repo) {
+        if (exists(repo, "BA808")) return;
+        try {
+            FlightPlanBuilder b = new FlightPlanBuilder()
+                    .withFlightDesignator(new FlightDesignator("BA808"))
+                    .withFlightType(FlightType.REGULAR)
+                    .withRoute(new RouteDesignator("BA02"))
+                    .withGlobalDeparture(new IataCode("LIS"))
+                    .withGlobalArrival(new IataCode("LHR"))
+                    .withAircraft(new AircraftRegistration("G-EUUA"))
+                    .withPilot(Username.valueOf("pilot3"));
+
+            b.startLeg(1);
+            b.withLegDeparture(new IataCode("LIS"), LocalDateTime.of(2025, 12, 8, 14, 0));
+            b.withLegArrival(  new IataCode("LHR"), LocalDateTime.of(2025, 12, 8, 16, 30));
+            b.withLegFuel(new FuelLoad(20000.0));
+            b.startSegment()
+             .withSegmentStart(new Coordinates(38.7742, -9.1342))
+             .withSegmentEnd(  new Coordinates(51.4700, -0.4543))
+             .addAltitudeSlot(new AltitudeSlot(36000, 5000))
+             .withSegmentWind(new WindCondition(250, 25.0))
+             .endSegment();
+            b.endLeg();
+
+            repo.save(b.build());
+            LOGGER.info("-> FlightPlan BA808 bootstrapped.");
+        } catch (Exception e) {
+            LOGGER.warn("-> FlightPlan BA808 error: {}", e.getMessage());
+        }
+    }
+
+    /** LH909: OPO -> FRA — 1 leg, pilot2, D-AIBY */
+    private void buildFP9_LH909(FlightPlanRepository repo) {
+        if (exists(repo, "LH909")) return;
+        try {
+            FlightPlanBuilder b = new FlightPlanBuilder()
+                    .withFlightDesignator(new FlightDesignator("LH909"))
+                    .withFlightType(FlightType.REGULAR)
+                    .withRoute(new RouteDesignator("LH02"))
+                    .withGlobalDeparture(new IataCode("OPO"))
+                    .withGlobalArrival(new IataCode("FRA"))
+                    .withAircraft(new AircraftRegistration("D-AIBY"))
+                    .withPilot(Username.valueOf("pilot2"));
+
+            b.startLeg(1);
+            b.withLegDeparture(new IataCode("OPO"), LocalDateTime.of(2025, 12, 9, 10, 0));
+            b.withLegArrival(  new IataCode("FRA"), LocalDateTime.of(2025, 12, 9, 13, 30));
+            b.withLegFuel(new FuelLoad(21000.0));
+            b.startSegment()
+             .withSegmentStart(new Coordinates(41.2370, -8.6700))
+             .withSegmentEnd(  new Coordinates(50.0379, 8.5622))
+             .addAltitudeSlot(new AltitudeSlot(34000, 5000))
+             .withSegmentWind(new WindCondition(280, 20.0))
+             .endSegment();
+            b.endLeg();
+
+            repo.save(b.build());
+            LOGGER.info("-> FlightPlan LH909 bootstrapped.");
+        } catch (Exception e) {
+            LOGGER.warn("-> FlightPlan LH909 error: {}", e.getMessage());
         }
     }
 
