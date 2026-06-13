@@ -2,12 +2,13 @@ package eapli.exemplo.pilotmanagement.application;
 
 import eapli.exemplo.collaboratormanagement.repositories.CollaboratorRepository;
 import eapli.exemplo.companymanagement.domain.IataCode;
-import eapli.exemplo.flightmanagement.repositories.FlightRepository;
+import eapli.exemplo.flightplanmanagement.repositories.FlightPlanRepository;
 import eapli.exemplo.pilotmanagement.domain.Pilot;
 import eapli.exemplo.pilotmanagement.dto.PilotDTO;
 import eapli.exemplo.pilotmanagement.repositories.PilotRepository;
 import eapli.exemplo.usermanagement.domain.AlSafeRoles;
 import eapli.framework.infrastructure.authz.application.AuthorizationService;
+import eapli.framework.infrastructure.authz.domain.model.Username;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mock;
@@ -26,7 +27,7 @@ class DeactivatePilotControllerTest {
 
     @Mock private AuthorizationService authz;
     @Mock private PilotRepository pilotRepo;
-    @Mock private FlightRepository flightRepo;
+    @Mock private FlightPlanRepository flightPlanRepo;
     @Mock private CollaboratorRepository collaboratorRepo;
 
     private DeactivatePilotController controller;
@@ -37,7 +38,7 @@ class DeactivatePilotControllerTest {
     @BeforeEach
     void setUp() {
         MockitoAnnotations.openMocks(this);
-        controller = new DeactivatePilotController(authz, pilotRepo, flightRepo, collaboratorRepo);
+        controller = new DeactivatePilotController(authz, pilotRepo, flightPlanRepo, collaboratorRepo);
     }
 
     // ── Authorization ────────────────────────────────────────────────────────
@@ -53,7 +54,7 @@ class DeactivatePilotControllerTest {
         assertThrows(IllegalStateException.class,
                 () -> controller.deactivatePilot(PILOT_USERNAME));
 
-        verifyNoInteractions(pilotRepo, flightRepo);
+        verifyNoInteractions(pilotRepo, flightPlanRepo);
     }
 
     // ── deactivatePilot — pilot not found ────────────────────────────────────
@@ -65,7 +66,7 @@ class DeactivatePilotControllerTest {
         assertThrows(IllegalArgumentException.class,
                 () -> controller.deactivatePilot(PILOT_USERNAME));
 
-        verifyNoInteractions(flightRepo);
+        verifyNoInteractions(flightPlanRepo);
         verify(pilotRepo, never()).save(any());
     }
 
@@ -75,7 +76,7 @@ class DeactivatePilotControllerTest {
     void ensureFailsWhenPilotHasActiveFlightPlans() {
         final Pilot pilot = mock(Pilot.class);
         when(pilotRepo.findByUsername(PILOT_USERNAME)).thenReturn(Optional.of(pilot));
-        when(flightRepo.existsActiveFlightsForPilot(PILOT_USERNAME)).thenReturn(true);
+        when(flightPlanRepo.existsActiveFlightPlansForPilot(Username.valueOf(PILOT_USERNAME))).thenReturn(true);
 
         assertThrows(IllegalStateException.class,
                 () -> controller.deactivatePilot(PILOT_USERNAME));
@@ -90,7 +91,7 @@ class DeactivatePilotControllerTest {
     void ensureDeactivatesPilotSuccessfully() {
         final Pilot pilot = mock(Pilot.class);
         when(pilotRepo.findByUsername(PILOT_USERNAME)).thenReturn(Optional.of(pilot));
-        when(flightRepo.existsActiveFlightsForPilot(PILOT_USERNAME)).thenReturn(false);
+        when(flightPlanRepo.existsActiveFlightPlansForPilot(Username.valueOf(PILOT_USERNAME))).thenReturn(false);
         when(pilot.systemUsername()).thenReturn(PILOT_USERNAME);
         when(pilot.companyIataCode()).thenReturn(IataCode.valueOf(COMPANY_IATA));
         when(pilot.certifiedAircraftModels()).thenReturn(Set.of(1L));
@@ -109,7 +110,7 @@ class DeactivatePilotControllerTest {
     void ensureFlightCheckIsPerformedBeforeDeactivation() {
         final Pilot pilot = mock(Pilot.class);
         when(pilotRepo.findByUsername(PILOT_USERNAME)).thenReturn(Optional.of(pilot));
-        when(flightRepo.existsActiveFlightsForPilot(PILOT_USERNAME)).thenReturn(false);
+        when(flightPlanRepo.existsActiveFlightPlansForPilot(Username.valueOf(PILOT_USERNAME))).thenReturn(false);
         when(pilot.systemUsername()).thenReturn(PILOT_USERNAME);
         when(pilot.companyIataCode()).thenReturn(IataCode.valueOf(COMPANY_IATA));
         when(pilot.certifiedAircraftModels()).thenReturn(Set.of(1L));
@@ -118,8 +119,8 @@ class DeactivatePilotControllerTest {
 
         controller.deactivatePilot(PILOT_USERNAME);
 
-        final var inOrder = inOrder(flightRepo, pilot);
-        inOrder.verify(flightRepo).existsActiveFlightsForPilot(PILOT_USERNAME);
+        final var inOrder = inOrder(flightPlanRepo, pilot);
+        inOrder.verify(flightPlanRepo).existsActiveFlightPlansForPilot(Username.valueOf(PILOT_USERNAME));
         inOrder.verify(pilot).deactivate();
     }
 
@@ -127,7 +128,7 @@ class DeactivatePilotControllerTest {
     void ensureSaveIsCalledExactlyOnce() {
         final Pilot pilot = mock(Pilot.class);
         when(pilotRepo.findByUsername(PILOT_USERNAME)).thenReturn(Optional.of(pilot));
-        when(flightRepo.existsActiveFlightsForPilot(PILOT_USERNAME)).thenReturn(false);
+        when(flightPlanRepo.existsActiveFlightPlansForPilot(Username.valueOf(PILOT_USERNAME))).thenReturn(false);
         when(pilot.systemUsername()).thenReturn(PILOT_USERNAME);
         when(pilot.companyIataCode()).thenReturn(IataCode.valueOf(COMPANY_IATA));
         when(pilot.certifiedAircraftModels()).thenReturn(Set.of(1L));

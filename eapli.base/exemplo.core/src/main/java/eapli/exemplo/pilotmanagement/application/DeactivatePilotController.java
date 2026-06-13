@@ -3,7 +3,7 @@ package eapli.exemplo.pilotmanagement.application;
 import eapli.exemplo.collaboratormanagement.domain.Collaborator;
 import eapli.exemplo.collaboratormanagement.repositories.CollaboratorRepository;
 import eapli.exemplo.companymanagement.domain.IataCode;
-import eapli.exemplo.flightmanagement.repositories.FlightRepository;
+import eapli.exemplo.flightplanmanagement.repositories.FlightPlanRepository;
 import eapli.exemplo.infrastructure.persistence.PersistenceContext;
 import eapli.exemplo.pilotmanagement.domain.Pilot;
 import eapli.exemplo.pilotmanagement.dto.PilotDTO;
@@ -12,6 +12,7 @@ import eapli.exemplo.usermanagement.domain.AlSafeRoles;
 import eapli.framework.application.UseCaseController;
 import eapli.framework.infrastructure.authz.application.AuthorizationService;
 import eapli.framework.infrastructure.authz.application.AuthzRegistry;
+import eapli.framework.infrastructure.authz.domain.model.Username;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -31,23 +32,23 @@ public class DeactivatePilotController {
 
     private final AuthorizationService authz;
     private final PilotRepository pilotRepo;
-    private final FlightRepository flightRepo;
+    private final FlightPlanRepository flightPlanRepo;
     private final CollaboratorRepository collaboratorRepo;
 
     public DeactivatePilotController() {
         this.authz = AuthzRegistry.authorizationService();
         this.pilotRepo = PersistenceContext.repositories().pilots();
-        this.flightRepo = PersistenceContext.repositories().flights();
+        this.flightPlanRepo = PersistenceContext.repositories().flightPlans();
         this.collaboratorRepo = PersistenceContext.repositories().collaborators();
 
     }
 
     public DeactivatePilotController(final AuthorizationService authz,
                                      final PilotRepository pilotRepo,
-                                     final FlightRepository flightRepo, CollaboratorRepository collaboratorRepo) {
+                                     final FlightPlanRepository flightPlanRepo, CollaboratorRepository collaboratorRepo) {
         this.authz = authz;
         this.pilotRepo = pilotRepo;
-        this.flightRepo = flightRepo;
+        this.flightPlanRepo = flightPlanRepo;
         this.collaboratorRepo = collaboratorRepo;
     }
 
@@ -100,7 +101,7 @@ public class DeactivatePilotController {
 
         final Pilot pilot = maybePilot.get();
 
-        if (flightRepo.existsActiveFlightsForPilot(pilotUsername)) {
+        if (flightPlanRepo.existsActiveFlightPlansForPilot(Username.valueOf(pilotUsername))) {
             throw new IllegalStateException(
                     "Cannot deactivate pilot '" + pilotUsername
                     + "': they have active flight plans assigned.");
@@ -122,7 +123,7 @@ public class DeactivatePilotController {
 
         final Pilot pilot = maybePilot.get();
 
-        if (flightRepo.existsActiveFlightsForPilot(pilotUsername)) {
+        if (flightPlanRepo.existsActiveFlightPlansForPilot(Username.valueOf(pilotUsername))) {
             throw new IllegalStateException(
                     "Cannot deactivate pilot '" + pilotUsername
                     + "': they have active flight plans assigned.");
@@ -138,12 +139,9 @@ public class DeactivatePilotController {
                 .map(s -> s.authenticatedUser().username().toString())
                 .orElseThrow(() -> new IllegalStateException("No authenticated session."));
 
-        for (Collaborator c : collaboratorRepo.findAll()) {
-            if (c.systemUsername().equals(loggedUsername)) {
-                return c.customerReferenceId();
-            }
-        }
-        throw new IllegalStateException("No company found for user: " + loggedUsername);
+        final Collaborator collaborator = collaboratorRepo.findByUsername(loggedUsername)
+                .orElseThrow(() -> new IllegalStateException("No company found for user: " + loggedUsername));
+        return collaborator.customerReferenceId();
     }
 
     private PilotDTO toDTO(final Pilot pilot) {
