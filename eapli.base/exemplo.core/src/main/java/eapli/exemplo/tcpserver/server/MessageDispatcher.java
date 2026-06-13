@@ -12,6 +12,9 @@ import eapli.exemplo.tcpserver.handlers.LoginHandler;
 import eapli.exemplo.tcpserver.handlers.LogoutHandler;
 import eapli.exemplo.tcpserver.handlers.RetireAircraftHandler;
 import eapli.exemplo.tcpserver.handlers.ValidateFlightPlanHandler;
+import eapli.exemplo.tcpserver.handlers.ListAirControlAreasHandler;
+import eapli.exemplo.tcpserver.handlers.ConsultWeatherHandler;
+import eapli.exemplo.tcpserver.handlers.ListFlightPlansHandler;
 import eapli.exemplo.tcpserver.protocol.TcpRequest;
 import eapli.exemplo.tcpserver.protocol.TcpResponse;
 
@@ -53,6 +56,10 @@ public class MessageDispatcher {
     private final eapli.exemplo.tcpserver.handlers.CreateFlightPlanFromFileHandler createFlightPlanFromFileHandler = new eapli.exemplo.tcpserver.handlers.CreateFlightPlanFromFileHandler();
     private final InsertWeatherDataHandler insertWeatherDataHandler = new InsertWeatherDataHandler();
     private final ValidateFlightPlanHandler validateFlightPlanHandler = new ValidateFlightPlanHandler();
+    
+    private final ListAirControlAreasHandler listAirControlAreasHandler = new ListAirControlAreasHandler();
+    private final ConsultWeatherHandler consultWeatherHandler = new ConsultWeatherHandler();
+    private final ListFlightPlansHandler listFlightPlansHandler = new ListFlightPlansHandler();
 
     /**
      * Dispatches the request to the correct handler.
@@ -83,6 +90,9 @@ public class MessageDispatcher {
             case "CREATE_FLIGHT_PLAN_FILE" -> createFlightPlanFromFileHandler.handle(request);
             case "INSERT_WEATHER"          -> insertWeatherDataHandler.handle(request);
             case "VALIDATE_FLIGHT_PLAN"    -> validateFlightPlanHandler.handle(request);
+            case "LIST_AIR_CONTROL_AREAS"  -> listAirControlAreasHandler.handle(request);
+            case "CONSULT_WEATHER"         -> consultWeatherHandler.handle(request);
+            case "LIST_FLIGHT_PLANS"       -> listFlightPlansHandler.handle(request);
 
             default -> TcpResponse.error("Unknown action: " + request.action());
         };
