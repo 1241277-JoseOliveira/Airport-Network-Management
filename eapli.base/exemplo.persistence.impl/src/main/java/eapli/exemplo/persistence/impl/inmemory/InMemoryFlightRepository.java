@@ -22,10 +22,4 @@ public class InMemoryFlightRepository
         }
         return false;
     }
-    @Override
-    public boolean existsActiveFlightsForPilot(final String pilotUsername) {
-        // Flight does not currently hold a pilotUsername field.
-        // Until that association is modelled, no flights can be linked to a pilot.
-        return false;
-    }
 }
