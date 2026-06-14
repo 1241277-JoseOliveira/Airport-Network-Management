@@ -23,6 +23,8 @@ export default function Layout() {
             <>
               <NavLink to="/pilots">Pilot Roster</NavLink>
               <NavLink to="/fleet">Company Fleet</NavLink>
+              <NavLink to="/atcc/create-flight">Flights</NavLink>
+              <NavLink to="/atcc/create-route">Routes</NavLink>
             </>
           )}
           {hasRole('PILOT', 'WEATHER_PERSON', 'FLIGHT_CONTROL_OPERATOR') && (
@@ -40,11 +42,8 @@ export default function Layout() {
               <NavLink to="/admin/companies">Companies</NavLink>
             </>
           )}
-          {hasRole('FLIGHT_CONTROL_OPERATOR', 'POWER_USER') && (
-            <>
-              <NavLink to="/atcc/create-flight">Flights</NavLink>
-              <NavLink to="/atcc/create-route">Routes</NavLink>
-            </>
+          {hasRole('FLIGHT_CONTROL_OPERATOR', 'BACKOFFICE_OPERATOR', 'POWER_USER') && (
+            <NavLink to="/reports/simulation">Simulation Report</NavLink>
           )}
           {hasRole('PILOT') && (
             <NavLink to="/pilot/flight-plans">Flight Plans</NavLink>
