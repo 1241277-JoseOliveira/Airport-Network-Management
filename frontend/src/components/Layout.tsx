@@ -1,5 +1,6 @@
 import { NavLink, Outlet } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
+import RadarLogo from './RadarLogo';
 
 export default function Layout() {
   const { user, logout, hasRole } = useAuth();
@@ -8,9 +9,12 @@ export default function Layout() {
     <div className="app-shell">
       <aside className="sidebar">
         {/* Brand / Logo — radar sweep is via sidebar::before CSS */}
-        <div className="brand">
-          <strong>AlSafe</strong>
-          <span>Air Traffic Control</span>
+        <div className="brand" style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '14px' }}>
+          <RadarLogo />
+          <div>
+            <strong>AlSafe</strong>
+            <span>Air Traffic Control</span>
+          </div>
         </div>
 
         <nav className="nav">
