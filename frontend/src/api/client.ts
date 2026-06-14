@@ -90,6 +90,7 @@ export const api = {
   deactivatePilot: (username: string) => request('/api/fleet/operations/deactivate-pilot', { method: 'POST', body: JSON.stringify({ username }) }),
   fleetModels: () => request<Record<string, unknown>[]>('/api/fleet/operations/models'),
   fleetCompanies: () => request<Record<string, unknown>[]>('/api/fleet/operations/companies'),
+  pilotModels: () => request<Record<string, unknown>[]>('/api/fleet/operations/pilot-models'),
 
   // Routes & flights
   createRoute: (body: Record<string, string>) => request('/api/routes', { method: 'POST', body: JSON.stringify(body) }),

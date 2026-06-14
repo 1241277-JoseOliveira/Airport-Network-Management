@@ -1,3 +1,4 @@
+import { useState, useEffect } from 'react';
 import SimpleForm from '../../components/SimpleForm';
 import { api } from '../../api/client';
 
@@ -23,14 +24,32 @@ export function RetireAircraftPage() {
 }
 
 export function AddPilotPage() {
+  const [companies, setCompanies] = useState<{ label: string; value: string }[]>([]);
+  const [models, setModels] = useState<{ label: string; value: string }[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    Promise.all([api.fleetCompanies(), api.pilotModels()])
+      .then(([comps, mods]) => {
+        setCompanies(comps.map(c => ({ label: `${c.designation} (${c.iata})`, value: String(c.iata) })));
+        setModels(mods.map(m => ({ label: `${m.name} (${m.manufacturer})`, value: String(m.id) })));
+      })
+      .catch(console.error)
+      .finally(() => setLoading(false));
+  }, []);
+
+  if (loading) return <div className="page fade-in"><div className="alert info">Loading options...</div></div>;
+
   return (
     <SimpleForm title="Add Pilot" fields={[
       { name: 'username', label: 'Username' }, { name: 'password', label: 'Password', type: 'password' },
       { name: 'firstName', label: 'First Name' }, { name: 'lastName', label: 'Last Name' },
       { name: 'email', label: 'Email' }, { name: 'phoneNumber', label: 'Phone' },
-      { name: 'companyIata', label: 'Company IATA' }, { name: 'certifiedModelIds', label: 'Model IDs (comma-separated)' },
+      { name: 'companyIata', label: 'Company IATA', options: companies },
+      { name: 'certifiedModelIds', label: 'Certified Models', options: models, multiple: true },
     ]} onSubmit={async (v) => {
-      await api.addPilot({ ...v, certifiedModelIds: v.certifiedModelIds.split(',').map((id) => +id.trim()) });
+      const modelIds = Array.isArray(v.certifiedModelIds) ? v.certifiedModelIds.map((id: string) => +id) : [];
+      await api.addPilot({ ...v, certifiedModelIds: modelIds });
     }} />
   );
 }

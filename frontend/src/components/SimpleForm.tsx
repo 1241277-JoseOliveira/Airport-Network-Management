@@ -7,6 +7,7 @@ interface Field {
   placeholder?: string;
   required?: boolean;
   options?: { label: string; value: string }[];
+  multiple?: boolean;
 }
 
 interface SimpleFormProps {
@@ -14,15 +15,17 @@ interface SimpleFormProps {
   subtitle?: string;
   fields: Field[];
   submitLabel?: string;
-  onSubmit: (values: Record<string, string>) => Promise<void>;
+  onSubmit: (values: Record<string, any>) => Promise<void>;
   children?: ReactNode;
 }
 
 export default function SimpleForm({ title, subtitle, fields, submitLabel = 'Submit', onSubmit, children }: SimpleFormProps) {
-  const [values, setValues] = useState<Record<string, string>>(() => {
-    const init: Record<string, string> = {};
+  const [values, setValues] = useState<Record<string, any>>(() => {
+    const init: Record<string, any> = {};
     fields.forEach(f => {
-      if (f.options && f.options.length > 0) init[f.name] = f.options[0].value;
+      if (f.options && f.options.length > 0) {
+        init[f.name] = f.multiple ? [] : f.options[0].value;
+      }
     });
     return init;
   });
@@ -56,17 +59,40 @@ export default function SimpleForm({ title, subtitle, fields, submitLabel = 'Sub
           <label key={f.name}>
             {f.label}
             {f.options ? (
-              <div className="select-wrapper">
-                <select
-                  required={f.required ?? true}
-                  value={values[f.name] ?? f.options[0]?.value ?? ''}
-                  onChange={(e) => setValues({ ...values, [f.name]: e.target.value })}
-                >
+              f.multiple ? (
+                <div className="checkbox-group" style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '8px' }}>
                   {f.options.map((opt) => (
-                    <option key={opt.value} value={opt.value}>{opt.label}</option>
+                    <label key={opt.value} className="checkbox-label" style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 'normal' }}>
+                      <input
+                        type="checkbox"
+                        value={opt.value}
+                        checked={(values[f.name] || []).includes(opt.value)}
+                        onChange={(e) => {
+                          const current = values[f.name] || [];
+                          if (e.target.checked) {
+                            setValues({ ...values, [f.name]: [...current, opt.value] });
+                          } else {
+                            setValues({ ...values, [f.name]: current.filter((v: string) => v !== opt.value) });
+                          }
+                        }}
+                      />
+                      {opt.label}
+                    </label>
                   ))}
-                </select>
-              </div>
+                </div>
+              ) : (
+                <div className="select-wrapper">
+                  <select
+                    required={f.required ?? true}
+                    value={values[f.name] ?? f.options[0]?.value ?? ''}
+                    onChange={(e) => setValues({ ...values, [f.name]: e.target.value })}
+                  >
+                    {f.options.map((opt) => (
+                      <option key={opt.value} value={opt.value}>{opt.label}</option>
+                    ))}
+                  </select>
+                </div>
+              )
             ) : (
               <input
                 type={f.type ?? 'text'}
