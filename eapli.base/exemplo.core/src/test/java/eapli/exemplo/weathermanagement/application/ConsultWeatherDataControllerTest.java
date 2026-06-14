@@ -32,6 +32,7 @@ class ConsultWeatherDataControllerTest {
     @Mock private AuthorizationService authz;
     @Mock private WeatherDataRepository weatherRepo;
     @Mock private AirControlAreaRepository areaRepo;
+    @Mock private eapli.exemplo.weathermanagement.repositories.WindRecordRepository windRepo;
 
     private ConsultWeatherDataController controller;
 
@@ -41,7 +42,7 @@ class ConsultWeatherDataControllerTest {
 
     @BeforeEach
     void setUp() {
-        controller = new ConsultWeatherDataController(authz, weatherRepo, areaRepo);
+        controller = new ConsultWeatherDataController(authz, weatherRepo, areaRepo, windRepo);
     }
 
     // ── fixtures ──────────────────────────────────────────────────────────────

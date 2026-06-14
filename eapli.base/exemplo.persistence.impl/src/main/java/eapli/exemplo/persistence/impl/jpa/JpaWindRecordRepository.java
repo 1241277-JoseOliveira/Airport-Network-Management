@@ -64,4 +64,13 @@ public class JpaWindRecordRepository
         q.setParameter("date", date);
         return q.getResultList();
     }
+
+    @Override
+    public List<WindRecord> findByAcaCode(final String acaCode) {
+        final TypedQuery<WindRecord> q = entityManager().createQuery(
+                "SELECT w FROM WindRecord w WHERE w.acaCode = :acaCode",
+                WindRecord.class);
+        q.setParameter("acaCode", acaCode);
+        return q.getResultList();
+    }
 }

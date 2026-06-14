@@ -9,6 +9,8 @@ import eapli.exemplo.weathermanagement.domain.AreaWeatherCondition;
 import eapli.exemplo.weathermanagement.domain.WeatherData;
 import eapli.exemplo.weathermanagement.dto.WeatherDataDTO;
 import eapli.exemplo.weathermanagement.repositories.WeatherDataRepository;
+import eapli.exemplo.weathermanagement.repositories.WindRecordRepository;
+import eapli.exemplo.weathermanagement.domain.WindRecord;
 import eapli.framework.application.UseCaseController;
 import eapli.framework.infrastructure.authz.application.AuthorizationService;
 import eapli.framework.infrastructure.authz.application.AuthzRegistry;
@@ -33,19 +35,23 @@ public class ConsultWeatherDataController {
     private final AuthorizationService authz;
     private final WeatherDataRepository weatherRepo;
     private final AirControlAreaRepository areaRepo;
+    private final WindRecordRepository windRepo;
 
     public ConsultWeatherDataController() {
         this.authz = AuthzRegistry.authorizationService();
         this.weatherRepo = PersistenceContext.repositories().weatherData();
         this.areaRepo = PersistenceContext.repositories().airControlAreas();
+        this.windRepo = PersistenceContext.repositories().windRecords();
     }
 
     public ConsultWeatherDataController(final AuthorizationService authz,
                                         final WeatherDataRepository weatherRepo,
-                                        final AirControlAreaRepository areaRepo) {
+                                        final AirControlAreaRepository areaRepo,
+                                        final WindRecordRepository windRepo) {
         this.authz = authz;
         this.weatherRepo = weatherRepo;
         this.areaRepo = areaRepo;
+        this.windRepo = windRepo;
     }
 
     /**
@@ -84,11 +90,14 @@ public class ConsultWeatherDataController {
 
         final AreaCode areaCode = new AreaCode(areaCodeValue);
         final Iterable<WeatherData> records = weatherRepo.findByAreaCodeAndDate(areaCode, referenceDate);
+        final Iterable<WindRecord> windRecords = windRepo.findByAcaCodeAndDate(areaCodeValue, referenceDate);
 
         final List<WeatherDataDTO> result = new ArrayList<>();
         for (final WeatherData wd : records) {
             result.add(toDTO(wd));
         }
+        
+        result.addAll(groupWindRecordsToDTO(windRecords));
         return result;
     }
 
@@ -102,11 +111,14 @@ public class ConsultWeatherDataController {
 
         final AreaCode areaCode = new AreaCode(areaCodeValue);
         final Iterable<WeatherData> records = weatherRepo.findByAreaCode(areaCode);
+        final Iterable<WindRecord> windRecords = windRepo.findByAcaCode(areaCodeValue);
 
         final List<WeatherDataDTO> result = new ArrayList<>();
         for (final WeatherData wd : records) {
             result.add(toDTO(wd));
         }
+        
+        result.addAll(groupWindRecordsToDTO(windRecords));
         return result;
     }
 
@@ -131,5 +143,37 @@ public class ConsultWeatherDataController {
                 wd.referenceDate(),
                 wd.source(),
                 conditionSummaries);
+    }
+
+    private List<WeatherDataDTO> groupWindRecordsToDTO(Iterable<WindRecord> records) {
+        // Group by Source + Date
+        java.util.Map<String, List<WindRecord>> grouped = new java.util.HashMap<>();
+        for (WindRecord r : records) {
+            String key = r.source() + "_" + r.timeWindow().date().toString() + "_" + r.acaCode();
+            grouped.computeIfAbsent(key, k -> new ArrayList<>()).add(r);
+        }
+
+        List<WeatherDataDTO> result = new ArrayList<>();
+        for (List<WindRecord> group : grouped.values()) {
+            if (group.isEmpty()) continue;
+            WindRecord first = group.get(0);
+            
+            List<String> conditions = new ArrayList<>();
+            for (WindRecord r : group) {
+                String alt = "Alt: " + r.altitudeSlot().minFeet() + "-" + r.altitudeSlot().maxFeet() + "ft";
+                String time = "Time: " + r.timeWindow().start() + "-" + r.timeWindow().end();
+                String cond = String.format(java.util.Locale.US, "Wind: %.1fkts @ %.1fº (%s, %s) | Visibility: High Alt N/A | Precip: High Alt N/A | Temp: High Alt N/A",
+                        r.wind().speedKnots(), r.wind().directionDeg(), alt, time);
+                conditions.add(cond);
+            }
+            
+            result.add(new WeatherDataDTO(
+                    first.acaCode(),
+                    first.timeWindow().date(),
+                    first.source() + " (Bulk Import)",
+                    conditions
+            ));
+        }
+        return result;
     }
 }

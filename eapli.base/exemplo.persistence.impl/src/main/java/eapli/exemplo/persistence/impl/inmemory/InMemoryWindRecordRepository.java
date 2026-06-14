@@ -50,4 +50,15 @@ public class InMemoryWindRecordRepository
         }
         return result;
     }
+
+    @Override
+    public List<WindRecord> findByAcaCode(final String acaCode) {
+        final List<WindRecord> result = new ArrayList<>();
+        for (final WindRecord r : findAll()) {
+            if (r.acaCode().equals(acaCode)) {
+                result.add(r);
+            }
+        }
+        return result;
+    }
 }

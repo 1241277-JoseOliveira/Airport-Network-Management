@@ -46,4 +46,12 @@ public interface WindRecordRepository extends DomainRepository<Long, WindRecord>
      * @return a list of wind records matching the criteria
      */
     List<WindRecord> findByAcaCodeAndDate(String acaCode, LocalDate date);
+
+    /**
+     * Finds wind records for a specific ACA.
+     *
+     * @param acaCode ACA code
+     * @return a list of wind records matching the criteria
+     */
+    List<WindRecord> findByAcaCode(String acaCode);
 }
