@@ -16,9 +16,10 @@ export function AddUserPage() {
     <SimpleForm title="Add User" fields={[
       { name: 'username', label: 'Username' }, { name: 'password', label: 'Password', type: 'password' },
       { name: 'firstName', label: 'First Name' }, { name: 'lastName', label: 'Last Name' }, { name: 'email', label: 'Email' },
-      { name: 'roles', label: 'Roles (comma-separated)', placeholder: roles.join(',') },
-    ]} onSubmit={async (v: Record<string, string>) => {
-      await api.addUser({ ...v, roles: v.roles.split(',').map((r: string) => r.trim()) });
+      { name: 'roles', label: 'Roles', options: roles.map(r => ({ label: r, value: r })), multiple: true },
+    ]} onSubmit={async (v: Record<string, any>) => {
+      const selectedRoles = Array.isArray(v.roles) ? v.roles : [];
+      await api.addUser({ ...v, roles: selectedRoles });
     }} />
   );
 }
