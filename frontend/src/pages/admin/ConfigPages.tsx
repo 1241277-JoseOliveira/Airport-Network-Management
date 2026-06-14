@@ -39,17 +39,49 @@ export function AirControlAreasPage() {
 }
 
 export function AircraftModelsPage() {
+  const [manufacturers, setManufacturers] = useState<{ label: string; value: string }[]>([]);
+  const [engines, setEngines] = useState<{ label: string; value: string }[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    api.listManufacturers()
+      .then(manfs => setManufacturers(manfs.map(m => ({ label: m, value: m }))))
+      .catch(console.error);
+
+    api.listEngines()
+      .then(engs => setEngines(engs.map((e: any) => ({ label: `${e.name} (${e.manufacturer})`, value: e.name }))))
+      .catch(console.error)
+      .finally(() => setLoading(false));
+  }, []);
+
+  if (loading) return <div className="page fade-in"><div className="alert info">Loading options...</div></div>;
+
   return (
     <SimpleForm title="Register Aircraft Model" fields={[
-      { name: 'modelName', label: 'Model Name' }, { name: 'manufacturer', label: 'Manufacturer' },
-      { name: 'type', label: 'Type (PASSENGER/CARGO/MIXED)' }, { name: 'motorization', label: 'Motorization' },
-      { name: 'emptyWeight', label: 'Empty Weight' }, { name: 'mtow', label: 'MTOW' },
-      { name: 'maxFuel', label: 'Max Fuel' }, { name: 'ceiling', label: 'Service Ceiling' },
-      { name: 'speed', label: 'Cruise Speed' }, { name: 'wingArea', label: 'Wing Area' },
+      { name: 'modelName', label: 'Model Name' }, 
+      { name: 'manufacturer', label: 'Manufacturer', options: manufacturers.length > 0 ? manufacturers : [{ label: 'Boeing', value: 'Boeing' }, { label: 'Airbus', value: 'Airbus' }] },
+      { name: 'type', label: 'Type', options: [
+        { label: 'PASSENGER', value: 'PASSENGER' },
+        { label: 'CARGO', value: 'CARGO' },
+        { label: 'MIXED', value: 'MIXED' }
+      ] }, 
+      { name: 'motorization', label: 'Motorization', options: [
+        { label: 'TURBOPROP', value: 'TURBOPROP' },
+        { label: 'TURBOFAN', value: 'TURBOFAN' },
+        { label: 'TURBOJET', value: 'TURBOJET' },
+        { label: 'RAM_JET', value: 'RAM_JET' },
+        { label: 'ELECTRIC_PROPELLER', value: 'ELECTRIC_PROPELLER' },
+        { label: 'PISTON', value: 'PISTON' }
+      ] },
+      { name: 'emptyWeight', label: 'Empty Weight (kg)' }, { name: 'mtow', label: 'MTOW (kg)' },
+      { name: 'maxFuel', label: 'Max Fuel (L)' }, { name: 'ceiling', label: 'Service Ceiling (m)' },
+      { name: 'speed', label: 'Cruise Speed (km/h)' }, { name: 'wingArea', label: 'Wing Area (m2)' },
       { name: 'cd', label: 'Drag Coefficient' }, { name: 'cl', label: 'Lift Coefficient' },
-      { name: 'maxPassengerCapacity', label: 'Max Passengers' }, { name: 'engines', label: 'Engine names (comma-separated)' },
-    ]} onSubmit={async (v) => {
-      await api.createModel({ ...v, engines: v.engines.split(',').map((e) => e.trim()),
+      { name: 'maxPassengerCapacity', label: 'Max Passengers' }, 
+      { name: 'engines', label: 'Engine Models', options: engines.length > 0 ? engines : [{ label: 'Nenhum motor registado. Registe um primeiro!', value: '' }], multiple: true },
+    ]} onSubmit={async (v: Record<string, any>) => {
+      const selectedEngines = Array.isArray(v.engines) ? v.engines : [];
+      await api.createModel({ ...v, engines: selectedEngines,
         emptyWeight: +v.emptyWeight, mtow: +v.mtow, maxFuel: +v.maxFuel, ceiling: +v.ceiling,
         speed: +v.speed, wingArea: +v.wingArea, cd: +v.cd, cl: +v.cl, maxPassengerCapacity: +v.maxPassengerCapacity });
     }} />
@@ -65,14 +97,41 @@ export function CompaniesPage() {
 }
 
 export function CollaboratorsPage() {
+  const [companies, setCompanies] = useState<any[]>([]);
+  const [areas, setAreas] = useState<any[]>([]);
+
+  useEffect(() => {
+    Promise.all([api.listCompanyEmployers(), api.listAreaEmployers()])
+      .then(([comps, ar]) => {
+        setCompanies(comps);
+        setAreas(ar);
+      }).catch(console.error);
+  }, []);
+
+  const employerOptions = [
+    ...companies.map(c => ({ label: `${c.id} (Company)`, value: c.id })),
+    ...areas.map(a => ({ label: `${a.id} (Area)`, value: a.id }))
+  ];
+
   return (
     <SimpleForm title="Register Collaborator" fields={[
       { name: 'username', label: 'Username' }, { name: 'password', label: 'Password', type: 'password' },
       { name: 'firstName', label: 'First Name' }, { name: 'lastName', label: 'Last Name' },
       { name: 'email', label: 'Email' }, { name: 'phoneNumber', label: 'Phone' },
-      { name: 'employerId', label: 'Employer ID (IATA or Area code)' },
-      { name: 'customerType', label: 'Customer Type (AIR_TRANSPORT_COMPANY/AIR_CONTROL_AREA)' },
-      { name: 'positionTitle', label: 'Position Title' }, { name: 'clearanceDate', label: 'Clearance Date (YYYY-MM-DD)' },
+      { name: 'customerType', label: 'Customer Type', options: [
+        { label: 'AIR_TRANSPORT_COMPANY', value: 'AIR_TRANSPORT_COMPANY' },
+        { label: 'AIR_CONTROL_AREA', value: 'AIR_CONTROL_AREA' }
+      ] },
+      { name: 'employerId', label: 'Employer ID', options: employerOptions.length > 0 ? employerOptions : [{ label: 'Loading...', value: '' }] },
+      { name: 'positionTitle', label: 'Position Title', options: [
+        { label: 'Pilot', value: 'Pilot' },
+        { label: 'Senior Pilot', value: 'Senior Pilot' },
+        { label: 'Flight Control Operator', value: 'Flight Control Operator' },
+        { label: 'Weather Specialist', value: 'Weather Specialist' },
+        { label: 'Manager', value: 'Manager' },
+        { label: 'Other', value: 'Other' }
+      ] },
+      { name: 'clearanceDate', label: 'Clearance Date (YYYY-MM-DD)' },
     ]} onSubmit={async (v) => { await api.addCollaborator(v); }} />
   );
 }

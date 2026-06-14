@@ -45,6 +45,11 @@ public class AircraftManagementController {
                 new CreateAircraftModelController().getAvailableEngineModels(), EntityMappers::engineModel));
     }
 
+    @GetMapping("/manufacturers")
+    public List<String> manufacturers(final HttpServletRequest request) {
+        return runner.run(request, () -> new java.util.ArrayList<>(new CreateAircraftModelController().getAvailableManufacturers()));
+    }
+
     @PostMapping("/models")
     public Map<String, Object> createModel(@RequestBody final Map<String, Object> body, final HttpServletRequest request) {
         return runner.run(request, () -> {

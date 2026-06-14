@@ -66,6 +66,7 @@ export const api = {
   // Aircraft models
   listModels: () => request<Record<string, unknown>[]>('/api/aircraft/models'),
   listEngines: () => request<Record<string, unknown>[]>('/api/aircraft/engines'),
+  listManufacturers: () => request<string[]>('/api/aircraft/manufacturers'),
   createModel: (body: Record<string, unknown>) => request('/api/aircraft/models', { method: 'POST', body: JSON.stringify(body) }),
   createEngine: (body: Record<string, unknown>) => request('/api/aircraft/engines', { method: 'POST', body: JSON.stringify(body) }),
   addEngineToModel: (aircraftModelId: string, engineModelId: string) => request('/api/aircraft/models/add-engine', { method: 'POST', body: JSON.stringify({ aircraftModelId, engineModelId }) }),
@@ -76,6 +77,8 @@ export const api = {
   registerCompany: (body: Record<string, string>) => request('/api/companies', { method: 'POST', body: JSON.stringify(body) }),
   listCustomers: () => request<Record<string, unknown>[]>('/api/collaborators/customers'),
   listCollaborators: (customerId: string) => request<Record<string, unknown>[]>(`/api/collaborators?customerId=${encodeURIComponent(customerId)}`),
+  listCompanyEmployers: () => request<Record<string, unknown>[]>('/api/collaborators/employers/companies'),
+  listAreaEmployers: () => request<Record<string, unknown>[]>('/api/collaborators/employers/areas'),
   addCollaborator: (body: Record<string, string>) => request('/api/collaborators', { method: 'POST', body: JSON.stringify(body) }),
   editCollaborator: (body: Record<string, string>) => request('/api/collaborators/edit', { method: 'POST', body: JSON.stringify(body) }),
   disableCollaborator: (body: Record<string, string>) => request('/api/collaborators/disable', { method: 'POST', body: JSON.stringify(body) }),
