@@ -4,15 +4,28 @@ import eapli.exemplo.airportmanagement.domain.Airport;
 import eapli.framework.domain.model.AggregateRoot;
 import eapli.framework.domain.model.ValueObject;
 import eapli.framework.validations.Preconditions;
+import jakarta.persistence.*;
 import lombok.Getter;
+import lombok.Setter;
 
+@Getter
+@Entity
 public class FlightRoute implements ValueObject, AggregateRoot<Long> {
-    @Getter
+    @Setter
+    @Id
+    @GeneratedValue(strategy = GenerationType.SEQUENCE)
+    @Column(nullable = false)
+    private Long id;
+
     private RouteDesignator designator;
-    @Getter
+    @ManyToOne
     private Airport startAirport;
-    @Getter
+    @ManyToOne
     private Airport endAirport;
+
+    public FlightRoute() {
+
+    }
 
     public FlightRoute(RouteDesignator designator, Airport startAirport, Airport endAirport)
     {
@@ -37,6 +50,6 @@ public class FlightRoute implements ValueObject, AggregateRoot<Long> {
 
     @Override
     public Long identity() {
-        return null;
+        return id;
     }
 }
