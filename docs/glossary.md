@@ -16,7 +16,9 @@
 | **ATMOSPHERIC DATA** | Represents info of the atmosphere, it stores temperature, barometric pressure (QNH), and humidity. |
 | **BACKOFFICE OPERATOR** | A system actor who feeds base system information (e.g., aircraft models, airports, air traffic areas) into the system so that clients are not overloaded. |
 | **CLOUD LAYER** | Represents info of the clouds, it stores the coverage type and the altitude of the layer. |
+| **CONCURRENCY BLOCK** | A logical grouping of DRAFT flight plans that operate during the same date and time shift (e.g., Morning, Afternoon, Night), used to perform batch simulations and detect airspace overlapping. |
 | **CORE FLIGHT DSL** | A Domain Specific Language used to formally describe flight plans, which must be imported, lexically, syntactically and semantically validated, and processed using ANTLR. |
+| **C-SIMULATOR** | An external system component (written in C) responsible for simulating the physical dynamics of a flight, calculating fuel consumption, and detecting airspace collisions in batch validations. |
 | **DOMAIN-DRIVEN DESIGN (DDD)** | A software engineering approach for tackling complexity in the heart of software by organizing the code to align closely with the business domain. |
 | **DRAG** | An aerodynamic force applied to the aircraft, calculated using the drag coefficient, air density, wing area, and aircraft velocity. |
 | **ENTITY** | A domain object with rich behavior that requires tracking its unique identity over time. |
@@ -24,6 +26,7 @@
 | **FLIGHT** | A connection between two airports. While there may be direct flights and flights with stops, only direct flights are considered. A flight has a unique flight designator (format: $xxn(n)(n)(n)(a)$), type (regular or charter), departure day/time, and scheduled arrival. A flight is an "instantiation" of a route, including flight-specific information like the date/time, aircraft, and load (people and cargo). |
 | **FLIGHT CONTROL OPERATOR (FCO)** | A user from a flight control entity responsible for testing flight plans and simulating air control. |
 | **FLIGHT PLAN** | Describes how a flight takes place, including the fuel load. It represents a complete flight operation and may include multiple take-offs and landings. It is defined by a flight block containing a unique identifier, type, and one or more leg blocks. |
+| **FLIGHT PROFILE** | An operational definition within a flight leg that dictates the specific parameters for the aircraft's phases: Climb, Cruise, and Descend, including targeted speeds, altitudes, and vertical rates. |
 | **LEG (FLIGHT LEG)** | A single, non-stop journey segment between two airports within a flight plan, defined by one take-off and one landing. Each leg contains its own operational data, including departure, arrival, segments, and fuel. |
 | **LIFT** | An aerodynamic force applied to the aircraft, calculated using the lift coefficient, air density, wing area, and aircraft velocity. |
 | **NODE (JUNCTION)** | A connection between two or more segments, so that the aircraft may move between segments. |
@@ -39,6 +42,7 @@
 | **USER STORY** | A short, simple description of a feature or task to be carried out by the development team, reflecting the requirements requested by the client. |
 | **VALUE OBJECT** | An immutable DDD object identified by the equality of its attributes, used to describe, quantify, or classify an Entity without needing its own unique identity. |
 | **VISIBILITY** | Represents the visibility range, it stores the distance in meters and whether it is a Runway Visual Range (RVR) measurement. |
+| **VISITOR PATTERN** | A behavioral software design pattern utilized in the processing of the Core Flight DSL. It separates the syntax parsing logic from the semantic validations and Domain Object creation. |
 | **WEATHER CONDITION** | Represents the general state of the weather (e.g., CLEAR, RAINY, STORMY, FOGGY). |
 | **WEATHER PERSON** | A system actor responsible for registering and importing bulk weather data for specific air control areas into the system. |
 | **WEATHER REPORT** | The root of an aggregate used to manage meteorological data captured or predicted for a specific area at a specific point in time. |
