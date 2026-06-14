@@ -48,9 +48,21 @@ public class FlightRouteController {
 
     @PostMapping("/delete")
     public Map<String, Object> delete(@RequestBody final Map<String, String> body, final HttpServletRequest request) {
-        return runner.run(request, () -> Map.of(
-                "deleted", new DeleteFlightRouteController().deleteFlightRoute(
-                        LocalDateTime.parse(body.get("beforeDateTime")))));
+        return runner.run(request, () -> {
+            final var routeRepo = PersistenceContext.repositories().flightRoutes();
+            eapli.exemplo.flightplanmanagement.domain.FlightRoute route = null;
+            for (final var r : routeRepo.findAll()) {
+                if (r.getDesignator().toString().equalsIgnoreCase(body.get("designator"))) {
+                    route = r;
+                    break;
+                }
+            }
+            if (route == null) {
+                throw new IllegalArgumentException("Route not found");
+            }
+            routeRepo.remove(route);
+            return Map.of("deleted", 1);
+        });
     }
 }
 

@@ -116,4 +116,42 @@ public class FlightPlanController {
             return Map.of("message", new InsertFlightWeatherDataController().applyWeatherToFlightPlan(plan));
         });
     }
+    @GetMapping("/concurrency-blocks")
+    public Map<String, List<Map<String, Object>>> getConcurrencyBlocks(final HttpServletRequest request) {
+        return runner.run(request, () -> {
+            Map<String, List<FlightPlan>> blocks = new ValidateFlightPlanController().groupDraftFlightPlansByConcurrency();
+            Map<String, List<Map<String, Object>>> result = new java.util.TreeMap<>();
+            for (Map.Entry<String, List<FlightPlan>> entry : blocks.entrySet()) {
+                result.put(entry.getKey(), entry.getValue().stream().map(EntityMappers::flightPlanSummary).toList());
+            }
+            return result;
+        });
+    }
+
+    @PostMapping("/validate-batch")
+    public Map<String, Object> validateBatch(@RequestBody final Map<String, List<String>> body, final HttpServletRequest request) {
+        return runner.run(request, () -> {
+            try {
+                final List<String> designators = body.get("flightPlanIds");
+                if (designators == null || designators.isEmpty()) {
+                    throw new IllegalArgumentException("No flight plans selected.");
+                }
+                List<FlightPlan> plansToValidate = new ArrayList<>();
+                for (final FlightPlan p : new ValidateFlightPlanController().listDraftFlightPlans()) {
+                    if (designators.contains(p.flightDesignator().value())) {
+                        plansToValidate.add(p);
+                    }
+                }
+                if (plansToValidate.isEmpty()) {
+                    throw new IllegalArgumentException("No matching DRAFT flight plans found.");
+                }
+                final var result = new ValidateFlightPlanController().validateFlightPlansBatch(plansToValidate);
+                return Map.of(
+                        "passed", result.passed(),
+                        "report", result.rawReport() != null ? result.rawReport() : result.toString());
+            } catch (Exception e) {
+                throw new IllegalStateException("Batch validation failed: " + e.getMessage(), e);
+            }
+        });
+    }
 }

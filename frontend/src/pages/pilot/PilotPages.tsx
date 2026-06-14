@@ -222,16 +222,257 @@ export function ImportFlightPlanPage() {
 }
 
 export function ValidateFlightPlanPage() {
-  const [report, setReport] = useState('');
+  const [activeTab, setActiveTab] = useState<'SINGLE' | 'BATCH'>('BATCH');
+  const [blocks, setBlocks] = useState<Record<string, Record<string, unknown>[]>>({});
+  const [loading, setLoading] = useState(true);
+  const [selectedBlock, setSelectedBlock] = useState<string | null>(null);
+  const [selectedFlights, setSelectedFlights] = useState<string[]>([]);
+  const [simulating, setSimulating] = useState(false);
+  const [report, setReport] = useState<{ passed: boolean; text: string } | null>(null);
+  const [error, setError] = useState('');
+
+  // For Single Mode
+  const [singleDesignator, setSingleDesignator] = useState('');
+
+  const loadBlocks = async () => {
+    setLoading(true);
+    try {
+      const data = await api.concurrencyBlocks();
+      setBlocks(data);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to load concurrency blocks');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => { loadBlocks(); }, []);
+
+  const toggleFlight = (designator: string) => {
+    setSelectedFlights(prev => 
+      prev.includes(designator) ? prev.filter(f => f !== designator) : [...prev, designator]
+    );
+  };
+
+  const runBatchSimulation = async () => {
+    if (selectedFlights.length === 0) return;
+    setSimulating(true);
+    setError('');
+    setReport(null);
+    try {
+      const result = await api.validateBatch(selectedFlights);
+      setReport({ passed: result.passed, text: result.report });
+      if (result.passed) {
+        loadBlocks();
+        setSelectedBlock(null);
+        setSelectedFlights([]);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Batch simulation failed');
+    } finally {
+      setSimulating(false);
+    }
+  };
+
+  const runSingleSimulation = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!singleDesignator) return;
+    setSimulating(true);
+    setError('');
+    setReport(null);
+    try {
+      const result = await api.validateFlightPlan(singleDesignator);
+      setReport({ passed: result.passed, text: result.report });
+      if (result.passed) {
+        loadBlocks();
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Single simulation failed');
+    } finally {
+      setSimulating(false);
+    }
+  };
+
+  const blockNames = Object.keys(blocks);
+
   return (
-    <>
-      <SimpleForm title="Validate / Simulate Flight Plan" fields={[{ name: 'flightPlanId', label: 'Flight Designator' }]}
-        onSubmit={async (v) => {
-          const r = await api.validateFlightPlan(v.flightPlanId);
-          setReport(r.report);
-        }} />
-      {report && <pre className="report-box">{report}</pre>}
-    </>
+    <div className="page fade-in">
+      <header className="page-header" style={{ marginBottom: '1.5rem' }}>
+        <span className="page-eyebrow">Operations</span>
+        <h1>Validate / Simulate Flight Plans</h1>
+        <p className="subtitle">Run C-Simulator for physics and collision validation.</p>
+      </header>
+
+      {/* Tabs */}
+      <div style={{ display: 'flex', gap: '1rem', borderBottom: '1px solid var(--border-color)', marginBottom: '2rem' }}>
+        <button 
+          className="btn-secondary"
+          style={{ borderBottom: activeTab === 'BATCH' ? '2px solid var(--primary)' : 'none', borderRadius: '8px 8px 0 0', backgroundColor: activeTab === 'BATCH' ? 'var(--bg-card)' : 'transparent' }}
+          onClick={() => { setActiveTab('BATCH'); setReport(null); setError(''); }}
+        >
+          Concurrency Blocks (Batch)
+        </button>
+        <button 
+          className="btn-secondary"
+          style={{ borderBottom: activeTab === 'SINGLE' ? '2px solid var(--primary)' : 'none', borderRadius: '8px 8px 0 0', backgroundColor: activeTab === 'SINGLE' ? 'var(--bg-card)' : 'transparent' }}
+          onClick={() => { setActiveTab('SINGLE'); setReport(null); setError(''); }}
+        >
+          Direct Search (Single)
+        </button>
+      </div>
+
+      {error && <div className="alert error fade-in" style={{ marginBottom: '1.5rem' }}>{error}</div>}
+
+      {/* SINGLE MODE */}
+      {activeTab === 'SINGLE' && (
+        <div className="glass-panel fade-in" style={{ padding: '2rem', maxWidth: '600px' }}>
+          <form onSubmit={runSingleSimulation}>
+            <label style={{ display: 'block', marginBottom: '1.5rem' }}>
+              <strong>Flight Designator</strong>
+              <input 
+                type="text" 
+                value={singleDesignator} 
+                onChange={e => setSingleDesignator(e.target.value)} 
+                required 
+                placeholder="e.g. TP123"
+                style={{ width: '100%', padding: '0.75rem', marginTop: '0.5rem', borderRadius: '8px', border: '1px solid var(--border-color)', backgroundColor: 'var(--bg-body)', color: 'var(--text-color)' }}
+              />
+            </label>
+            <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+              <button type="submit" className="btn-primary" disabled={simulating || !singleDesignator}>
+                {simulating ? 'Simulating...' : 'Run Simulation'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* BATCH MODE */}
+      {activeTab === 'BATCH' && (
+        <>
+          {loading ? (
+            <div className="alert info">Radar scanning for DRAFT flight plans...</div>
+          ) : blockNames.length === 0 ? (
+            <div className="glass-panel" style={{ padding: '3rem', textAlign: 'center' }}>
+              <h2 style={{ margin: 0, color: 'var(--text-muted)' }}>No DRAFT flight plans pending validation.</h2>
+            </div>
+          ) : (
+            <div style={{ display: 'flex', gap: '2rem', flexWrap: 'wrap' }} className="fade-in">
+              {/* Blocks List */}
+              <div style={{ flex: '1', minWidth: '300px' }}>
+                <h3 style={{ marginBottom: '1rem' }}>Traffic Blocks</h3>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                  {blockNames.map(name => {
+                    const count = blocks[name].length;
+                    const isSelected = selectedBlock === name;
+                    return (
+                      <div 
+                        key={name}
+                        className="glass-panel"
+                        style={{ 
+                          padding: '1.5rem', 
+                          cursor: 'pointer',
+                          border: isSelected ? '2px solid var(--primary)' : '1px solid var(--border-color)',
+                          transform: isSelected ? 'translateY(-2px)' : 'none',
+                          transition: 'all 0.2s ease',
+                          backgroundColor: isSelected ? 'hsla(var(--primary-hue), 85%, 65%, 0.1)' : 'var(--bg-card)'
+                        }}
+                        onClick={() => { setSelectedBlock(name); setSelectedFlights([]); }}
+                      >
+                        <h4 style={{ margin: '0 0 0.5rem 0' }}>{name}</h4>
+                        <span className="page-eyebrow" style={{ fontSize: '0.8rem' }}>{count} Overlapping Flights</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Flights in Selected Block */}
+              <div style={{ flex: '2', minWidth: '400px' }}>
+                {selectedBlock ? (
+                  <div className="glass-panel fade-in" style={{ padding: '2rem' }}>
+                    <h3 style={{ marginTop: 0 }}>Concurrent Flights in {selectedBlock.split(' - ')[1] || selectedBlock}</h3>
+                    <p style={{ color: 'var(--text-muted)', marginBottom: '1.5rem' }}>Select flights to simulate together.</p>
+                    
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                      {blocks[selectedBlock].map((flight: any) => {
+                        const desig = String(flight.designator);
+                        const isChecked = selectedFlights.includes(desig);
+                        return (
+                          <label 
+                            key={desig} 
+                            style={{ 
+                              display: 'flex', 
+                              alignItems: 'center', 
+                              gap: '1rem',
+                              padding: '1rem',
+                              borderRadius: '8px',
+                              backgroundColor: 'var(--bg-body)',
+                              border: '1px solid var(--border-color)',
+                              cursor: 'pointer',
+                              transition: 'background-color 0.2s ease'
+                            }}
+                          >
+                            <input 
+                              type="checkbox" 
+                              checked={isChecked}
+                              onChange={() => toggleFlight(desig)}
+                              style={{ width: '1.2rem', height: '1.2rem', accentColor: 'var(--primary)' }}
+                            />
+                            <div style={{ flex: 1, display: 'flex', justifyContent: 'space-between' }}>
+                              <strong>{desig}</strong>
+                              <span style={{ color: 'var(--text-muted)' }}>{String(flight.from)} → {String(flight.to)}</span>
+                            </div>
+                          </label>
+                        );
+                      })}
+                    </div>
+
+                    <div style={{ marginTop: '2rem', display: 'flex', justifyContent: 'flex-end' }}>
+                      <button 
+                        className="btn-primary" 
+                        disabled={selectedFlights.length === 0 || simulating}
+                        onClick={runBatchSimulation}
+                      >
+                        {simulating ? 'Simulating...' : `Simulate ${selectedFlights.length} Flights`}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="glass-panel" style={{ padding: '3rem', textAlign: 'center', opacity: 0.5 }}>
+                    <p>Select a block to view flights.</p>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </>
+      )}
+
+      {/* Shared Report View */}
+      {simulating && (
+        <div className="alert info fade-in" style={{ marginTop: '2rem', textAlign: 'center' }}>
+          <strong>Simulation in progress...</strong><br/>
+          Analyzing physical boundaries, weather impact, and traffic collision avoidance systems.
+        </div>
+      )}
+      
+      {report && (
+        <div className={`alert ${report.passed ? 'info' : 'error'} fade-in`} style={{ marginTop: '2rem' }}>
+          <h4 style={{ marginTop: 0 }}>{report.passed ? 'SUCCESS: VALIDATED' : 'CRITICAL FAILURE: DRAFT'}</h4>
+          <pre style={{ 
+            margin: 0, 
+            whiteSpace: 'pre-wrap', 
+            fontSize: '0.85rem', 
+            fontFamily: 'var(--font-mono)',
+            maxHeight: '400px',
+            overflowY: 'auto'
+          }}>
+            {report.text}
+          </pre>
+        </div>
+      )}
+    </div>
   );
 }
 

@@ -97,7 +97,7 @@ export const api = {
 
   // Routes & flights
   createRoute: (body: Record<string, string>) => request('/api/routes', { method: 'POST', body: JSON.stringify(body) }),
-  deleteRoutes: (beforeDateTime: string) => request('/api/routes/delete', { method: 'POST', body: JSON.stringify({ beforeDateTime }) }),
+  deleteRoute: (designator: string) => request('/api/routes/delete', { method: 'POST', body: JSON.stringify({ designator }) }),
   assignableAircraft: () => request<Record<string, unknown>[]>('/api/flights/aircraft'),
   createFlight: (body: Record<string, string>) => request('/api/flights', { method: 'POST', body: JSON.stringify(body) }),
 
@@ -111,6 +111,8 @@ export const api = {
     return request<Record<string, unknown>>('/api/flight-plans/import', { method: 'POST', body: formData });
   },
   validateFlightPlan: (flightPlanId: string) => request<{ passed: boolean; report: string }>('/api/flight-plans/validate', { method: 'POST', body: JSON.stringify({ flightPlanId }) }),
+  concurrencyBlocks: () => request<Record<string, Record<string, unknown>[]>>('/api/flight-plans/concurrency-blocks'),
+  validateBatch: (flightPlanIds: string[]) => request<{ passed: boolean; report: string }>('/api/flight-plans/validate-batch', { method: 'POST', body: JSON.stringify({ flightPlanIds }) }),
   insertWeatherInPlan: (flightDesignator: string) => request<{ message: string }>('/api/flight-plans/insert-weather', { method: 'POST', body: JSON.stringify({ flightDesignator }) }),
 
   // Weather

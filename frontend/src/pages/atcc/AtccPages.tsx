@@ -148,9 +148,9 @@ export function CreateRoutePage() {
 
 export function DeleteRoutesPage() {
   return (
-    <SimpleForm title="Delete Flight Routes" subtitle="Deletes routes scheduled before the given datetime" fields={[
-      { name: 'beforeDateTime', label: 'Before DateTime (ISO-8601)' },
-    ]} onSubmit={async (v) => { await api.deleteRoutes(v.beforeDateTime); }} />
+    <SimpleForm title="Delete Specific Flight Route" subtitle="Warning: This bypasses flight validations and deletes the route directly" fields={[
+      { name: 'designator', label: 'Route Designator' },
+    ]} onSubmit={async (v) => { await api.deleteRoute(v.designator); }} />
   );
 }
 
