@@ -1,6 +1,5 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { api } from '../../api/client';
-import SimpleForm from '../../components/SimpleForm';
 
 export function FlightPlansListPage() {
   const [plans, setPlans] = useState<Record<string, unknown>[]>([]);
@@ -477,8 +476,126 @@ export function ValidateFlightPlanPage() {
 }
 
 export function InsertWeatherPlanPage() {
+  const [plans, setPlans] = useState<any[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [actionLoading, setActionLoading] = useState<string | null>(null);
+  const [message, setMessage] = useState('');
+  const [error, setError] = useState('');
+
+  const loadPlans = async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const data = await api.listFlightPlans('ALL_ELIGIBLE');
+      setPlans(data);
+    } catch (err: any) {
+      setError(err instanceof Error ? err.message : 'Failed to retrieve eligible flight plans');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadPlans();
+  }, []);
+
+  const handleApplyWeather = async (designator: string) => {
+    setActionLoading(designator);
+    setMessage('');
+    setError('');
+    try {
+      const res = await api.insertWeatherInPlan(designator);
+      setMessage(res.message || 'Weather data successfully applied.');
+      await loadPlans();
+    } catch (err: any) {
+      setError(err instanceof Error ? err.message : 'Failed to apply weather data to flight plan');
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
   return (
-    <SimpleForm title="Insert Weather Data in Flight Plan" fields={[{ name: 'flightDesignator', label: 'Flight Designator' }]}
-      onSubmit={async (v) => { await api.insertWeatherInPlan(v.flightDesignator); }} />
+    <div className="page fade-in">
+      <header className="page-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div>
+          <h1>Apply Weather to Flight Plan</h1>
+          <p className="subtitle">Automatically inserts corresponding wind conditions into the selected flight plan</p>
+        </div>
+        <button className="btn btn-secondary" onClick={loadPlans} disabled={loading} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+          {loading ? 'Refreshing...' : '🔄 Refresh List'}
+        </button>
+      </header>
+
+      {error && <div className="alert error fade-in">{error}</div>}
+      {message && <div className="alert info fade-in" style={{ whiteSpace: 'pre-wrap' }}>{message}</div>}
+
+      {loading && plans.length === 0 ? (
+        <div style={{ textAlign: 'center', padding: '3rem' }}>
+          <span className="spinner"></span>
+          <p style={{ marginTop: '1rem', color: 'var(--color-text-light)' }}>Loading eligible flight plans...</p>
+        </div>
+      ) : plans.length === 0 ? (
+        <div className="glass-panel" style={{ padding: '3rem', textAlign: 'center', borderRadius: '12px' }}>
+          <p style={{ fontSize: '1.2rem', color: 'var(--color-text-light)', margin: 0 }}>
+            There are no available Flight Plans (DRAFT or VALIDATED).
+          </p>
+        </div>
+      ) : (
+        <div className="table-wrap glass-panel" style={{ marginTop: '1.5rem', borderRadius: '12px' }}>
+          <table>
+            <thead>
+              <tr>
+                <th>Designator</th>
+                <th>From</th>
+                <th>To</th>
+                <th>Departure Date</th>
+                <th>Status</th>
+                <th style={{ textAlign: 'right' }}>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {plans.map((p) => (
+                <tr key={String(p.designator)} className="fade-in">
+                  <td style={{ fontWeight: 'bold', color: 'var(--color-primary)' }}>{String(p.designator)}</td>
+                  <td>{String(p.from)}</td>
+                  <td>{String(p.to)}</td>
+                  <td>{String(p.date)}</td>
+                  <td>
+                    <span 
+                      style={{ 
+                        display: 'inline-block',
+                        padding: '4px 10px',
+                        borderRadius: '12px',
+                        fontSize: '0.75rem',
+                        fontWeight: 'bold',
+                        background: String(p.status).includes('DRAFT') ? 'rgba(255, 160, 0, 0.2)' : 'rgba(40, 200, 60, 0.2)',
+                        color: String(p.status).includes('DRAFT') ? '#ffb84d' : '#2ecc71'
+                      }}
+                    >
+                      {String(p.status)}
+                    </span>
+                  </td>
+                  <td style={{ textAlign: 'right' }}>
+                    <button 
+                      className="btn-primary" 
+                      style={{ padding: '6px 12px', fontSize: '0.85rem', display: 'inline-flex', alignItems: 'center', gap: '6px' }}
+                      onClick={() => handleApplyWeather(String(p.designator))}
+                      disabled={actionLoading !== null}
+                    >
+                      {actionLoading === String(p.designator) ? (
+                        <span className="spinner" style={{ width: '12px', height: '12px', borderWidth: '2px' }}></span>
+                      ) : (
+                        '☀️ Apply Weather'
+                      )}
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
   );
 }
+
