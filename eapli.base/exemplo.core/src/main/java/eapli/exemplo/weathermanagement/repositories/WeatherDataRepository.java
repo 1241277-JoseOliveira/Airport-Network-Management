@@ -23,4 +23,6 @@ public interface WeatherDataRepository extends DomainRepository<Long, WeatherDat
      * @return all matching WeatherData records, or empty if none exist
      */
     Iterable<WeatherData> findByAreaCodeAndDate(AreaCode areaCode, LocalDate referenceDate);
+
+    Iterable<WeatherData> findByAreaCode(AreaCode areaCode);
 }

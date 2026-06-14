@@ -41,14 +41,19 @@ public class WeatherController {
     @GetMapping
     public List<WeatherDataResponse> consult(
             @RequestParam("areaCode") final String areaCode,
-            @RequestParam("date") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) final LocalDate date,
+            @RequestParam(value = "date", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) final LocalDate date,
             final HttpServletRequest request) {
 
         final String username = AuthRequestSupport.username(request);
 
         return sessionService.runWithSession(username, () -> {
             final ConsultWeatherDataController controller = new ConsultWeatherDataController();
-            final List<WeatherDataDTO> data = controller.consultWeatherData(areaCode, date);
+            final List<WeatherDataDTO> data;
+            if (date != null) {
+                data = controller.consultWeatherData(areaCode, date);
+            } else {
+                data = controller.consultWeatherData(areaCode);
+            }
 
             final List<WeatherDataResponse> result = new ArrayList<>();
             for (final WeatherDataDTO dto : data) {

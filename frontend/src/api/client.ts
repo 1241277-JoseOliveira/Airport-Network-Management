@@ -106,7 +106,11 @@ export const api = {
 
   // Weather
   weatherAreas: () => request<string[]>('/api/weather/areas'),
-  weather: (areaCode: string, date: string) => request<Record<string, unknown>[]>(`/api/weather?areaCode=${encodeURIComponent(areaCode)}&date=${encodeURIComponent(date)}`),
+  weather: (areaCode: string, date?: string) => {
+    let url = `/api/weather?areaCode=${encodeURIComponent(areaCode)}`;
+    if (date) url += `&date=${encodeURIComponent(date)}`;
+    return request<Record<string, unknown>[]>(url);
+  },
   registerWeather: (body: Record<string, unknown>) => request('/api/weather/operations/register', { method: 'POST', body: JSON.stringify(body) }),
   importBulkWeather: (file: File) => {
     const formData = new FormData();

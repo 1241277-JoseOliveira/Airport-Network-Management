@@ -45,4 +45,14 @@ public class JpaWeatherDataRepository
         q.setParameter("referenceDate", referenceDate);
         return q.getResultList();
     }
+
+    @Override
+    public Iterable<WeatherData> findByAreaCode(final AreaCode areaCode) {
+        final TypedQuery<WeatherData> q = entityManager().createQuery(
+                "SELECT w FROM WeatherData w " +
+                        "WHERE w.areaCode.code = :areaCode",
+                WeatherData.class);
+        q.setParameter("areaCode", areaCode.toString());
+        return q.getResultList();
+    }
 }

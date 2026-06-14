@@ -48,4 +48,13 @@ public class AreaWeatherCondition implements ValueObject {
     public Temperature temperature() {
         return temperature;
     }
+
+    @Override
+    public String toString() {
+        return String.format("Wind: %.1fm/s @ %.1fº | Visibility: %.1fkm | Precip: %s (%.1fmm/h) | Temp: %.1fºC",
+                wind.speedMs(), wind.directionDeg(),
+                visibility.distanceKm(),
+                precipitation.type(), precipitation.intensityMmPerHour(),
+                temperature.valueCelsius());
+    }
 }

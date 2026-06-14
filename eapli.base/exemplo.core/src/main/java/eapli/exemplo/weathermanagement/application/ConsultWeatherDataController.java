@@ -92,6 +92,24 @@ public class ConsultWeatherDataController {
         return result;
     }
 
+    public List<WeatherDataDTO> consultWeatherData(final String areaCodeValue) {
+        authz.ensureAuthenticatedUserHasAnyOf(
+                AlSafeRoles.WEATHER_PERSON,
+                AlSafeRoles.PILOT,
+                AlSafeRoles.FLIGHT_CONTROL_OPERATOR);
+
+        ensureAreaExists(areaCodeValue);
+
+        final AreaCode areaCode = new AreaCode(areaCodeValue);
+        final Iterable<WeatherData> records = weatherRepo.findByAreaCode(areaCode);
+
+        final List<WeatherDataDTO> result = new ArrayList<>();
+        for (final WeatherData wd : records) {
+            result.add(toDTO(wd));
+        }
+        return result;
+    }
+
     // ── helpers ──────────────────────────────────────────────────────────────
 
     private void ensureAreaExists(final String areaCodeValue) {

@@ -841,3 +841,221 @@ td.empty {
     padding: 1.5rem;
   }
 }
+
+/* =========================================
+   Weather Page Styles
+   ========================================= */
+
+.weather-header {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  margin-bottom: 3rem;
+}
+
+.header-icon {
+  width: 64px;
+  height: 64px;
+  background: linear-gradient(135deg, hsla(var(--primary-hue), 85%, 65%, 0.2), hsla(var(--secondary-hue), 85%, 55%, 0.2));
+  border-radius: 20px;
+  display: grid;
+  place-items: center;
+  font-size: 2rem;
+  box-shadow: 0 8px 32px hsla(var(--primary-hue), 85%, 65%, 0.15);
+  border: 1px solid var(--glass-border);
+}
+
+.weather-filter-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  padding: 1.5rem 2rem;
+  margin-bottom: 3rem;
+  gap: 2rem;
+}
+
+.weather-filter-card .input-group {
+  flex: 1;
+  max-width: 400px;
+}
+
+.weather-filter-card label {
+  font-size: 0.85rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 0.75rem;
+  color: var(--text-muted);
+}
+
+.weather-search-btn {
+  padding: 0.875rem 2.5rem;
+}
+
+.weather-empty-state {
+  text-align: center;
+  padding: 5rem 2rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin-top: 2rem;
+  border-style: dashed;
+}
+
+.empty-icon {
+  font-size: 3.5rem;
+  margin-bottom: 1rem;
+  opacity: 0.5;
+  filter: grayscale(1);
+}
+
+.weather-empty-state h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1.5rem;
+}
+
+.weather-empty-state p {
+  color: var(--text-muted);
+  max-width: 400px;
+  line-height: 1.6;
+}
+
+.weather-reports-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+  gap: 2rem;
+}
+
+.modern-weather-card {
+  background: var(--bg-elevated);
+  border-radius: 24px;
+  border: 1px solid var(--glass-border);
+  overflow: hidden;
+  transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: var(--shadow);
+}
+
+.modern-weather-card:hover {
+  transform: translateY(-8px);
+  border-color: var(--border);
+  box-shadow: 0 20px 40px rgba(0,0,0,0.5);
+}
+
+.mwc-header {
+  padding: 1.5rem;
+  background: hsla(0,0%,0%,0.2);
+  border-bottom: 1px solid var(--glass-border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.mwc-location {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.mwc-area-badge {
+  background: var(--primary);
+  color: white;
+  padding: 0.25rem 0.75rem;
+  border-radius: 8px;
+  font-weight: 700;
+  font-size: 0.85rem;
+  letter-spacing: 0.05em;
+  display: inline-block;
+  width: fit-content;
+}
+
+.mwc-source {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  font-family: 'JetBrains Mono', monospace;
+}
+
+.mwc-date {
+  background: hsla(0,0%,100%,0.05);
+  padding: 0.5rem 1rem;
+  border-radius: 12px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--text);
+}
+
+.mwc-conditions {
+  padding: 1.5rem;
+}
+
+.condition-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem;
+}
+
+.metric {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem;
+  background: hsla(0,0%,100%,0.02);
+  border-radius: 16px;
+  border: 1px solid hsla(0,0%,100%,0.02);
+  transition: background 0.3s;
+}
+
+.metric:hover {
+  background: hsla(0,0%,100%,0.04);
+}
+
+.metric-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  font-size: 1.25rem;
+}
+
+.metric-icon.blue { background: hsla(210, 80%, 60%, 0.15); color: #60a5fa; }
+.metric-icon.purple { background: hsla(270, 80%, 60%, 0.15); color: #c084fc; }
+.metric-icon.cyan { background: hsla(190, 80%, 60%, 0.15); color: #22d3ee; }
+.metric-icon.orange { background: hsla(30, 80%, 60%, 0.15); color: #fb923c; }
+
+.metric-details {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.metric-label {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.metric-value {
+  font-weight: 700;
+  font-size: 1.1rem;
+  color: var(--text);
+}
+
+@media (max-width: 768px) {
+  .weather-filter-card {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  
+  .weather-search-btn {
+    width: 100%;
+  }
+  
+  .condition-row {
+    grid-template-columns: 1fr;
+  }
+}

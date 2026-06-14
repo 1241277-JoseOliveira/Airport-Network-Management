@@ -40,6 +40,17 @@ public class InMemoryWeatherDataRepository
         }
         return result;
     }
+
+    @Override
+    public Iterable<WeatherData> findByAreaCode(final AreaCode areaCode) {
+        final List<WeatherData> result = new ArrayList<>();
+        for (final WeatherData data : findAll()) {
+            if (data.areaCode().equals(areaCode)) {
+                result.add(data);
+            }
+        }
+        return result;
+    }
 }
 
 
