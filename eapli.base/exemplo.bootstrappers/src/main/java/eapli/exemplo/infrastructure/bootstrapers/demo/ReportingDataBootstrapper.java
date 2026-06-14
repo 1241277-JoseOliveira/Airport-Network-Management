@@ -10,6 +10,7 @@ import eapli.exemplo.airportmanagement.repositories.AirportRepository;
 import eapli.exemplo.companymanagement.domain.AirTransportCompany;
 import eapli.exemplo.companymanagement.repositories.AirTransportCompanyRepository;
 import eapli.exemplo.flightmanagement.domain.Flight;
+import eapli.exemplo.flightmanagement.domain.FlightStatus;
 import eapli.exemplo.flightmanagement.repositories.FlightRepository;
 import eapli.exemplo.flightplanmanagement.domain.FlightRoute;
 import eapli.exemplo.flightplanmanagement.domain.RouteDesignator;
@@ -107,16 +108,18 @@ public class ReportingDataBootstrapper implements Action {
             // TAP: OPO -> LIS (3 flights — original)
             if (csTqm != null) {
                 FlightRoute routeTp12 = buildRoute("TP12", opo, lis);
-                ensureFlight(flightRepo, csTqm, routeTp12, LocalDateTime.of(2026, 5, 10, 10, 0));
-                ensureFlight(flightRepo, csTqm, routeTp12, LocalDateTime.of(2026, 5, 15, 14, 0));
-                ensureFlight(flightRepo, csTqm, routeTp12, LocalDateTime.of(2026, 5, 20, 8, 30));
+                ensureFlight(flightRepo, csTqm, routeTp12, LocalDateTime.of(2026, 6, 1, 10, 0), FlightStatus.COMPLETED);
+                ensureFlight(flightRepo, csTqm, routeTp12, LocalDateTime.of(2026, 6, 2, 14, 0), FlightStatus.CANCELLED);
+                ensureFlight(flightRepo, csTqm, routeTp12, LocalDateTime.of(2026, 6, 3, 8, 30), FlightStatus.COMPLETED);
+                ensureFlight(flightRepo, csTqm, routeTp12, LocalDateTime.of(2026, 6, 25, 8, 30), FlightStatus.SCHEDULED);
             }
 
             // TAP: OPO -> LIS with A330
             if (csToa != null) {
                 FlightRoute routeTp13 = buildRoute("TP13", opo, lis);
-                ensureFlight(flightRepo, csToa, routeTp13, LocalDateTime.of(2026, 6, 5, 9, 0));
-                ensureFlight(flightRepo, csToa, routeTp13, LocalDateTime.of(2026, 6, 10, 16, 0));
+                ensureFlight(flightRepo, csToa, routeTp13, LocalDateTime.of(2026, 6, 5, 9, 0), FlightStatus.COMPLETED);
+                ensureFlight(flightRepo, csToa, routeTp13, LocalDateTime.of(2026, 6, 10, 16, 0), FlightStatus.PENDING);
+                ensureFlight(flightRepo, csToa, routeTp13, LocalDateTime.of(2026, 6, 15, 16, 0), FlightStatus.SCHEDULED);
             }
 
             // Lufthansa: FRA -> LIS
@@ -126,8 +129,9 @@ public class ReportingDataBootstrapper implements Action {
                 Airport lisDetached = new Airport(lis.identity(), lis.icaoCode(), lis.location(),
                         lis.coordinates(), lis.elevation(), lis.areaCode());
                 FlightRoute routeLh01 = buildRoute("LH01", fraDetached, lisDetached);
-                ensureFlight(flightRepo, dAiby, routeLh01, LocalDateTime.of(2026, 6, 15, 6, 0));
-                ensureFlight(flightRepo, dAiby, routeLh01, LocalDateTime.of(2026, 6, 22, 6, 0));
+                ensureFlight(flightRepo, dAiby, routeLh01, LocalDateTime.of(2026, 6, 15, 6, 0), FlightStatus.COMPLETED);
+                ensureFlight(flightRepo, dAiby, routeLh01, LocalDateTime.of(2026, 6, 22, 6, 0), FlightStatus.PENDING);
+                ensureFlight(flightRepo, dAiby, routeLh01, LocalDateTime.of(2026, 6, 26, 6, 0), FlightStatus.SCHEDULED);
             }
 
             // British Airways: LHR -> LIS
@@ -137,7 +141,8 @@ public class ReportingDataBootstrapper implements Action {
                 Airport lisDetached = new Airport(lis.identity(), lis.icaoCode(), lis.location(),
                         lis.coordinates(), lis.elevation(), lis.areaCode());
                 FlightRoute routeBa01 = buildRoute("BA01", lhrDetached, lisDetached);
-                ensureFlight(flightRepo, gEuua, routeBa01, LocalDateTime.of(2026, 6, 20, 7, 0));
+                ensureFlight(flightRepo, gEuua, routeBa01, LocalDateTime.of(2026, 6, 20, 7, 0), FlightStatus.COMPLETED);
+                ensureFlight(flightRepo, gEuua, routeBa01, LocalDateTime.of(2026, 6, 28, 7, 0), FlightStatus.CANCELLED);
             }
 
             // TAP: OPO -> MAD
@@ -145,8 +150,9 @@ public class ReportingDataBootstrapper implements Action {
                 Airport opoD = new Airport(opo.identity(), opo.icaoCode(), opo.location(), opo.coordinates(), opo.elevation(), opo.areaCode());
                 Airport madD = new Airport(mad.identity(), mad.icaoCode(), mad.location(), mad.coordinates(), mad.elevation(), mad.areaCode());
                 FlightRoute routeTp21 = buildRoute("TP21", opoD, madD);
-                ensureFlight(flightRepo, csTpa, routeTp21, LocalDateTime.of(2026, 7, 1, 10, 30));
-                ensureFlight(flightRepo, csTpa, routeTp21, LocalDateTime.of(2026, 7, 8, 10, 30));
+                ensureFlight(flightRepo, csTpa, routeTp21, LocalDateTime.of(2026, 6, 1, 10, 30), FlightStatus.COMPLETED);
+                ensureFlight(flightRepo, csTpa, routeTp21, LocalDateTime.of(2026, 6, 8, 10, 30), FlightStatus.COMPLETED);
+                ensureFlight(flightRepo, csTpa, routeTp21, LocalDateTime.of(2026, 6, 20, 10, 30), FlightStatus.SCHEDULED);
             }
 
             LOGGER.info("-> ReportingDataBootstrapper completed successfully.");
@@ -210,9 +216,12 @@ public class ReportingDataBootstrapper implements Action {
     }
 
     private void ensureFlight(FlightRepository repo, Aircraft aircraft,
-                               FlightRoute route, LocalDateTime departure) {
+                               FlightRoute route, LocalDateTime departure, FlightStatus status) {
         try {
             Flight flight = new Flight(aircraft, route, departure);
+            if (status != null) {
+                flight.changeStatus(status);
+            }
             repo.save(flight);
             LOGGER.info("-> Flight {} {} registered.", route, departure);
         } catch (Exception e) {
