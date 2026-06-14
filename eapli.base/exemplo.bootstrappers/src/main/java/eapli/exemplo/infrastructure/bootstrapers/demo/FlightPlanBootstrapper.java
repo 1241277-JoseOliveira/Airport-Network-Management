@@ -52,8 +52,8 @@ public class FlightPlanBootstrapper implements Action {
                     .withPilot(Username.valueOf("pilot1"));
 
             b.startLeg(1);
-            b.withLegDeparture(new IataCode("OPO"), LocalDateTime.of(2025, 12, 1, 8, 30));
-            b.withLegArrival(  new IataCode("LIS"), LocalDateTime.of(2025, 12, 1, 9, 45));
+            b.withLegDeparture(new IataCode("OPO"), LocalDateTime.of(2026, 6, 1, 8, 30));
+            b.withLegArrival(  new IataCode("LIS"), LocalDateTime.of(2026, 6, 1, 9, 45));
             b.withLegFuel(new FuelLoad(18000.0));
             b.withCurrentLegProfile(profile(210.0, 3000.0, 460.0, 140.0, 0.0));
 
@@ -94,8 +94,8 @@ public class FlightPlanBootstrapper implements Action {
 
             // LEG 1: OPO -> LIS
             b.startLeg(1);
-            b.withLegDeparture(new IataCode("OPO"), LocalDateTime.of(2025, 12, 2, 10, 0));
-            b.withLegArrival(  new IataCode("LIS"), LocalDateTime.of(2025, 12, 2, 11, 30));
+            b.withLegDeparture(new IataCode("OPO"), LocalDateTime.of(2026, 6, 2, 10, 0));
+            b.withLegArrival(  new IataCode("LIS"), LocalDateTime.of(2026, 6, 2, 11, 30));
             b.withLegFuel(new FuelLoad(20000.0));
             b.withCurrentLegProfile(profile(220.0, 3200.0, 470.0, 145.0, 0.0));
 
@@ -110,8 +110,8 @@ public class FlightPlanBootstrapper implements Action {
 
             // LEG 2: LIS -> FAO  (DEP 12:30 > ARR Leg1 11:30 ✓; LIS==LIS ✓)
             b.startLeg(2);
-            b.withLegDeparture(new IataCode("LIS"), LocalDateTime.of(2025, 12, 2, 12, 30));
-            b.withLegArrival(  new IataCode("FAO"), LocalDateTime.of(2025, 12, 2, 13, 15));
+            b.withLegDeparture(new IataCode("LIS"), LocalDateTime.of(2026, 6, 2, 12, 30));
+            b.withLegArrival(  new IataCode("FAO"), LocalDateTime.of(2026, 6, 2, 13, 15));
             b.withLegFuel(new FuelLoad(10000.0));
 
             b.startSegment()
@@ -143,8 +143,8 @@ public class FlightPlanBootstrapper implements Action {
                     .withPilot(Username.valueOf("pilot2"));
 
             b.startLeg(1);
-            b.withLegDeparture(new IataCode("FRA"), LocalDateTime.of(2025, 12, 3, 6, 0));
-            b.withLegArrival(  new IataCode("LIS"), LocalDateTime.of(2025, 12, 3, 8, 30));
+            b.withLegDeparture(new IataCode("FRA"), LocalDateTime.of(2026, 6, 3, 6, 0));
+            b.withLegArrival(  new IataCode("LIS"), LocalDateTime.of(2026, 6, 3, 8, 30));
             b.withLegFuel(new FuelLoad(22000.0));
             b.withCurrentLegProfile(profile(230.0, 3500.0, 480.0, 150.0, 0.0));
 
@@ -184,8 +184,8 @@ public class FlightPlanBootstrapper implements Action {
                     .withPilot(Username.valueOf("pilot1"));
 
             b.startLeg(1);
-            b.withLegDeparture(new IataCode("LIS"), LocalDateTime.of(2025, 12, 4, 14, 0));
-            b.withLegArrival(  new IataCode("MAD"), LocalDateTime.of(2025, 12, 4, 15, 30));
+            b.withLegDeparture(new IataCode("LIS"), LocalDateTime.of(2026, 6, 4, 14, 0));
+            b.withLegArrival(  new IataCode("MAD"), LocalDateTime.of(2026, 6, 4, 15, 30));
             b.withLegFuel(new FuelLoad(14000.0));
             b.withCurrentLegProfile(profile(200.0, 2500.0, 440.0, 135.0, 0.0));
 
@@ -218,8 +218,8 @@ public class FlightPlanBootstrapper implements Action {
                     .withPilot(Username.valueOf("pilot3"));
 
             b.startLeg(1);
-            b.withLegDeparture(new IataCode("LHR"), LocalDateTime.of(2025, 12, 5, 7, 0));
-            b.withLegArrival(  new IataCode("LIS"), LocalDateTime.of(2025, 12, 5, 9, 30));
+            b.withLegDeparture(new IataCode("LHR"), LocalDateTime.of(2026, 6, 5, 7, 0));
+            b.withLegArrival(  new IataCode("LIS"), LocalDateTime.of(2026, 6, 5, 9, 30));
             b.withLegFuel(new FuelLoad(19000.0));
             b.withCurrentLegProfile(profile(220.0, 3500.0, 480.0, 145.0, 0.0));
 
@@ -259,8 +259,8 @@ public class FlightPlanBootstrapper implements Action {
                     .withPilot(Username.valueOf("pilot1"));
 
             b.startLeg(1);
-            b.withLegDeparture(new IataCode("OPO"), LocalDateTime.of(2025, 12, 6, 9, 0));
-            b.withLegArrival(  new IataCode("MAD"), LocalDateTime.of(2025, 12, 6, 10, 30));
+            b.withLegDeparture(new IataCode("OPO"), LocalDateTime.of(2026, 6, 6, 9, 0));
+            b.withLegArrival(  new IataCode("MAD"), LocalDateTime.of(2026, 6, 6, 10, 30));
             b.withLegFuel(new FuelLoad(16000.0));
             b.withCurrentLegProfile(profile(200.0, 2500.0, 440.0, 135.0, 0.0));
 
@@ -293,8 +293,8 @@ public class FlightPlanBootstrapper implements Action {
                     .withPilot(Username.valueOf("pilot1"));
 
             b.startLeg(1);
-            b.withLegDeparture(new IataCode("LIS"), LocalDateTime.of(2025, 12, 7, 8, 0));
-            b.withLegArrival(  new IataCode("FAO"), LocalDateTime.of(2025, 12, 7, 8, 45));
+            b.withLegDeparture(new IataCode("LIS"), LocalDateTime.of(2026, 6, 7, 8, 0));
+            b.withLegArrival(  new IataCode("FAO"), LocalDateTime.of(2026, 6, 7, 8, 45));
             b.withLegFuel(new FuelLoad(12000.0));
             b.startSegment()
              .withSegmentStart(new Coordinates(38.7742, -9.1342))
@@ -305,8 +305,8 @@ public class FlightPlanBootstrapper implements Action {
             b.endLeg();
 
             b.startLeg(2);
-            b.withLegDeparture(new IataCode("FAO"), LocalDateTime.of(2025, 12, 7, 9, 30));
-            b.withLegArrival(  new IataCode("OPO"), LocalDateTime.of(2025, 12, 7, 10, 45));
+            b.withLegDeparture(new IataCode("FAO"), LocalDateTime.of(2026, 6, 7, 9, 30));
+            b.withLegArrival(  new IataCode("OPO"), LocalDateTime.of(2026, 6, 7, 10, 45));
             b.withLegFuel(new FuelLoad(15000.0));
             b.startSegment()
              .withSegmentStart(new Coordinates(37.0144, -7.9659))
@@ -337,8 +337,8 @@ public class FlightPlanBootstrapper implements Action {
                     .withPilot(Username.valueOf("pilot3"));
 
             b.startLeg(1);
-            b.withLegDeparture(new IataCode("LIS"), LocalDateTime.of(2025, 12, 8, 14, 0));
-            b.withLegArrival(  new IataCode("LHR"), LocalDateTime.of(2025, 12, 8, 16, 30));
+            b.withLegDeparture(new IataCode("LIS"), LocalDateTime.of(2026, 6, 8, 14, 0));
+            b.withLegArrival(  new IataCode("LHR"), LocalDateTime.of(2026, 6, 8, 16, 30));
             b.withLegFuel(new FuelLoad(20000.0));
             b.startSegment()
              .withSegmentStart(new Coordinates(38.7742, -9.1342))
@@ -369,8 +369,8 @@ public class FlightPlanBootstrapper implements Action {
                     .withPilot(Username.valueOf("pilot2"));
 
             b.startLeg(1);
-            b.withLegDeparture(new IataCode("OPO"), LocalDateTime.of(2025, 12, 9, 10, 0));
-            b.withLegArrival(  new IataCode("FRA"), LocalDateTime.of(2025, 12, 9, 13, 30));
+            b.withLegDeparture(new IataCode("OPO"), LocalDateTime.of(2026, 6, 9, 10, 0));
+            b.withLegArrival(  new IataCode("FRA"), LocalDateTime.of(2026, 6, 9, 13, 30));
             b.withLegFuel(new FuelLoad(21000.0));
             b.startSegment()
              .withSegmentStart(new Coordinates(41.2370, -8.6700))

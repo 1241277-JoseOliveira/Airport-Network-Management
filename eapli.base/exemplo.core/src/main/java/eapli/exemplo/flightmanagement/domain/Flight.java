@@ -58,6 +58,10 @@ public class Flight implements AggregateRoot<Long> {
         return status;
     }
 
+    public void changeStatus(FlightStatus newStatus) {
+        this.status = newStatus;
+    }
+
     public FlightRoute flightRoute() {return route;}
 
     public LocalDateTime scheduledDeparture() {
