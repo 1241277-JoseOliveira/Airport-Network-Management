@@ -100,7 +100,12 @@ export const api = {
   // Flight plans
   listFlightPlans: (filter = 'ALL_ELIGIBLE') => request<Record<string, unknown>[]>(`/api/flight-plans?filter=${filter}`),
   createFlightPlan: (body: unknown) => request('/api/flight-plans', { method: 'POST', body: JSON.stringify(body) }),
-  importFlightPlan: (filePath: string, aircraftRegistration = '') => request('/api/flight-plans/import', { method: 'POST', body: JSON.stringify({ filePath, aircraftRegistration }) }),
+  importFlightPlan: (file: File, aircraftRegistration = '') => {
+    const formData = new FormData();
+    formData.append('file', file);
+    if (aircraftRegistration) formData.append('aircraftRegistration', aircraftRegistration);
+    return request<Record<string, unknown>>('/api/flight-plans/import', { method: 'POST', body: formData });
+  },
   validateFlightPlan: (flightPlanId: string) => request<{ passed: boolean; report: string }>('/api/flight-plans/validate', { method: 'POST', body: JSON.stringify({ flightPlanId }) }),
   insertWeatherInPlan: (flightDesignator: string) => request<{ message: string }>('/api/flight-plans/insert-weather', { method: 'POST', body: JSON.stringify({ flightDesignator }) }),
 

@@ -133,10 +133,91 @@ export function CreateFlightPlanPage() {
 }
 
 export function ImportFlightPlanPage() {
+  const [isDragging, setIsDragging] = useState(false);
+  const [uploadMessage, setUploadMessage] = useState('');
+  const [aircraftRegistration, setAircraftRegistration] = useState('');
+
+  const onDragOver = (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(true);
+  };
+
+  const onDragLeave = () => setIsDragging(false);
+
+  const onDrop = async (e: React.DragEvent) => {
+    e.preventDefault();
+    setIsDragging(false);
+    const file = e.dataTransfer.files[0];
+    if (file) handleUpload(file);
+  };
+
+  const onFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) handleUpload(file);
+  };
+
+  const handleUpload = async (file: File) => {
+    setUploadMessage('Uploading...');
+    try {
+      await api.importFlightPlan(file, aircraftRegistration);
+      setUploadMessage('Successfully imported flight plan.');
+    } catch (err) {
+      setUploadMessage(err instanceof Error ? err.message : 'Failed to import file');
+    }
+  };
+
   return (
-    <SimpleForm title="Import Flight Plan (DSL file)" fields={[
-      { name: 'filePath', label: 'Absolute file path' }, { name: 'aircraftRegistration', label: 'Aircraft Registration', required: false },
-    ]} onSubmit={async (v) => { await api.importFlightPlan(v.filePath, v.aircraftRegistration); }} />
+    <div className="page fade-in">
+      <header className="page-header">
+        <h1>Import Flight Plan (DSL file)</h1>
+        <p className="subtitle">Upload a DSL file to import a flight plan</p>
+      </header>
+
+      <div style={{ marginBottom: '1.5rem', maxWidth: '400px' }}>
+        <label>
+          Aircraft Registration (optional)
+          <input 
+            type="text" 
+            value={aircraftRegistration} 
+            onChange={(e) => setAircraftRegistration(e.target.value)} 
+            placeholder="e.g. CS-TJF" 
+            className="search-input"
+            style={{ marginTop: '0.5rem', width: '100%', borderRadius: '8px' }}
+          />
+        </label>
+      </div>
+
+      <div
+        className={`dropzone ${isDragging ? 'dragging' : ''}`}
+        onDragOver={onDragOver}
+        onDragLeave={onDragLeave}
+        onDrop={onDrop}
+        style={{
+          border: '2px dashed var(--primary)',
+          borderRadius: '16px',
+          padding: '4rem',
+          textAlign: 'center',
+          backgroundColor: isDragging ? 'hsla(var(--primary-hue), 85%, 65%, 0.1)' : 'var(--bg-card)',
+          transition: 'all 0.3s ease',
+          cursor: 'pointer'
+        }}
+      >
+        <p style={{ margin: 0, fontSize: '1.2rem', fontWeight: 'bold' }}>
+          {isDragging ? 'Drop file here' : 'Drag & Drop a flight plan file (.txt / .dsl) here'}
+        </p>
+        
+        <div style={{ marginTop: '1.5rem' }}>
+          <p style={{ fontSize: '0.9rem', color: 'var(--text-muted)', marginBottom: '1rem' }}>Or click to select a file</p>
+          <input type="file" accept=".txt,.dsl" onChange={onFileSelect} />
+        </div>
+
+        {uploadMessage && (
+          <div className={`alert ${uploadMessage.includes('Failed') ? 'error' : 'info'} fade-in`} style={{ marginTop: '2rem' }}>
+            {uploadMessage}
+          </div>
+        )}
+      </div>
+    </div>
   );
 }
 

@@ -7,12 +7,10 @@ export default function Layout() {
   return (
     <div className="app-shell">
       <aside className="sidebar">
+        {/* Brand / Logo — radar sweep is via sidebar::before CSS */}
         <div className="brand">
-          <div className="brand-icon">✈</div>
-          <div>
-            <strong>AlSafe</strong>
-            <span>Air Traffic Control</span>
-          </div>
+          <strong>AlSafe</strong>
+          <span>Air Traffic Control</span>
         </div>
 
         <nav className="nav">
@@ -55,7 +53,12 @@ export default function Layout() {
         <div className="sidebar-footer">
           <div className="user-chip">
             <span className="user-name">{user?.username}</span>
-            <span className="user-roles">{user?.roles.join(', ')}</span>
+            <span
+              className="user-roles"
+              data-role={user?.roles.join(' ')}
+            >
+              {user?.roles.join(' · ')}
+            </span>
           </div>
           <button type="button" className="btn-secondary" onClick={logout}>
             Logout

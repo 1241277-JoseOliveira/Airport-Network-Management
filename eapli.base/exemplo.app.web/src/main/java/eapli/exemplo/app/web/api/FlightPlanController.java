@@ -57,11 +57,17 @@ public class FlightPlanController {
     }
 
     @PostMapping("/import")
-    public Map<String, Object> importPlan(@RequestBody final Map<String, String> body, final HttpServletRequest request) {
+    public Map<String, Object> importPlan(
+            @RequestParam("file") final org.springframework.web.multipart.MultipartFile file,
+            @RequestParam(value = "aircraftRegistration", defaultValue = "") final String aircraftRegistration,
+            final HttpServletRequest request) {
         return runner.run(request, () -> {
             try {
+                final java.nio.file.Path tempFile = java.nio.file.Files.createTempFile("flightplan_", ".txt");
+                file.transferTo(tempFile.toFile());
                 final FlightPlan fp = new ImportFlightPlanController().importFlightPlan(
-                        body.get("filePath"), body.getOrDefault("aircraftRegistration", ""));
+                        tempFile.toString(), aircraftRegistration);
+                java.nio.file.Files.deleteIfExists(tempFile);
                 return EntityMappers.flightPlanSummary(fp);
             } catch (Exception e) {
                 throw new IllegalStateException("Import failed: " + e.getMessage(), e);

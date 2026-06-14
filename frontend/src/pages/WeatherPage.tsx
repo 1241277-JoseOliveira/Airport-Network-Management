@@ -1,22 +1,43 @@
 import { FormEvent, useEffect, useState } from 'react';
 import { api } from '../api/client';
+import { Wind, Eye, CloudRain, Thermometer, CloudSun } from 'lucide-react';
 
 // Helper function to parse the string like: "Wind: 10.5m/s @ 180.0º | Visibility: 10.0km | Precip: NONE (0.0mm/h) | Temp: 20.5ºC"
 function parseCondition(condString: string) {
   const parts = condString.split(' | ');
-  let wind = '--';
+  let windSpeed = '--';
+  let windDir = '0';
+  let windRaw = '--';
   let visibility = '--';
-  let precip = '--';
-  let temp = '--';
+  let precipText = 'NONE';
+  let precipRaw = '--';
+  let tempRaw = '--';
+  let tempVal = 0;
+  let visVal = 10;
 
   parts.forEach(part => {
-    if (part.startsWith('Wind: ')) wind = part.replace('Wind: ', '');
-    else if (part.startsWith('Visibility: ')) visibility = part.replace('Visibility: ', '');
-    else if (part.startsWith('Precip: ')) precip = part.replace('Precip: ', '');
-    else if (part.startsWith('Temp: ')) temp = part.replace('Temp: ', '');
+    if (part.startsWith('Wind: ')) {
+      windRaw = part.replace('Wind: ', '');
+      const m = windRaw.match(/@\s*([\d.]+)º/);
+      if (m) windDir = m[1];
+    }
+    else if (part.startsWith('Visibility: ')) {
+      visibility = part.replace('Visibility: ', '');
+      const m = visibility.match(/([\d.]+)/);
+      if (m) visVal = parseFloat(m[1]);
+    }
+    else if (part.startsWith('Precip: ')) {
+      precipRaw = part.replace('Precip: ', '');
+      if (precipRaw.startsWith('RAIN')) precipText = 'RAIN';
+    }
+    else if (part.startsWith('Temp: ')) {
+      tempRaw = part.replace('Temp: ', '');
+      const m = tempRaw.match(/([\d.-]+)/);
+      if (m) tempVal = parseFloat(m[1]);
+    }
   });
 
-  return { wind, visibility, precip, temp };
+  return { windRaw, windDir, visibility, visVal, precipRaw, precipText, tempRaw, tempVal };
 }
 
 export default function WeatherPage() {
@@ -53,18 +74,16 @@ export default function WeatherPage() {
   return (
     <div className="page fade-in">
       <header className="page-header weather-header">
-        <div className="header-icon">
-          <span className="weather-icon">🌤️</span>
-        </div>
         <div>
-          <h1>Meteorological Hub</h1>
+          <span className="page-eyebrow">ENVIRONMENTAL DATA</span>
+          <h1>METEOROLOGICAL HUB</h1>
           <p className="subtitle">Real-time condition reports for your air control areas</p>
         </div>
       </header>
 
-      <form className="weather-filter-card glass-panel" onSubmit={handleSearch}>
+      <form className="weather-filter-card" onSubmit={handleSearch}>
         <div className="input-group">
-          <label>Select Air Control Area</label>
+          <label>SELECT AIR CONTROL AREA</label>
           <div className="select-wrapper">
             <select value={areaCode} onChange={(e) => setAreaCode(e.target.value)} required>
               {areas.map((code) => (
@@ -74,16 +93,16 @@ export default function WeatherPage() {
           </div>
         </div>
         <button type="submit" className="btn-primary weather-search-btn" disabled={loading || !areaCode}>
-          {loading ? <span className="spinner"></span> : 'Consult Data'}
+          {loading ? <span className="spinner"></span> : 'CONSULT DATA'}
         </button>
       </form>
 
       {error && <div className="alert error">{error}</div>}
 
       {records.length === 0 && !loading && !error && (
-        <div className="weather-empty-state glass-panel">
-          <div className="empty-icon">📡</div>
-          <h3>Awaiting Transmission</h3>
+        <div className="weather-empty-state">
+          <CloudSun size={48} className="empty-icon" />
+          <h3>AWAITING TRANSMISSION</h3>
           <p>No weather records found for the selected area. Choose a different area or import new bulk data.</p>
         </div>
       )}
@@ -95,46 +114,43 @@ export default function WeatherPage() {
               <div className="mwc-header">
                 <div className="mwc-location">
                   <span className="mwc-area-badge">{String(record.areaCode)}</span>
-                  <span className="mwc-source">Source: {String(record.source)}</span>
+                  <span className="mwc-source">SOURCE: {String(record.source)}</span>
                 </div>
                 <div className="mwc-date">
-                  <span className="date-icon">📅</span>
                   {String(record.referenceDate)}
                 </div>
               </div>
               
               <div className="mwc-conditions">
                 {(record.conditions as string[]).map((condStr, i) => {
-                  const { wind, visibility, precip, temp } = parseCondition(condStr);
+                  const { windRaw, windDir, visibility, visVal, precipRaw, precipText, tempRaw, tempVal } = parseCondition(condStr);
+                  
+                  const visAlert = visVal < 5;
+                  const precipAlert = precipText === 'RAIN';
+                  const tempClass = tempVal < 5 ? 'temp-cold' : tempVal > 30 ? 'temp-warm' : 'temp-normal';
+
                   return (
                     <div key={i} className="condition-row">
                       <div className="metric">
-                        <div className="metric-icon blue">🌬️</div>
-                        <div className="metric-details">
-                          <span className="metric-label">Wind</span>
-                          <span className="metric-value">{wind}</span>
+                        <span className="metric-label"><Wind size={12}/> WIND</span>
+                        <div className="compass-wrapper">
+                          <svg className="compass-rose" style={{ transform: `rotate(${windDir}deg)` }} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                            <path d="M12 2v20M12 2l4 4M12 2L8 6" />
+                          </svg>
+                          <span className="metric-value">{windRaw}</span>
                         </div>
                       </div>
                       <div className="metric">
-                        <div className="metric-icon purple">👁️</div>
-                        <div className="metric-details">
-                          <span className="metric-label">Visibility</span>
-                          <span className="metric-value">{visibility}</span>
-                        </div>
+                        <span className="metric-label"><Eye size={12}/> VISIBILITY</span>
+                        <span className={`metric-value ${visAlert ? 'vis-alert' : ''}`}>{visibility}</span>
                       </div>
                       <div className="metric">
-                        <div className="metric-icon cyan">🌧️</div>
-                        <div className="metric-details">
-                          <span className="metric-label">Precipitation</span>
-                          <span className="metric-value">{precip}</span>
-                        </div>
+                        <span className="metric-label"><CloudRain size={12}/> PRECIPITATION</span>
+                        <span className={`metric-value ${precipAlert ? 'precip-rain' : 'precip-none'}`}>{precipRaw}</span>
                       </div>
                       <div className="metric">
-                        <div className="metric-icon orange">🌡️</div>
-                        <div className="metric-details">
-                          <span className="metric-label">Temp</span>
-                          <span className="metric-value">{temp}</span>
-                        </div>
+                        <span className="metric-label"><Thermometer size={12}/> TEMPERATURE</span>
+                        <span className={`metric-value ${tempClass}`}>{tempRaw}</span>
                       </div>
                     </div>
                   );
