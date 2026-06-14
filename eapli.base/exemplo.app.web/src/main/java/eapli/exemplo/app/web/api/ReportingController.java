@@ -11,7 +11,12 @@ import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 import java.time.LocalDate;
 import java.time.YearMonth;
@@ -76,9 +81,19 @@ class WeatherOperationsController {
     }
 
     @PostMapping("/import-bulk")
-    public Map<String, Object> importBulk(@RequestBody final Map<String, String> body, final HttpServletRequest request) {
-        return runner.run(request, () -> EntityMappers.bulkImportResult(
-                new ImportBulkWeatherDataController().importFromFile(body.get("filePath"))));
+    public Map<String, Object> importBulk(@RequestParam("file") final MultipartFile file, final HttpServletRequest request) {
+        return runner.run(request, () -> {
+            try {
+                final Path tempFile = Files.createTempFile("weather_bulk_", ".csv");
+                file.transferTo(tempFile.toFile());
+                final var result = EntityMappers.bulkImportResult(
+                        new ImportBulkWeatherDataController().importFromFile(tempFile.toString()));
+                Files.deleteIfExists(tempFile);
+                return result;
+            } catch (Exception e) {
+                throw new IllegalStateException("Failed to process uploaded file: " + e.getMessage(), e);
+            }
+        });
     }
 
     private static double dbl(final Map<String, Object> b, final String k) {

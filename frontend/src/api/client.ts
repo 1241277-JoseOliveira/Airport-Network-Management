@@ -22,7 +22,9 @@ export function loadStoredUser(): UserProfile | null {
 }
 
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
-  const headers: Record<string, string> = { 'Content-Type': 'application/json', ...(options.headers as Record<string, string> | undefined) };
+  const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData;
+  const headers: Record<string, string> = { ...(options.headers as Record<string, string> | undefined) };
+  if (!isFormData && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
   const token = getToken();
   if (token) headers.Authorization = `Bearer ${token}`;
   const response = await fetch(path, { ...options, headers });
@@ -106,7 +108,11 @@ export const api = {
   weatherAreas: () => request<string[]>('/api/weather/areas'),
   weather: (areaCode: string, date: string) => request<Record<string, unknown>[]>(`/api/weather?areaCode=${encodeURIComponent(areaCode)}&date=${encodeURIComponent(date)}`),
   registerWeather: (body: Record<string, unknown>) => request('/api/weather/operations/register', { method: 'POST', body: JSON.stringify(body) }),
-  importBulkWeather: (filePath: string) => request('/api/weather/operations/import-bulk', { method: 'POST', body: JSON.stringify({ filePath }) }),
+  importBulkWeather: (file: File) => {
+    const formData = new FormData();
+    formData.append('file', file);
+    return request<{ importedCount: number; message: string }>('/api/weather/operations/import-bulk', { method: 'POST', body: formData });
+  },
 
   // Reports
   monthlyReport: (month: string, areaCode: string) => request<{ report: string }>('/api/reports/monthly', { method: 'POST', body: JSON.stringify({ month, areaCode }) }),
