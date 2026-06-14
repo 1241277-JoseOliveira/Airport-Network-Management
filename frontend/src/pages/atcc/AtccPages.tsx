@@ -55,9 +55,86 @@ export function AddPilotPage() {
 }
 
 export function DeactivatePilotPage() {
+  const [pilots, setPilots] = useState<Record<string, any>[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
+
+  const loadPilots = () => {
+    setLoading(true);
+    api.activePilots()
+      .then(setPilots)
+      .catch(err => setError(err instanceof Error ? err.message : 'Failed to load pilots'))
+      .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    loadPilots();
+  }, []);
+
+  const handleDeactivate = async (username: string) => {
+    setError('');
+    setSuccess('');
+    try {
+      await api.deactivatePilot(username);
+      setSuccess(`Pilot ${username} deactivated successfully.`);
+      loadPilots();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to deactivate pilot');
+    }
+  };
+
   return (
-    <SimpleForm title="Deactivate Pilot" fields={[{ name: 'username', label: 'Pilot Username' }]}
-      onSubmit={async (v) => { await api.deactivatePilot(v.username); }} />
+    <div className="page fade-in">
+      <header className="page-header">
+        <span className="page-eyebrow">Operations</span>
+        <h1>Deactivate Pilot</h1>
+        <p className="subtitle">Select an active pilot to deactivate</p>
+      </header>
+
+      {error && <div className="alert error fade-in" style={{ marginBottom: '1.5rem' }}>{error}</div>}
+      {success && <div className="alert info fade-in" style={{ marginBottom: '1.5rem' }}>{success}</div>}
+
+      {loading ? (
+        <div className="alert info">Loading pilots...</div>
+      ) : (
+        <div className="table-wrap glass-panel">
+          <table>
+            <thead>
+              <tr>
+                <th>Username</th>
+                <th>Company</th>
+                <th>Certified Models Count</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {pilots.length === 0 ? (
+                <tr>
+                  <td colSpan={4} className="empty">No active pilots found.</td>
+                </tr>
+              ) : (
+                pilots.map((p) => (
+                  <tr key={String(p.username)}>
+                    <td>{String(p.username)}</td>
+                    <td>{String(p.company || '')}</td>
+                    <td>{String(p.certifiedModelsCount ?? 0)}</td>
+                    <td>
+                      <button
+                        className="btn-secondary"
+                        onClick={() => handleDeactivate(String(p.username))}
+                      >
+                        Deactivate
+                      </button>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
   );
 }
 
